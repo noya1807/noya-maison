@@ -1311,6 +1311,47 @@ body.sheet-open .share-fab{display:none}
 .sh-tag{font-size:12.5px!important;color:#6d3f94!important;font-weight:700;margin:10px 0 0!important}.sh-tip{font-size:12px!important;color:#8a7a6c!important;margin:10px 0 0!important;line-height:1.45}.sh-r button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid #ece4da;background:#fbf8f4;border-radius:14px;padding:13px 8px;font:inherit;font-weight:800;font-size:15px;color:#2b1a10;cursor:pointer}
 .sh-r button:hover{border-color:#c9a45c}.sh-x{position:absolute;top:10px;left:12px;border:0;background:none;font-size:18px;color:#8a7a6c;cursor:pointer}
 </style>
+<style id="lux">
+/* ===== LUX PREVIEW: quiet luxury layer (visual only) ===== */
+body{background:#faf7f2!important;color:#2b1d14}
+header .brand{letter-spacing:.01em}
+.combos{display:none!important}
+.howto{opacity:.75}
+.mode-pick .mp-q{font-weight:600;color:#2b1d14}
+.mode-pick button{background:transparent!important;border:1px solid #d8cdbf!important;color:#2b1d14!important;box-shadow:none!important;font-weight:500!important}
+.mode-pick button[aria-pressed=true]{background:#2b1d14!important;color:#faf7f2!important;border-color:#2b1d14!important}
+.sets-stats{background:none!important;border:0!important;box-shadow:none!important;font-size:12.5px!important;color:#8c7b6a!important;gap:6px!important}
+.sets-stats b{color:#2b1d14!important;font-weight:600!important;font-size:inherit!important}
+.sets-stats i{width:3px!important;height:3px!important;border-radius:50%;background:#c9bba8!important}
+.map-btn{background:none!important;border:0!important;color:#8c7b6a!important;text-decoration:underline;font-size:12.5px!important;box-shadow:none!important}
+.sets-ori{background:#fff!important;border:1px solid #e7ded2!important;border-inline-start:3px solid #6d3f94!important;border-radius:8px!important;color:#3a2a20!important;box-shadow:none!important;font-size:13px!important;line-height:1.55!important}
+.sets-ori b{color:#6d3f94!important}.sets-ori .ori-n{color:#6d3f94!important;font-weight:700}
+.sets-ori .ori-heart{font-size:0!important}.sets-ori .ori-heart::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#6d3f94;margin-inline-end:6px;vertical-align:middle}
+.sets-ori .ori-more{color:#6d3f94!important;text-decoration:underline;text-underline-offset:3px}
+.surprise-btn{background:#2b1d14!important;border:1px solid #2b1d14!important;border-radius:8px!important;box-shadow:none!important;min-height:64px;position:relative;padding:0!important;animation:none!important}
+.surprise-btn>*{display:none!important}
+.surprise-btn>.lux-sb{display:block!important;padding:12px 0}.lux-sb b{display:block;color:#f5ecdc;font-family:'Frank Ruhl Libre',serif;font-size:21px;font-weight:500;letter-spacing:.02em}.lux-sb small{display:block;color:#bfa77c;font-size:11.5px;letter-spacing:.08em;margin-top:2px}
+.set{background:#fff!important;border:1px solid #e7ded2!important;box-shadow:none!important;border-radius:8px!important}
+.set-b{background:none!important;color:#9a7b4f!important;font-weight:600!important;letter-spacing:.06em;padding:0!important;box-shadow:none!important}
+.set-n{font-family:'Frank Ruhl Libre',serif!important;font-weight:500!important}
+.set-p{color:#2b1d14!important;font-weight:500!important}
+.set-go{color:#2b1d14!important;font-weight:500!important;text-decoration:underline;text-underline-offset:3px;background:none!important}
+.chip{background:transparent!important;border:1px solid #d8cdbf!important;color:#2b1d14!important;box-shadow:none!important;font-weight:500!important}
+.chip[aria-pressed=true]{background:#2b1d14!important;color:#faf7f2!important;border-color:#2b1d14!important}
+.chip-sale,.chip-pack{border-style:solid!important}
+.grid{gap:22px 14px!important}
+.card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.card .ph{background:#f2ede6!important;border-radius:6px!important;box-shadow:none!important}
+.card .nm{font-family:'Frank Ruhl Libre',serif!important;font-weight:500!important;font-size:15.5px!important;line-height:1.35!important;color:#2b1d14!important;margin-top:10px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .ds{display:none!important}
+.card .brand-tag{background:none!important;border:0!important;color:#9a8670!important;font-size:11.5px!important;padding:0!important;font-weight:500!important}
+.card .stk{font-size:12px!important;color:#8c7b6a!important;font-weight:400!important}
+.card .pr{font-weight:500!important;font-size:14.5px!important;color:#2b1d14!important;letter-spacing:.02em;margin-top:4px!important}
+.card .was{color:#b0a294!important}
+.addc{background:rgba(255,255,255,.92)!important;color:#2b1d14!important;border:1px solid #2b1d14!important;box-shadow:none!important;font-weight:300!important}
+.share-fab .sf-t{display:none!important}
+.share-fab{padding:8px!important;border-radius:50%!important;background:#fff!important;border:1px solid #e7ded2!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important}
+</style>
 </head>
 <body>
 <div class="season-bar" id="seasonBar" hidden></div>
@@ -4144,5 +4185,17 @@ if(location.hash==="#admin")setTimeout(openAdmin,300);
 })();
 </script>
 <script src="js/wa-open.js" defer></script>
+<script id="luxjs">
+(()=>{const EMO=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+const clean=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.textContent.replace(EMO,'').replace(/^\s+/,m=>m.includes('\n')?m:'');if(t!==n.textContent)n.textContent=t}};
+const short=t=>{let [base,...v]=t.split(' – ');base=base.replace(/\b(MAISON NOYA|NOYA HOME)\b/g,'').replace(/\s*\d+([.,]\d+)?\s*(מ"ל|מ״ל|ס"מ|ס״מ|גרם)/g,'').replace(/\s+(עם|ב|באריזת|מגיע|לנר|לנרות)\s.*$/,'').replace(/\s*[{(].*?[)}]/g,'').trim();
+  const words=base.split(/\s+/);if(words.length>5)base=words.slice(0,5).join(' ');const vv=v.join(' – ');return vv&&vv.split(/\s+/).length<=4?base+' · '+vv:base};
+const fixCard=c=>{if(c.dataset.lux)return;c.dataset.lux=1;const nm=c.querySelector('.nm');if(nm){nm.title=nm.textContent;nm.textContent=short(nm.textContent)}
+  c.querySelectorAll('.stk').forEach(s=>{const t=s.textContent;if(/במלאי:\s*0/.test(t)){s.style.display='none'}else if(/בדרך/.test(t)){const d=t.match(/(\d{1,2})\.(\d{1,2})\.\d{4}/);s.textContent=d?`מגיע ב־${d[1]}.${d[2]}`:'בדרך אלינו'}else if(/במלאי/.test(t)){s.textContent='במלאי'}});clean(c)};
+const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);document.querySelectorAll('#modePick,.chips,.map-btn,.set,.brand-tag').forEach(clean);
+  const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>מכונת המארזים של נויה · 777</small></span>');
+  const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
+run();new MutationObserver(run).observe(document.body,{childList:true,subtree:true});})();
+</script>
 </body>
 </html>
