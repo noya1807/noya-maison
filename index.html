@@ -3000,7 +3000,7 @@ async function generateAi(force){
     const SURF=new Set(["p34","p35","p36","p36a","p37","p38","p75","p75a","p82","p83","p59","p69","p115","p116","p124"]);   // boards, trays, plates, placemats
     const REED=new Set(["p105","p106","p108","p109","p110","p111"]);   // reed diffusers (stand on a tray in the AI photo)
     const BOWL=new Set(["p118","p123","p125"]);   // decorative bowls (may hold 1–2 small items)
-    const items=[...cart].map(([id,q])=>{const p=byId[id];return {id,name:p.name,qty:q,heightCm:p.h,widthCm:Math.round((p.h*(p.ar||1))*10)/10,box:boxed.has(id),kind:p.cat==="holder"?"candleholder":SURF.has(id)?"surface":REED.has(id)?"diffuser":BOWL.has(id)?"bowl":"",parts:PARTS[id]||null,dims:DIMS[id]||"",flowers:FLOWERS[id]||"",candles:CANDLES[id]||"",
+    const items=[...cart].map(([id,q])=>{const p=byId[id];return {id,name:p.name,qty:q,heightCm:p.h,widthCm:Math.round((p.h*(p.ar||1))*10)/10,box:boxed.has(id),kind:p.cat==="holder"?"candleholder":SURF.has(id)?"surface":REED.has(id)?"diffuser":BOWL.has(id)?"bowl":p.cat==="candle"?"candle":"",parts:PARTS[id]||null,dims:DIMS[id]||"",flowers:FLOWERS[id]||"",candles:CANDLES[id]||"",
       role:p===hero?"hero":p.role==="plat"?"tray":p.role==="lean"?"leaning":(byId[id].lie||byId[id].role==="lie")?"lying":R.planes.back.includes(p)?"back":R.planes.front.includes(p)?"front":"middle"};});
     aiCtrl=new AbortController();const to=setTimeout(()=>aiCtrl.abort(),150000);
     const r=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:aiCtrl.signal,
