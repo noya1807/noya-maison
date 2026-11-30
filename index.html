@@ -1363,15 +1363,16 @@ header .brand{letter-spacing:.01em}
 .lux-bud button{background:rgba(251,246,238,.12);border:1px solid rgba(251,246,238,.55);color:#fbf6ee;border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
 .lux-bud button[aria-pressed=true]{background:#fbf6ee;color:#2b1d14}
 @media (max-width:640px){
-.lux-hero{min-height:calc(100svh - 62px)}
-.lux-hero-img{object-position:center 40%}
+.lux-hero{min-height:0;display:block;background:#3c281c url(img/hero-box-p.webp) center top/100% auto no-repeat}
+.lux-hero picture{display:none}
 body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
-.lux-hero::after{background:linear-gradient(180deg,rgba(20,12,7,0) 38%,rgba(20,12,7,.55) 62%,rgba(20,12,7,.86) 100%)}
-.lux-hero-t{padding:0 18px calc(22px + env(safe-area-inset-bottom))}
-.lux-hero-t h2{font-size:34px;margin-bottom:6px}
-.lux-hero-t p{font-size:15px;margin-bottom:16px;line-height:1.55}
+.lux-hero::after{display:none}
+.lux-hero-t{width:100%;box-sizing:border-box;padding:calc(100vw * 1.07) 18px calc(24px + env(safe-area-inset-bottom));text-shadow:none}
+.lux-hero-t h2{font-size:32px;margin-bottom:6px}
+.lux-hero-t p{max-width:100%;overflow-wrap:break-word;font-size:15px;margin-bottom:16px;line-height:1.55}
 .lux-cta{min-width:190px;padding:12px 28px;font-size:16.5px}
 .lux-bud{margin-top:14px;gap:6px}.lux-bud span{font-size:12.5px}.lux-bud button{min-height:36px;padding:6px 12px;font-size:13.5px}
+}
 }
 .lux-clients{text-align:center;padding:16px 18px 14px;border-bottom:1px solid #ece4d9;color:#8c7b6a;font-size:13px;line-height:1.8}
 .lux-clients .lc-h{display:block;font-size:11.5px;letter-spacing:.14em;color:#a8957f;margin-bottom:2px}
