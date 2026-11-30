@@ -4241,7 +4241,7 @@ const short=t=>{let [base,...v]=t.split(' – ');base=base.replace(/\b(MAISON NO
 const fixCard=c=>{if(c.dataset.lux)return;c.dataset.lux=1;const nm=c.querySelector('.nm');if(nm){nm.title=nm.textContent;nm.textContent=short(nm.textContent)}
   c.querySelectorAll('.stk').forEach(s=>{const t=s.textContent;if(/במלאי:\s*0/.test(t)){s.style.display='none'}else if(/בדרך/.test(t)){const d=t.match(/(\d{1,2})\.(\d{1,2})\.\d{4}/);s.textContent=d?`מגיע ב־${d[1]}.${d[2]}`:'בדרך אלינו'}else if(/במלאי/.test(t)){s.textContent='במלאי'}});clean(c)};
 const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);document.querySelectorAll('#modePick,.chips,.map-btn,.set,.brand-tag').forEach(clean);
-  const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>שלוש שאלות · שלושה מארזים</small></span>');
+  const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>מכונת המארזים של נויה · 777</small></span>');
   document.querySelectorAll('#setsOri b[data-to]').forEach(b=>{const v=(b.dataset.pre||'')+(+b.dataset.to).toLocaleString('he-IL');if(b.textContent!==v)b.textContent=v;});
   const ori=document.getElementById('setsOri');if(ori&&!document.querySelector('.lux-share'))ori.insertAdjacentHTML('afterend','<button type="button" class="lux-share" data-oshare>שתפו את הבונה – ונתרום ארוחה חמה ל"האור של אורי"</button>');
   const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
@@ -4264,20 +4264,8 @@ run();new MutationObserver(run).observe(document.body,{childList:true,subtree:tr
 .fc-k{font-size:12px;letter-spacing:.12em;color:#a8834a;margin:0 0 6px}
 .fc h3{font-size:22px;font-weight:600;margin:0 0 18px;line-height:1.3}
 .fc-q{margin:0 0 18px}.fc-q b{display:block;font-size:14.5px;font-weight:600;margin-bottom:9px}
-.fc-ch{display:flex;flex-wrap:wrap;gap:8px}
-.fc-ch button{border:1px solid #d9cbb6;background:#fff;color:#2b1d14;border-radius:99px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
-.fc-ch button[aria-pressed=true]{background:#2b1d14;border-color:#2b1d14;color:#fbf6ee}
-.fc-ch button:disabled{opacity:.35;cursor:default}
-.fc-in{display:flex;align-items:center;border:1px solid #d9cbb6;background:#fff;border-radius:99px;padding:4px 14px;max-width:240px}
-.fc-in span{color:#a8834a;margin-left:6px}.fc-in input{border:0;outline:0;flex:1;min-width:0;font:inherit;font-size:16px;padding:7px 0;background:transparent;text-align:right}
 .fc-go{display:block;width:100%;margin-top:8px;border:0;border-radius:99px;padding:14px;font:inherit;font-size:16px;font-weight:600;color:#2b1d14;background:#d8b46a url(img/gold-btn.webp) center/100% 100% no-repeat;cursor:pointer}
 .fc-go:disabled{opacity:.45;cursor:default}
-.fc-lnk{display:block;margin:14px auto 0;background:none;border:0;color:#6b5646;font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
-.fc-res{display:grid;gap:12px}
-.fc-card{border:1px solid #e6dac8;background:#fff;border-radius:16px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
-.fc-th{display:flex;gap:6px;grid-column:1/-1}.fc-th img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#f3ece1}
-.fc-nm{font-size:13.5px;color:#4a3a2e;line-height:1.45}.fc-pr{font-size:17px;font-weight:700;white-space:nowrap}
-.fc-card button{grid-column:1/-1;border:1px solid #2b1d14;background:#2b1d14;color:#fbf6ee;border-radius:99px;padding:10px;font:inherit;font-size:14px;cursor:pointer}
 .fc-note{font-size:12.5px;color:#8a7766;margin:10px 0 0}
 .fc-f{display:grid;gap:10px;margin-top:4px}
 .fc-f input,.fc-f textarea{border:1px solid #d9cbb6;background:#fff;border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;color:#2b1d14;text-align:right}
@@ -4296,78 +4284,46 @@ run();new MutationObserver(run).observe(document.body,{childList:true,subtree:tr
 </style>
 <script id="luxfcjs">
 (()=>{
-const WHO=[["emp","עובדים"],["cli","לקוחות"],["mgr","הנהלה"],["par","שותפים עסקיים"]];
-const STY=[["home","בית ונרות",["candle","holder","decor","textile"]],["kit","מטבח ואירוח",["kitchen","serve","drink","textile"]],["scent","ריח ופינוק",["diffuser","candle","gift"]],["any","תפתיעו אותי",null]];
-const f={who:null,bud:"",sty:null};
-const nis=v=>{const r=Math.round(v*100)/100;return "₪"+r.toLocaleString("he-IL",{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2});};
-const thumb=p=>{const u=p.photo||p.img||"";const m=/^img\/ph\/([\w-]+)\.(webp|jpg|png)$/.exec(u);return esc(m?`img/ph/t/${m[1]}.webp`:u);};
-const nmShort=p=>esc(String(p.name).split(" – ")[0].split(/\s+/).slice(0,4).join(" "));
 function modal(id){let d=document.getElementById(id);if(!d){d=document.createElement("div");d.id=id;d.className="fc-bg";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");document.body.appendChild(d);
   d.addEventListener("click",e=>{if(e.target===d||e.target.closest(".fc-x"))d.hidden=true;});}
   d.hidden=false;return d;}
-function nItems(B){return B<=50?2:B<=149?3:B<=249?4:B<=400?5:6;}
-function build(){const B=+f.bud,who=f.who==="par"?"cli":f.who,W=SUR_W[who]||SUR_W.all,sty=STY.find(s=>s[0]===f.sty)[2];
-  const wt=c=>(W[c]||0)*(sty?(sty.includes(c)?1:0):1);
-  const pool=P.filter(p=>!p.hidden&&+p.price>0&&(+p.stock>0||+p.incoming>0)&&wt(p.cat)>0&&+p.price<=B&&(p.photo||p.img)&&p.cat!=="tubishvat");
-  const n=nItems(B),cands=[];
-  for(let a=0;a<600;a++){const items=[],used=new Map();let sum=0;
-    for(let k=0;k<n;k++){const opts=pool.filter(p=>!items.includes(p)&&(used.get(p.cat)||0)<(n>4?2:1)&&sum+ +p.price<=B);if(!opts.length)break;
-      const tw=opts.reduce((t,p)=>t+wt(p.cat),0);let r=Math.random()*tw,c=opts[0];for(const p of opts){r-=wt(p.cat);if(r<=0){c=p;break;}}
-      items.push(c);used.set(c.cat,(used.get(c.cat)||0)+1);sum+= +c.price;}
-    if(items.length>=Math.min(2,n))cands.push({items,sum,key:items.map(p=>p.id).sort().join(",")});}
-  const sc=c=>c.items.length*1000+c.sum;cands.sort((x,y)=>sc(y)-sc(x));const out=[],seen=new Set();
-  for(const c of cands){if(seen.has(c.key))continue;if(out.some(o=>o.items.filter(p=>c.items.includes(p)).length>=Math.ceil(c.items.length/2)))continue;seen.add(c.key);out.push(c);if(out.length===3)break;}
-  return out;}
-function ask(){const d=modal("fcFind");const ok=f.who&&+f.bud>0&&f.sty;
-  d.innerHTML=`<div class="fc"><button class="fc-x" aria-label="סגירה">×</button><p class="fc-k">שלוש שאלות · שלושה מארזים</p><h3>נמצא לכם את המארז</h3>
-  <div class="fc-q"><b>1. למי המארז?</b><div class="fc-ch">${WHO.map(([k,t])=>`<button type="button" data-who="${k}" aria-pressed="${f.who===k}">${t}</button>`).join("")}</div></div>
-  <div class="fc-q"><b>2. מה התקציב למארז?</b><label class="fc-in"><span>₪</span><input id="fcBud" type="number" inputmode="numeric" min="1" placeholder="למשל 150" value="${esc(String(f.bud))}" aria-label="תקציב למארז בשקלים"></label></div>
-  <div class="fc-q"><b>3. איזה סגנון?</b><div class="fc-ch">${STY.map(([k,t])=>`<button type="button" data-sty="${k}" aria-pressed="${f.sty===k}">${t}</button>`).join("")}</div></div>
-  <button type="button" class="fc-go" data-fc="find" ${ok?"":"disabled"}>הראו לי 3 מארזים</button>
-  <button type="button" class="fc-lnk" data-fc="slot">או: תפתיעו אותי לגמרי (מכונת 777)</button></div>`;
-  d.onclick=e=>{const b=e.target.closest("[data-who],[data-sty],[data-fc]");if(!b)return;
-    if(b.dataset.who){f.who=b.dataset.who;ask();}else if(b.dataset.sty){f.sty=b.dataset.sty;ask();}
-    else if(b.dataset.fc==="find")show();else if(b.dataset.fc==="slot"){d.hidden=true;surOpen();}};
-  const bi=d.querySelector("#fcBud");bi.oninput=()=>{f.bud=bi.value;d.querySelector(".fc-go").disabled=!(f.who&&+f.bud>0&&f.sty);};}
-function show(){const d=modal("fcFind"),res=build(),whoT=WHO.find(w=>w[0]===f.who)[1];
-  d.innerHTML=`<div class="fc"><button class="fc-x" aria-label="סגירה">×</button><p class="fc-k">${esc(whoT)} · עד ${nis(+f.bud)}</p><h3>${res.length?"שלושה מארזים בשבילכם":"לא מצאנו שילוב בתקציב הזה"}</h3>
-  <div class="fc-res">${res.map((r,i)=>`<div class="fc-card"><div class="fc-th">${r.items.map(p=>`<img src="${thumb(p)}" alt="" loading="lazy">`).join("")}</div>
-    <div class="fc-nm">${r.items.map(nmShort).join(" · ")}</div><div class="fc-pr">${nis(r.sum)}</div>
-    <button type="button" data-take="${i}">בחרו והמשיכו לערוך</button></div>`).join("")}</div>
-  <p class="fc-note">רק מוצרים שיש במלאי. המחירים לפני מע"מ, ובבונה אפשר להוסיף ולהוריד מוצרים.</p>
-  <button type="button" class="fc-lnk" data-fc="again">שנו את התשובות</button></div>`;
-  d.onclick=e=>{const t=e.target.closest("[data-take]"),a=e.target.closest("[data-fc=again]");
-    if(a){ask();return;}if(!t)return;const r=res[+t.dataset.take];const prev=[new Map(cart),pack];
-    cart=new Map(r.items.map(p=>[p.id,1]));r.items.forEach(p=>fresh.add(p.id));pack=PACKS.find(k=>!k.hidden&&isBag(k))||NO_PACK;manual.clear();
-    const bi=document.getElementById("budIn");if(bi){bi.value=f.bud;bi.dispatchEvent(new Event("input",{bubbles:true}));}
-    renderPacks();update(true);undoSet=prev;d.hidden=true;scene.scrollIntoView({block:"center",behavior:"smooth"});showToast("המארז בבונה. אפשר לשנות אותו כרצונכם");};}
-document.addEventListener("click",e=>{if(e.target.closest("#surpriseBtn")){e.stopImmediatePropagation();e.preventDefault();ask();}},true);
-
 // ---- book a call with a gift-box consultant ----
 const HOURS=[9,17],SLOT=20,DAYS=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
-const c={day:null,time:null};
+const c={day:null,time:null},TAKEN=new Set();
+function loadTaken(){return fetch((window.NOYA_OFFICE_ENDPOINT||"api/office")+"?a=calls",{cache:"no-store"}).then(r=>r.ok?r.json():{taken:[]}).then(j=>{(j.taken||[]).forEach(x=>TAKEN.add(x));}).catch(()=>{});}
 function days(){const out=[],d=new Date();d.setHours(0,0,0,0);while(out.length<8){if(d.getDay()<=4){const last=new Date(d);last.setHours(HOURS[1],0,0,0);if(last-Date.now()>SLOT*60000)out.push(new Date(d));}d.setDate(d.getDate()+1);}return out;}
 function times(day){const out=[];for(let m=HOURS[0]*60;m<HOURS[1]*60;m+=SLOT){const t=new Date(day);t.setHours(0,m,0,0);out.push({t,lbl:`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`,off:t-Date.now()<60*60000});}return out;}
-const key=d=>d.toISOString().slice(0,10);
-function call(){const d=modal("fcCall"),D=days();if(!c.day)c.day=key(D[0]);const day=D.find(x=>key(x)===c.day)||D[0];
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function call(){const d=modal("fcCall"),D=days();if(!c.day)c.day=key(D[0]);if(c.time&&TAKEN.has(c.day+" "+c.time))c.time=null;const day=D.find(x=>key(x)===c.day)||D[0];
   const box=cart.size?[...cart.keys()].map(id=>byId[id]).filter(Boolean):[];
   d.innerHTML=`<div class="fc"><button class="fc-x" aria-label="סגירה">×</button><p class="fc-k">שיחה של 20 דקות</p><h3>קבעו שיחה עם יועץ/ת מארזים</h3>
   <div class="fc-q"><b>יום</b><div class="fc-days">${D.map(x=>`<button type="button" data-day="${key(x)}" aria-pressed="${key(x)===c.day}">יום ${DAYS[x.getDay()]}<b>${x.getDate()}.${x.getMonth()+1}</b></button>`).join("")}</div></div>
-  <div class="fc-q"><b>שעה</b><div class="fc-times">${times(day).map(s=>`<button type="button" data-time="${s.lbl}" aria-pressed="${c.time===s.lbl}" ${s.off?"disabled":""}>${s.lbl}</button>`).join("")}</div></div>
+  <div class="fc-q"><b>שעה</b><div class="fc-times">${times(day).map(s=>`<button type="button" data-time="${s.lbl}" aria-pressed="${c.time===s.lbl}" ${s.off||TAKEN.has(c.day+" "+s.lbl)?"disabled":""}>${s.lbl}</button>`).join("")}</div></div>
   <div class="fc-q"><b>פרטים</b><div class="fc-f"><input id="cNm" placeholder="שם מלא" autocomplete="name"><input id="cPh" type="tel" inputmode="tel" placeholder="טלפון" autocomplete="tel"><input id="cOrg" placeholder="שם הארגון"><textarea id="cNote" placeholder="מה חשוב לכם? (לא חובה)"></textarea></div></div>
   ${box.length?`<p class="fc-note">המארז שבניתם (${box.length} מוצרים) יצורף לבקשה, כדי שהיועץ/ת יגיעו לשיחה מוכנים.</p>`:""}
   <button type="button" class="fc-go" data-c="send" ${c.time?"":"disabled"}>קבעו את השיחה</button></div>`;
-  d.onclick=e=>{const b=e.target.closest("[data-day],[data-time],[data-c]");if(!b)return;
+  d.onclick=async e=>{const b=e.target.closest("[data-day],[data-time],[data-c]");if(!b||b.disabled)return;
     if(b.dataset.day){c.day=b.dataset.day;c.time=null;keep(()=>call());}else if(b.dataset.time){c.time=b.dataset.time;keep(()=>call());}
     else if(b.dataset.c==="send"){const nm=d.querySelector("#cNm").value.trim(),ph=d.querySelector("#cPh").value.replace(/[^\d+]/g,"");
-      if(nm.length<2||ph.length<9){showToast("נא למלא שם וטלפון");return;}
+      if(nm.length<2||!/^(\+?972|0)\d{8,9}$/.test(ph)){showToast("נא למלא שם ומספר טלפון תקין");return;}
+      const org=d.querySelector("#cOrg").value.trim(),note=d.querySelector("#cNote").value.trim(),slot=c.day+" "+c.time;
+      const t=new Date(),ref="NOYA-C"+String(t.getFullYear()).slice(2)+String(t.getMonth()+1).padStart(2,"0")+String(t.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+      const items=[...cart].map(([id,q])=>byId[id]?"• "+byId[id].name+(q>1?" × "+q:""):"").filter(Boolean);
+      const text=`📞 בקשת שיחה מהבונה (${ref})\nשם: ${nm}\nטלפון: ${ph}${org?`\nארגון: ${org}`:""}${note?`\nהערה: ${note}`:""}${items.length?`\n\nהמארז שבנה:\n${items.join("\n")}`:""}`;
+      let base={};try{if(cart.size)base=orderPayload(ref,"call");}catch(e){}
+      b.disabled=true;b.textContent="קובעים…";
+      let r;try{r=await fetch(window.NOYA_INBOX_ENDPOINT||"api/office?a=inbox",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...base,ref,via:"call",kind:"call",slot,note,customer:{name:nm,phone:ph,org},text})});}catch(e){}
+      if(r&&r.status===409){TAKEN.add(slot);c.time=null;keep(()=>call());showToast("השעה הזאת נתפסה הרגע. בחרו שעה אחרת");return;}
+      if(!r||!r.ok){b.disabled=false;b.textContent="קבעו את השיחה";showToast("לא הצלחנו לקבוע. נסו שוב או כתבו לנו בוואטסאפ");return;}
+      TAKEN.add(slot);
       d.innerHTML=`<div class="fc"><button class="fc-x" aria-label="סגירה">×</button><div class="fc-ok"><div class="fc-ic">✓</div><h3>השיחה נקבעה</h3><p>יום ${DAYS[day.getDay()]} ${day.getDate()}.${day.getMonth()+1} בשעה ${esc(c.time)}<br>נחזור אליכם בשעה שבחרתם.</p></div></div>`;}};
   function keep(fn){const v=["cNm","cPh","cOrg","cNote"].map(i=>d.querySelector("#"+i).value);fn();["cNm","cPh","cOrg","cNote"].forEach((i,k)=>d.querySelector("#"+i).value=v[k]);}}
 window.luxCall=call;
 const callBtn=`<button type="button" class="call-btn" data-call>קבעו שיחה עם יועץ/ת מארזים<small>בחרו יום ושעה, והמארז שלכם יצורף</small></button>`;
 const sb=document.getElementById("sumShare");if(sb&&!document.querySelector("#sumView [data-call]"))sb.insertAdjacentHTML("afterend",callBtn);
 const sv=document.querySelector(".save-box[data-save]");if(sv&&!sv.parentNode.querySelector("[data-call]"))sv.insertAdjacentHTML("afterend",callBtn);
-document.addEventListener("click",e=>{if(e.target.closest("[data-call]"))call();});
+document.addEventListener("click",e=>{if(e.target.closest("[data-call]")){call();loadTaken().then(()=>{const d=document.getElementById("fcCall");if(d&&!d.hidden&&d.querySelector(".fc-times"))keepOpen();});}});
+function keepOpen(){const d=document.getElementById("fcCall");const v=["cNm","cPh","cOrg","cNote"].map(i=>{const e=d.querySelector("#"+i);return e?e.value:"";});call();["cNm","cPh","cOrg","cNote"].forEach((i,k)=>{const e=d.querySelector("#"+i);if(e)e.value=v[k];});}
 })();
 </script>
 

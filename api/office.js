@@ -10,7 +10,8 @@
 // POST ?a=upload (raw file body, headers x-file-name, x-folder) → {doc:{url,name,size,type}}
 // GET  ?a=file&url=...&name=...      → the decrypted file
 // POST ?a=delfile {url}              → deletes an uploaded document
-// POST ?a=inbox  {order}             → PUBLIC: the gift-box builder drops a new order here (stored encrypted)
+// POST ?a=inbox  {order}             → PUBLIC: the gift-box builder drops a new order here (stored encrypted); kind "call" also books a consultant slot
+// GET  ?a=calls                      → PUBLIC: taken consultant call slots (date + time only)
 // GET  ?a=inbox                      → orders waiting to be pulled into the back office
 // POST ?a=inboxdone {urls}           → removes inbox orders after the back office saved them
 // POST ?a=extract {url,type} | {text,name} → AI reads a proforma / packing list / invoice and returns structured lines
@@ -215,6 +216,24 @@ async function readJack() {
   if (host) { try { const r = await fetch(host + JACK_CUR + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { const j = await r.json(); return { meals: +j.meals || 0, wins: Array.isArray(j.wins) ? j.wins : [] }; } } catch (e) {} }
   return { meals: 0, wins: [] };
 }
+// ---- "book a call with a gift-box consultant": taken slots are public (date+time only, no personal data)
+const CALLS_CUR = "public/calls/taken.json";
+async function readCalls() { const host = blobHost(); if (host) { try { const r = await fetch(host + CALLS_CUR + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { const j = await r.json(); return Array.isArray(j.taken) ? j.taken : []; } } catch (e) {} } return []; }
+const okSlot = v => /^\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}$/.test(String(v || ""));
+async function takeSlot(slot) { const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  const t = (await readCalls()).filter(x => okSlot(x) && x.slice(0, 10) >= today);
+  if (t.includes(slot)) return false; t.push(slot);
+  await put(CALLS_CUR, JSON.stringify({ taken: t.slice(-500), savedAt: new Date().toISOString() }), { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 0 }); return true; }
+function callMail(o) { const c = o.customer || {}, [d, tm] = String(o.slot).split(" "), [Y, M, D] = d.split("-");
+  const when = `${+D}.${+M}.${Y} בשעה ${tm}`;
+  return notify(`📞 בקשת שיחה ${when} – ${[c.name, c.org].filter(Boolean).join(" · ") || "לקוח"}`,
+    `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3f271c">
+     <p style="font-size:17px"><b>לקוח קבע שיחה עם יועץ/ת מארזים</b> · ${escH(o.ref)}</p>
+     <p>🗓 <b>${escH(when)}</b> (20 דקות)</p>
+     <p>👤 ${escH(c.name)}${c.org ? ` · ${escH(c.org)}` : ""}<br>📞 <a href="tel:${escH(c.phone)}">${escH(c.phone)}</a></p>
+     ${o.note ? `<p>💬 ${escH(String(o.note).slice(0, 600))}</p>` : ""}
+     ${o.text ? `<pre style="white-space:pre-wrap;font-family:Arial,sans-serif;background:#faf6f1;padding:10px;border-radius:8px">${escH(String(o.text).slice(0, 3000))}</pre>` : ""}
+     <p>הבקשה מחכה בממשק הניהול ← הזמנות ← לידים (לחצו "בדיקת הזמנות חדשות"). שם משבצים מי מתקשר: משה, אפרת או ליגי.</p></div>`); }
 // ---- story shares from the builder → Noya donates ₪18 (one hot meal) to "האור של אורי" per share, up to SHARE_CAP a month (the owner pays it monthly by the counter)
 const SHARE_CUR = "public/share/state.json", SHARE_CAP = +(process.env.SHARE_CAP || 100);
 let shareDay = "", shareIp = new Set();
@@ -331,9 +350,11 @@ export default async function handler(req, res) {
       const raw = JSON.stringify(o || {});
       if (raw.length > 40000 || !/^(NOYA|Q)-[A-Z0-9-]{4,24}$/i.test(String(o?.ref || ""))) { res.status(400).json({ error: "bad order" }); return; }
       o.receivedAt = new Date().toISOString();
-      if (/^NOYA-LOADTEST/i.test(String(o.ref))) { res.status(200).json({ ok: true, test: true }); return; }   // load test: validated, never stored or mailed
+      if (/^NOYA-LOADTEST/i.test(String(o.ref))) { res.status(200).json({ ok: true, test: true }); return; }
+      if (o.kind === "call") { if (!okSlot(o.slot)) { res.status(400).json({ error: "bad slot" }); return; } if (!(await takeSlot(o.slot))) { res.status(409).json({ error: "taken" }); return; } }   // load test: validated, never stored or mailed
       await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
-      if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); }
+      if (o.kind === "call") await callMail(o).catch(() => {});
+      else if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); }
       res.status(200).json({ ok: true }); return;
     }
     if (a === "showcase" && req.method === "GET") {   // public, read by every builder visit
@@ -422,6 +443,7 @@ export default async function handler(req, res) {
       if (!it) { res.status(404).json({ error: "not found" }); return; }
       res.status(200).json({ code: it.code, name: it.name, logo: it.logo || "", agent: it.agent || "" }); return;
     }
+    if (a === "calls" && req.method === "GET") { res.setHeader("Cache-Control", "no-store"); res.status(200).json({ taken: await readCalls() }); return; }
     if (a === "map" && req.method === "GET") { const m = await readMap(); res.setHeader("Cache-Control", "public, max-age=300"); res.status(200).json(m || { cities: {} }); return; }
     if (a === "season" && req.method === "GET") {   // public: holiday countdown bar
       if (Date.now() - seasonCache.at > 60e3) {

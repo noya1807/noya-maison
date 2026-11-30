@@ -824,9 +824,10 @@ function orderFromBuilder(o){
     return ls0;});
   const typesInfo=types.length>1||types[0].name?types.map(t=>({name:String(t.name||""),boxes:Math.max(1,num(t.boxes)||1),per:num(t.perBox),cardImg:t.cardImg||""})):null;
   const mode=o.dlv?.mode||"ship";
-  const isQ=o.kind==="quote",isL=o.kind==="lead";
-  return {id:uid(),ref:o.ref,agent:String(o.agent||"").slice(0,40),...(/^Q-[A-Z0-9-]{4,24}$/i.test(String(o.quoteRef||""))?{quoteRef:String(o.quoteRef)}:{}),source:isL?"ליד – לקוח שמר מארז בבונה":isQ?"הצעת מחיר מהבונה":"בונה",createdAt:o.receivedAt||new Date().toISOString(),status:isL?"lead":isQ?"quote":"pending",customer:o.customer||{},boxes,lines,types:typesInfo,link:o.link||"",
-    engrave:num(o.engrave)>0,card:num(o.card)>0,dlvMode:mode,dlvName:o.dlv?.name||"",shipCharge:num(o.dlv?.total),gross:num(o.total),date:o.date||"",notes:o.notes||"",text:o.text||"",
+  const isQ=o.kind==="quote",isC=o.kind==="call",isL=o.kind==="lead"||isC;
+  const callWhen=isC&&o.slot?(([d,t])=>{const [Y,M,D]=d.split("-");return `${+D}.${+M}.${Y} ${t}`;})(String(o.slot).split(" ")):"";
+  return {id:uid(),ref:o.ref,agent:String(o.agent||"").slice(0,40),...(/^Q-[A-Z0-9-]{4,24}$/i.test(String(o.quoteRef||""))?{quoteRef:String(o.quoteRef)}:{}),source:isC?`📞 בקשת שיחה – ${callWhen}`:isL?"ליד – לקוח שמר מארז בבונה":isQ?"הצעת מחיר מהבונה":"בונה",createdAt:o.receivedAt||new Date().toISOString(),status:isL?"lead":isQ?"quote":"pending",customer:o.customer||{},boxes,lines,types:typesInfo,link:o.link||"",
+    engrave:num(o.engrave)>0,card:num(o.card)>0,dlvMode:mode,dlvName:o.dlv?.name||"",shipCharge:num(o.dlv?.total),gross:num(o.total),date:o.date||"",notes:isC?[`📞 שיחה: ${callWhen}`,o.note?`💬 ${o.note}`:""].filter(Boolean).join("\n"):(o.notes||""),text:o.text||"",
     dlv:{city:o.dlv?.city||"",street:o.dlv?.street||"",addrNote:o.dlv?.addrNote||"",rcvName:o.dlv?.rcvName||"",rcvPhone:o.dlv?.rcvPhone||""},
     addrFiles:(o.dlv?.files||[]).map(f=>({name:f.name,url:f.url,count:num(f.count)})),engraveFiles:o.engraveFiles||[],cardImg:o.cardImg||"",lateKey:o.lateKey||"",ful:""};
 }
