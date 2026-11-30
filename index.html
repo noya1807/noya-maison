@@ -1356,6 +1356,7 @@ header .brand{letter-spacing:.01em}
 .lux-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,12,7,.05) 15%,rgba(20,12,7,.5) 48%,rgba(20,12,7,.82) 100%)}
 .lux-hero-t{position:relative;z-index:1;text-align:center;padding:0 20px 34px;color:#fbf6ee;text-shadow:0 1px 18px rgba(0,0,0,.35)}
 .lux-hero-t h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(34px,6vw,58px);line-height:1.08;margin:0 0 10px;letter-spacing:.005em}
+.lux-clients,#setsRot,.lux-share{display:none!important}
 .lux-hero-t .lux-proof{margin:0 auto 12px;font-size:13px;letter-spacing:.08em;color:#f3dca4;font-weight:600;text-shadow:0 1px 8px rgba(30,18,10,.55)}
 .lux-hero-t h2{max-width:720px;margin-left:auto;margin-right:auto}
 .lux-hero-t p{max-width:520px;margin:0 auto 20px;font-size:16.5px;line-height:1.6;color:#efe6d8}
@@ -4241,6 +4242,7 @@ const fixCard=c=>{if(c.dataset.lux)return;c.dataset.lux=1;const nm=c.querySelect
   c.querySelectorAll('.stk').forEach(s=>{const t=s.textContent;if(/במלאי:\s*0/.test(t)){s.style.display='none'}else if(/בדרך/.test(t)){const d=t.match(/(\d{1,2})\.(\d{1,2})\.\d{4}/);s.textContent=d?`מגיע ב־${d[1]}.${d[2]}`:'בדרך אלינו'}else if(/במלאי/.test(t)){s.textContent='במלאי'}});clean(c)};
 const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);document.querySelectorAll('#modePick,.chips,.map-btn,.set,.brand-tag').forEach(clean);
   const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>מכונת המארזים של נויה · 777</small></span>');
+  document.querySelectorAll('#setsOri b[data-to]').forEach(b=>{const v=(b.dataset.pre||'')+(+b.dataset.to).toLocaleString('he-IL');if(b.textContent!==v)b.textContent=v;});
   const ori=document.getElementById('setsOri');if(ori&&!document.querySelector('.lux-share'))ori.insertAdjacentHTML('afterend','<button type="button" class="lux-share" data-oshare>שתפו את הבונה – ונתרום ארוחה חמה ל"האור של אורי"</button>');
   const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
 
