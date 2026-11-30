@@ -4233,7 +4233,11 @@ const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);documen
   const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
 
 document.addEventListener('click',e=>{const b=e.target.closest('.lux-bud button');if(!b)return;const v=+b.dataset.b;const bi=document.getElementById('budIn');if(bi){bi.value=v||'';bi.dispatchEvent(new Event('input',{bubbles:true}));}
-  document.querySelectorAll('.lux-bud button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));document.getElementById('cat-h')?.scrollIntoView({behavior:'smooth',block:'start'});});
+  document.querySelectorAll('.lux-bud button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));luxGo();});
+function luxGo(){const t=document.getElementById('cat-h');if(!t)return;const y=()=>Math.max(0,t.getBoundingClientRect().top+scrollY-8);
+  window.scrollTo({top:y(),behavior:'smooth'});
+  [700,1500,2600].forEach(ms=>setTimeout(()=>{if(Math.abs(t.getBoundingClientRect().top-8)>40)window.scrollTo({top:y(),behavior:'auto'});},ms));}
+document.addEventListener('click',e=>{const a=e.target.closest('#luxCta');if(!a)return;e.preventDefault();luxGo();});
 run();new MutationObserver(run).observe(document.body,{childList:true,subtree:true});})();
 </script>
 </body>
