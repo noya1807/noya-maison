@@ -2663,7 +2663,7 @@ function surJackWin(pick,tick){clearInterval(tick);const sl=$("surSlot"),d=$("su
   $("surAct").innerHTML=`<button type="button" class="go" data-sa="spin">סובבו שוב למארז שלכם</button>`;
   if(!demo)fetch(JACK_EP+"?a=spinshown",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:pick.jackpot})}).catch(()=>{});}
 // ===== share the builder in a story: every share → Noya donates ₪18 to "האור של אורי" (server counts, monthly cap, one per device per day)
-const SHARE_IMG="img/story-builder.jpg",SHARE_TXT="יותר מ־2 מיליארד שילובים של מארזי שי – אחד מהם בדיוק בשבילכם 🎁 build.noyaglobal.com · על כל שיתוף נויה במתנה תורמת ארוחה חמה ל\"האור של אורי\" 💜";
+const SHARE_IMG="img/story-builder.jpg",SHARE_TXT="יותר מ־2 מיליארד שילובים של מארזי שי – אחד מהם בדיוק בשבילכם 🎁 build.noyaglobal.com/?light=1 · על כל שיתוף נויה במתנה תורמת ארוחה חמה ל\"האור של אורי\" 💜";
 let SHARE={total:0,month:0,cap:100};
 const paintShare=()=>document.querySelectorAll("[data-oshare-n]").forEach(e=>e.textContent=SHARE.total>0?`כבר ${SHARE.total.toLocaleString("he-IL")} ארוחות חמות בזכות שיתופים 🙏`:"");
 fetch(JACK_EP+"?a=share").then(r=>r.json()).then(j=>{if(j&&typeof j.total==="number"){SHARE=j;paintShare();}}).catch(()=>{});
@@ -4324,6 +4324,53 @@ const sb=document.getElementById("sumShare");if(sb&&!document.querySelector("#su
 const sv=document.querySelector(".save-box[data-save]");if(sv&&!sv.parentNode.querySelector("[data-call]"))sv.insertAdjacentHTML("afterend",callBtn);
 document.addEventListener("click",e=>{if(e.target.closest("[data-call]")){call();loadTaken().then(()=>{const d=document.getElementById("fcCall");if(d&&!d.hidden&&d.querySelector(".fc-times"))keepOpen();});}});
 function keepOpen(){const d=document.getElementById("fcCall");const v=["cNm","cPh","cOrg","cNote"].map(i=>{const e=d.querySelector("#"+i);return e?e.value:"";});call();["cNm","cPh","cOrg","cNote"].forEach((i,k)=>{const e=d.querySelector("#"+i);if(e)e.value=v[k];});}
+})();
+</script>
+
+<style id="luxcandle">
+.oc{display:flex;align-items:center;gap:12px;margin:10px auto 2px;padding:10px 12px;border-top:1px solid #efe6f5;text-align:right;max-width:520px;cursor:default}
+.oc-svg{flex:none;width:34px;height:58px;overflow:visible}
+.oc-fl{opacity:0;transform-origin:17px 16px;transform:scale(.2);transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.oc-glow{opacity:0;transition:opacity 1.4s ease}
+.oc.lit .oc-fl{opacity:1;transform:scale(1);animation:ocFlick 2.6s ease-in-out 1.2s infinite}
+.oc.lit .oc-glow{opacity:1}
+@keyframes ocFlick{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.05,.96) rotate(-2deg)}60%{transform:scale(.97,1.04) rotate(2deg)}}
+.oc-t{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:#4a3360}
+.oc-t b{color:#6d3f94}
+.oc-btn{flex:none;border:0;border-radius:99px;padding:9px 16px;font:inherit;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,#7f4fb0,#5b3283);box-shadow:0 4px 14px rgba(91,50,131,.28);cursor:pointer;white-space:nowrap}
+.oc.lit .oc-btn{background:#fff;color:#6d3f94;border:1px solid #cdb6e2;box-shadow:none}
+.oc-in{display:block;margin:0 auto 8px;padding:6px 12px;border-radius:99px;background:#f4ecfa;color:#5b3283;font-size:12.5px;width:fit-content;max-width:100%}
+.ori-fixed.oc-on{box-shadow:0 0 0 1px rgba(127,79,176,.25),0 10px 30px rgba(127,79,176,.18)!important;transition:box-shadow 1.4s ease}
+@media (prefers-reduced-motion:reduce){.oc.lit .oc-fl{animation:none}}
+</style>
+<script id="luxcandlejs">
+(()=>{
+const o=document.getElementById("setsOri");if(!o||o.querySelector(".oc"))return;
+const today=()=>new Date().toISOString().slice(0,10);
+let litToday=false;try{litToday=localStorage.getItem("noya_share_day")===today();}catch(e){}
+const svg=`<svg class="oc-svg" viewBox="0 0 34 58" aria-hidden="true"><defs><linearGradient id="ocW" x1="0" x2="1"><stop offset="0" stop-color="#5b3283"/><stop offset=".45" stop-color="#9a6cc8"/><stop offset="1" stop-color="#5b3283"/></linearGradient><radialGradient id="ocG"><stop offset="0" stop-color="#f6d98a" stop-opacity=".75"/><stop offset="1" stop-color="#b98be0" stop-opacity="0"/></radialGradient><linearGradient id="ocF" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e9a23b"/><stop offset=".55" stop-color="#ffd27a"/><stop offset="1" stop-color="#fff6dc"/></linearGradient></defs>
+<circle class="oc-glow" cx="17" cy="14" r="17" fill="url(#ocG)"/>
+<path class="oc-fl" d="M17 2c3.5 5 5.5 8 5.5 11.2A5.5 5.5 0 0 1 11.5 13.2C11.5 10 13.5 7 17 2z" fill="url(#ocF)"/>
+<line x1="17" y1="17" x2="17" y2="22" stroke="#3a2a20" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="8" y="22" width="18" height="34" rx="3" fill="url(#ocW)"/><path d="M8 25c3 2 6-1 9 1s6-1 9 1" stroke="#c7a6e6" stroke-width="1.2" fill="none" opacity=".7"/></svg>`;
+const T={off:'כל שיתוף של הבונה מדליק נר לזכר אורי, ונויה במתנה <b>תורמת ארוחה חמה</b>.',
+  on:n=>`הנר שלכם דולק. ארוחה חמה יוצאת לדרך לזכר אורי${n?` · כבר <b>${n.toLocaleString("he-IL")}</b> ארוחות בזכות שיתופים`:""} 💜`,
+  again:'הנר שלכם דולק היום 💜 אפשר לשתף שוב, והאור ממשיך הלאה.',
+  full:'החודש הושלם: <b>100 נרות</b> דולקים. תודה 💜'};
+o.insertAdjacentHTML("beforeend",`<div class="oc${litToday?" lit":""}" id="oriCandle">${svg}<div class="oc-t" id="ocT">${litToday?T.again:T.off}</div><button type="button" class="oc-btn" id="ocBtn">${litToday?"שתפו שוב":"הדליקו נר 💜"}</button></div>`);
+const box=document.getElementById("oriCandle");
+box.addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("#ocBtn"))shOpen(true);});
+box.addEventListener("keydown",e=>e.stopPropagation());
+// came through a shared link → the light is passed on
+const q=new URLSearchParams(location.search);
+if(q.get("utm_campaign")==="meal"||q.get("light")==="1")o.insertAdjacentHTML("afterbegin",'<span class="oc-in">מישהו הדליק נר לזכר אורי ושלח לכם את האור. הדליקו גם אתם 💜</span>');
+function light(j){box.classList.add("lit");o.classList.add("oc-on");document.getElementById("ocBtn").textContent="שתפו שוב";
+  document.getElementById("ocT").innerHTML=j&&j.full?T.full:j&&typeof j.total==="number"?T.on(j.total):T.again;}
+if(typeof SHARE==="object"&&SHARE.month>=SHARE.cap&&!litToday)document.getElementById("ocT").innerHTML=T.off;
+const prev=countShare;
+countShare=async function(){const before=SHARE.total;await prev();const j=SHARE.full?{full:1}:SHARE.total>before?SHARE:null;
+  setTimeout(()=>{light(j);box.scrollIntoView({block:"center",behavior:"smooth"});},300);};
+window.ocLight=light;
 })();
 </script>
 
