@@ -4225,6 +4225,9 @@ if(location.hash==="#admin")setTimeout(openAdmin,300);
 </script>
 <script src="js/wa-open.js" defer></script>
 <script id="luxjs">
+(()=>{try{history.scrollRestoration='manual';}catch(e){}
+  if(location.hash==='#cat-h'){history.replaceState(null,'',location.pathname+location.search);}
+  const top=()=>{if(!location.hash)window.scrollTo(0,0);};top();addEventListener('load',top);setTimeout(top,400);})();
 (()=>{const EMO=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 const clean=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.textContent.replace(EMO,'').replace(/^\s+/,m=>m.includes('\n')?m:'');if(t!==n.textContent)n.textContent=t}};
 const short=t=>{let [base,...v]=t.split(' – ');base=base.replace(/\b(MAISON NOYA|NOYA HOME)\b/g,'').replace(/\s*\d+([.,]\d+)?\s*(מ"ל|מ״ל|ס"מ|ס״מ|גרם)/g,'').replace(/\s+(עם|ב|באריזת|מגיע|לנר|לנרות)\s.*$/,'').replace(/\s*[{(].*?[)}]/g,'').trim();
