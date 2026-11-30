@@ -1311,6 +1311,64 @@ body.sheet-open .share-fab{display:none}
 .sh-tag{font-size:12.5px!important;color:#6d3f94!important;font-weight:700;margin:10px 0 0!important}.sh-tip{font-size:12px!important;color:#8a7a6c!important;margin:10px 0 0!important;line-height:1.45}.sh-r button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid #ece4da;background:#fbf8f4;border-radius:14px;padding:13px 8px;font:inherit;font-weight:800;font-size:15px;color:#2b1a10;cursor:pointer}
 .sh-r button:hover{border-color:#c9a45c}.sh-x{position:absolute;top:10px;left:12px;border:0;background:none;font-size:18px;color:#8a7a6c;cursor:pointer}
 </style>
+<style id="lux">
+/* ===== LUX PREVIEW: quiet luxury layer (visual only) ===== */
+body{background:#faf7f2!important;color:#2b1d14}
+header .brand{letter-spacing:.01em}
+.combos{display:none!important}
+.howto{opacity:.75}
+.mode-pick .mp-q{font-weight:600;color:#2b1d14}
+.mode-pick button{background:transparent!important;border:1px solid #d8cdbf!important;color:#2b1d14!important;box-shadow:none!important;font-weight:500!important}
+.mode-pick button[aria-pressed=true]{background:#2b1d14!important;color:#faf7f2!important;border-color:#2b1d14!important}
+.sets-stats{background:none!important;border:0!important;box-shadow:none!important;font-size:12.5px!important;color:#8c7b6a!important;gap:6px!important}
+.sets-stats b{color:#2b1d14!important;font-weight:600!important;font-size:inherit!important}
+.sets-stats i{width:3px!important;height:3px!important;border-radius:50%;background:#c9bba8!important}
+.map-btn{background:none!important;border:0!important;color:#8c7b6a!important;text-decoration:underline;font-size:12.5px!important;box-shadow:none!important}
+.sets-ori{background:#fff!important;border:1px solid #e7ded2!important;border-inline-start:3px solid #6d3f94!important;border-radius:8px!important;color:#3a2a20!important;box-shadow:none!important;font-size:13px!important;line-height:1.55!important}
+.sets-ori b{color:#6d3f94!important}.sets-ori .ori-n{color:#6d3f94!important;font-weight:700}
+.sets-ori .ori-heart{font-size:0!important}.sets-ori .ori-heart::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#6d3f94;margin-inline-end:6px;vertical-align:middle}
+.sets-ori .ori-more{color:#6d3f94!important;text-decoration:underline;text-underline-offset:3px}
+.surprise-btn{background:#2b1d14!important;border:1px solid #2b1d14!important;border-radius:8px!important;box-shadow:none!important;min-height:64px;position:relative;padding:0!important;animation:none!important}
+.surprise-btn>*{display:none!important}
+.surprise-btn>.lux-sb{display:block!important;padding:12px 0}.lux-sb b{display:block;color:#f5ecdc;font-family:'Frank Ruhl Libre',serif;font-size:21px;font-weight:500;letter-spacing:.02em}.lux-sb small{display:block;color:#bfa77c;font-size:11.5px;letter-spacing:.08em;margin-top:2px}
+.set{background:#fff!important;border:1px solid #e7ded2!important;box-shadow:none!important;border-radius:8px!important}
+.set-b{background:none!important;color:#9a7b4f!important;font-weight:600!important;letter-spacing:.06em;padding:0!important;box-shadow:none!important}
+.set-n{font-family:'Frank Ruhl Libre',serif!important;font-weight:500!important}
+.set-p{color:#2b1d14!important;font-weight:500!important}
+.set-go{color:#2b1d14!important;font-weight:500!important;text-decoration:underline;text-underline-offset:3px;background:none!important}
+.chip{background:transparent!important;border:1px solid #d8cdbf!important;color:#2b1d14!important;box-shadow:none!important;font-weight:500!important}
+.chip[aria-pressed=true]{background:#2b1d14!important;color:#faf7f2!important;border-color:#2b1d14!important}
+.chip-sale,.chip-pack{border-style:solid!important}
+.grid{gap:22px 14px!important}
+.card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.card .ph{background:#f2ede6!important;border-radius:6px!important;box-shadow:none!important}
+.card .nm{font-family:'Frank Ruhl Libre',serif!important;font-weight:500!important;font-size:15.5px!important;line-height:1.35!important;color:#2b1d14!important;margin-top:10px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .ds{display:none!important}
+.card .brand-tag{background:none!important;border:0!important;color:#9a8670!important;font-size:11.5px!important;padding:0!important;font-weight:500!important}
+.card .stk{font-size:12px!important;color:#8c7b6a!important;font-weight:400!important}
+.card .pr{font-weight:500!important;font-size:14.5px!important;color:#2b1d14!important;letter-spacing:.02em;margin-top:4px!important}
+.card .was{color:#b0a294!important}
+.addc{background:rgba(255,255,255,.92)!important;color:#2b1d14!important;border:1px solid #2b1d14!important;box-shadow:none!important;font-weight:300!important}
+
+.lux-hero{position:relative;margin:0;min-height:min(78vh,620px);display:grid;align-items:end;overflow:hidden;background:#e9e1d6}
+.lux-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.lux-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,12,7,.05) 15%,rgba(20,12,7,.5) 48%,rgba(20,12,7,.82) 100%)}
+.lux-hero-t{position:relative;z-index:1;text-align:center;padding:0 20px 34px;color:#fbf6ee;text-shadow:0 1px 18px rgba(0,0,0,.35)}
+.lux-hero-t h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(34px,6vw,58px);line-height:1.08;margin:0 0 10px;letter-spacing:.005em}
+.lux-hero-t p{max-width:520px;margin:0 auto 20px;font-size:16.5px;line-height:1.6;color:#efe6d8}
+.lux-cta{display:inline-block;min-width:200px;padding:14px 34px;border:1px solid #fbf6ee;color:#fbf6ee;text-decoration:none;font-size:17px;letter-spacing:.04em;border-radius:2px;transition:background .25s,color .25s}
+.lux-cta:hover,.lux-cta:focus-visible{background:#fbf6ee;color:#2b1d14}
+.lux-bud{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px;align-items:center}
+.lux-bud span{width:100%;font-size:13.5px;color:#e4d8c6;letter-spacing:.03em}
+.lux-bud button{background:rgba(251,246,238,.12);border:1px solid rgba(251,246,238,.55);color:#fbf6ee;border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.lux-bud button[aria-pressed=true]{background:#fbf6ee;color:#2b1d14}
+.lux-clients{text-align:center;padding:16px 18px 14px;border-bottom:1px solid #ece4d9;color:#8c7b6a;font-size:13px;line-height:1.8}
+.lux-clients .lc-h{display:block;font-size:11.5px;letter-spacing:.14em;color:#a8957f;margin-bottom:2px}
+.lux-clients .lc-n{color:#5a4637}
+.lux-share{display:block;width:100%;margin:6px 0 0;background:none;border:0;color:#6d3f94;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.share-fab{display:none!important}
+.wa-fab .wa-lbl{display:none!important}.wa-fab{padding:11px!important}
+</style>
 </head>
 <body>
 <div class="season-bar" id="seasonBar" hidden></div>
@@ -1322,6 +1380,16 @@ body.sheet-open .share-fab{display:none}
   <div class="steps" aria-label="שלבי ההזמנה" id="steps"><span class="on">1. בניית המארז</span><span>2. סיכום ופרטים</span><span>3. שליחה</span></div>
 </header>
 
+<section class="lux-hero" id="luxHero" aria-labelledby="luxH">
+  <img class="lux-hero-img" src="img/hero-box.webp" srcset="img/hero-box-m.webp 900w, img/hero-box.webp 1536w" sizes="100vw" alt="מארז שי מעוצב של נויה במתנה" width="1536" height="1024" fetchpriority="high">
+  <div class="lux-hero-t">
+    <h2 id="luxH">מתנות שאנשים שומרים</h2>
+    <p>מארזי שי לעובדים, ללקוחות ולשותפים עסקיים. בוחרים, רואים את המארז מעוצב ומקבלים מחיר – בכמה קליקים.</p>
+    <a href="#cat-h" class="lux-cta" id="luxCta">עצבו מארז</a>
+    <div class="lux-bud" role="group" aria-label="מה התקציב למארז?"><span>מה התקציב למארז?</span><button type="button" data-b="50">עד ₪50</button><button type="button" data-b="100">עד ₪100</button><button type="button" data-b="150">עד ₪150</button><button type="button" data-b="200">עד ₪200</button><button type="button" data-b="0">בלי הגבלה</button></div>
+  </div>
+</section>
+<div class="lux-clients"><span class="lc-h">בין לקוחותינו</span><span class="lc-n">בנק הפועלים · בנק דיסקונט · מזרחי טפחות · אלביט · פרטנר · כללית · מאוחדת · שיבא · הראל · עיריית תל אביב · צה״ל · משטרת ישראל · כנסת ישראל</span></div>
 <div class="intro" id="intro">
   <p class="combos" id="combos" aria-live="off"></p>
   <p class="resume" id="resumeNote" hidden></p>
@@ -2242,7 +2310,7 @@ document.getElementById("barAct").addEventListener("click",e=>{const b=e.target.
     else{const g=document.getElementById("aiGo");scene.scrollIntoView({behavior:"smooth",block:"center"});if(g&&!g.disabled)setTimeout(()=>g.click(),450);else if(!cart.size)showToast("בחרו קודם מוצר אחד לפחות");}};
   sp.forEach(e=>{e.addEventListener("click",()=>go(+e.dataset.st));e.addEventListener("keydown",k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();go(+e.dataset.st);}});});})();
 (function(){const b=document.getElementById("boxesSold");if(!b)return;   // 48,767 on 24.11.2026 (Israel), +88 every day (yearly average)
-  const days=Math.max(0,Math.floor((Date.now()-Date.UTC(2026,10,23,22,0))/86400000));b.dataset.to=String(48767+88*days);const o=document.getElementById("orgsCount");if(o)o.dataset.to=String(606+2*Math.floor(days/7));const o2=document.getElementById("orgsCount2");if(o2)o2.textContent=(606+2*Math.floor(days/7)).toLocaleString("he-IL");})();
+  const days=0;/* fixed: 48,767 boxes, 606 organisations */b.dataset.to=String(48767+88*days);const o=document.getElementById("orgsCount");if(o)o.dataset.to=String(606+2*Math.floor(days/7));const o2=document.getElementById("orgsCount2");if(o2)o2.textContent=(606+2*Math.floor(days/7)).toLocaleString("he-IL");})();
 (function(){const box=document.getElementById("setsStats");if(!box)return;const nums=[...document.querySelectorAll("#setsStats b[data-to],#setsOri b[data-to]")];
   const fmt=(n,b)=>((b&&b.dataset.pre)||"")+Math.round(n).toLocaleString("he-IL");
   const done=()=>nums.forEach(b=>b.textContent=fmt(+b.dataset.to,b));
@@ -4145,5 +4213,21 @@ if(location.hash==="#admin")setTimeout(openAdmin,300);
 })();
 </script>
 <script src="js/wa-open.js" defer></script>
+<script id="luxjs">
+(()=>{const EMO=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+const clean=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.textContent.replace(EMO,'').replace(/^\s+/,m=>m.includes('\n')?m:'');if(t!==n.textContent)n.textContent=t}};
+const short=t=>{let [base,...v]=t.split(' – ');base=base.replace(/\b(MAISON NOYA|NOYA HOME)\b/g,'').replace(/\s*\d+([.,]\d+)?\s*(מ"ל|מ״ל|ס"מ|ס״מ|גרם)/g,'').replace(/\s+(עם|ב|באריזת|מגיע|לנר|לנרות)\s.*$/,'').replace(/\s*[{(].*?[)}]/g,'').trim();
+  const words=base.split(/\s+/);if(words.length>5)base=words.slice(0,5).join(' ');const vv=v.join(' – ');return vv&&vv.split(/\s+/).length<=4?base+' · '+vv:base};
+const fixCard=c=>{if(c.dataset.lux)return;c.dataset.lux=1;const nm=c.querySelector('.nm');if(nm){nm.title=nm.textContent;nm.textContent=short(nm.textContent)}
+  c.querySelectorAll('.stk').forEach(s=>{const t=s.textContent;if(/במלאי:\s*0/.test(t)){s.style.display='none'}else if(/בדרך/.test(t)){const d=t.match(/(\d{1,2})\.(\d{1,2})\.\d{4}/);s.textContent=d?`מגיע ב־${d[1]}.${d[2]}`:'בדרך אלינו'}else if(/במלאי/.test(t)){s.textContent='במלאי'}});clean(c)};
+const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);document.querySelectorAll('#modePick,.chips,.map-btn,.set,.brand-tag').forEach(clean);
+  const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>מכונת המארזים של נויה · 777</small></span>');
+  const ori=document.getElementById('setsOri');if(ori&&!document.querySelector('.lux-share'))ori.insertAdjacentHTML('afterend','<button type="button" class="lux-share" data-oshare>שתפו את הבונה – ונתרום ארוחה חמה ל"האור של אורי"</button>');
+  const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
+
+document.addEventListener('click',e=>{const b=e.target.closest('.lux-bud button');if(!b)return;const v=+b.dataset.b;const bi=document.getElementById('budIn');if(bi){bi.value=v||'';bi.dispatchEvent(new Event('input',{bubbles:true}));}
+  document.querySelectorAll('.lux-bud button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));document.getElementById('cat-h')?.scrollIntoView({behavior:'smooth',block:'start'});});
+run();new MutationObserver(run).observe(document.body,{childList:true,subtree:true});})();
+</script>
 </body>
 </html>
