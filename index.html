@@ -4002,7 +4002,7 @@ function deepLink(){try{const q=new URLSearchParams(location.search);const c=q.g
   const a=(q.get("add")||"").split(",").filter(id=>byId[id]&&!byId[id].hidden);a.forEach(id=>add(id));
   const b=+q.get("budget");const bi=document.getElementById("budIn");if(b>0&&bi){bi.value=b;bi.dispatchEvent(new Event("input",{bubbles:true}));bi.dispatchEvent(new Event("change",{bubbles:true}));}
   const st=q.get("set");if(st!==null&&/^\d+$/.test(st)){const sb=document.querySelector('.set[data-i="'+st+'"]');sb&&sb.click();}
-  if(c||a.length||b>0||st!==null){const g=document.getElementById("buildView");g&&setTimeout(()=>g.scrollIntoView({behavior:"smooth",block:"start"}),300);}}catch(e){}}
+  if(a.length||st!==null){const g=document.getElementById("buildView");g&&setTimeout(()=>g.scrollIntoView({behavior:"smooth",block:"start"}),300);}}catch(e){}}
 setTimeout(deepLink,600);
 // "אני רוצה את המארז הזה" on a shared link opens the same box, already designed (no new AI run)
 async function loadSharedBox(){
@@ -4227,8 +4227,8 @@ if(location.hash==="#admin")setTimeout(openAdmin,300);
 <script id="luxjs">
 (()=>{try{history.scrollRestoration='manual';}catch(e){}
   if(location.hash==='#cat-h'){history.replaceState(null,'',location.pathname+location.search);}
-  const top=()=>{if(!location.hash)window.scrollTo(0,0);};
-  addEventListener('DOMContentLoaded',()=>{const h=document.getElementById('luxHero');if(h&&'IntersectionObserver' in window)new IntersectionObserver(e=>document.body.classList.toggle('lux-onhero',e[0].isIntersecting&&e[0].intersectionRatio>0.5),{threshold:[0,0.5,1]}).observe(h);});top();addEventListener('load',top);setTimeout(top,400);})();
+  const top=()=>{if(!location.hash&&!/[?&](add|set)=/.test(location.search))window.scrollTo(0,0);};
+  addEventListener('DOMContentLoaded',()=>{const h=document.getElementById('luxHero');if(h&&'IntersectionObserver' in window)new IntersectionObserver(e=>document.body.classList.toggle('lux-onhero',e[0].isIntersecting&&e[0].intersectionRatio>0.5),{threshold:[0,0.5,1]}).observe(h);});top();addEventListener('load',top);setTimeout(top,400);setTimeout(top,1200);})();
 (()=>{const EMO=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 const clean=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.textContent.replace(EMO,'').replace(/^\s+/,m=>m.includes('\n')?m:'');if(t!==n.textContent)n.textContent=t}};
 const short=t=>{let [base,...v]=t.split(' – ');base=base.replace(/\b(MAISON NOYA|NOYA HOME)\b/g,'').replace(/\s*\d+([.,]\d+)?\s*(מ"ל|מ״ל|ס"מ|ס״מ|גרם)/g,'').replace(/\s+(עם|ב|באריזת|מגיע|לנר|לנרות)\s.*$/,'').replace(/\s*[{(].*?[)}]/g,'').trim();
