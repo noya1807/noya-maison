@@ -1365,7 +1365,6 @@ header .brand{letter-spacing:.01em}
 .lux-clients{text-align:center;padding:16px 18px 14px;border-bottom:1px solid #ece4d9;color:#8c7b6a;font-size:13px;line-height:1.8}
 .lux-clients .lc-h{display:block;font-size:11.5px;letter-spacing:.14em;color:#a8957f;margin-bottom:2px}
 .lux-clients .lc-n{color:#5a4637}
-.sets-stats>span,.sets-stats>i{display:none!important}
 .lux-share{display:block;width:100%;margin:6px 0 0;background:none;border:0;color:#6d3f94;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
 .share-fab{display:none!important}
 .wa-fab .wa-lbl{display:none!important}.wa-fab{padding:11px!important}
@@ -2310,7 +2309,7 @@ document.getElementById("barAct").addEventListener("click",e=>{const b=e.target.
     else{const g=document.getElementById("aiGo");scene.scrollIntoView({behavior:"smooth",block:"center"});if(g&&!g.disabled)setTimeout(()=>g.click(),450);else if(!cart.size)showToast("בחרו קודם מוצר אחד לפחות");}};
   sp.forEach(e=>{e.addEventListener("click",()=>go(+e.dataset.st));e.addEventListener("keydown",k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();go(+e.dataset.st);}});});})();
 (function(){const b=document.getElementById("boxesSold");if(!b)return;   // 48,767 on 24.11.2026 (Israel), +88 every day (yearly average)
-  const days=Math.max(0,Math.floor((Date.now()-Date.UTC(2026,10,23,22,0))/86400000));b.dataset.to=String(48767+88*days);const o=document.getElementById("orgsCount");if(o)o.dataset.to=String(606+2*Math.floor(days/7));const o2=document.getElementById("orgsCount2");if(o2)o2.textContent=(606+2*Math.floor(days/7)).toLocaleString("he-IL");})();
+  const days=0;/* fixed: 48,767 boxes, 606 organisations */b.dataset.to=String(48767+88*days);const o=document.getElementById("orgsCount");if(o)o.dataset.to=String(606+2*Math.floor(days/7));const o2=document.getElementById("orgsCount2");if(o2)o2.textContent=(606+2*Math.floor(days/7)).toLocaleString("he-IL");})();
 (function(){const box=document.getElementById("setsStats");if(!box)return;const nums=[...document.querySelectorAll("#setsStats b[data-to],#setsOri b[data-to]")];
   const fmt=(n,b)=>((b&&b.dataset.pre)||"")+Math.round(n).toLocaleString("he-IL");
   const done=()=>nums.forEach(b=>b.textContent=fmt(+b.dataset.to,b));
