@@ -1364,11 +1364,15 @@ header .brand{letter-spacing:.01em}
 .lux-bud button[aria-pressed=true]{background:#fbf6ee;color:#2b1d14}
 @media (max-width:640px){
 .lux-hero{min-height:0;display:block;background:#2b1d14}
-.lux-hero-img{position:relative;inset:auto;height:auto;aspect-ratio:3/2;object-position:center}
+.lux-hero-img{position:relative;inset:auto;width:100%;height:auto;max-height:30vh;aspect-ratio:3/2;object-fit:cover;object-position:center 55%}
 .lux-hero::after{display:none}
-.lux-hero-t{padding:22px 18px 26px;text-shadow:none}
-.lux-hero-t h2{font-size:32px}
+.lux-hero-t{padding:14px 16px 16px;text-shadow:none}
+.lux-hero-t h2{font-size:26px;margin-bottom:4px}
+.lux-hero-t p{font-size:14px;margin-bottom:12px;line-height:1.5}
+.lux-cta{min-width:170px;padding:10px 26px;font-size:16px}
+.lux-bud{margin-top:10px;gap:6px}.lux-bud span{font-size:12.5px}.lux-bud button{min-height:34px;padding:5px 11px;font-size:13px}
 }
+@media (display-mode:standalone) and (max-width:640px){.lux-hero-img{max-height:26vh}}
 .lux-clients{text-align:center;padding:16px 18px 14px;border-bottom:1px solid #ece4d9;color:#8c7b6a;font-size:13px;line-height:1.8}
 .lux-clients .lc-h{display:block;font-size:11.5px;letter-spacing:.14em;color:#a8957f;margin-bottom:2px}
 .lux-clients .lc-n{color:#5a4637}
@@ -4234,7 +4238,8 @@ const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);documen
 
 document.addEventListener('click',e=>{const b=e.target.closest('.lux-bud button');if(!b)return;const v=+b.dataset.b;const bi=document.getElementById('budIn');if(bi){bi.value=v||'';bi.dispatchEvent(new Event('input',{bubbles:true}));}
   document.querySelectorAll('.lux-bud button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));luxGo();});
-function luxGo(){const t=document.getElementById('cat-h');if(!t)return;const y=()=>Math.max(0,t.getBoundingClientRect().top+scrollY-8);
+function luxGo(){const t=document.getElementById('cat-h');if(!t)return;
+  const all=document.querySelector('#chips .chip[data-c="all"]');if(all&&all.getAttribute('aria-pressed')!=='true')all.click();const ch=document.getElementById('chips');if(ch)ch.scrollTo({left:ch.scrollWidth,behavior:'auto'});if(ch&&ch.scrollLeft!==0&&getComputedStyle(ch).direction==='rtl')ch.scrollLeft=0;const y=()=>Math.max(0,t.getBoundingClientRect().top+scrollY-8);
   window.scrollTo({top:y(),behavior:'smooth'});
   [700,1500,2600].forEach(ms=>setTimeout(()=>{if(Math.abs(t.getBoundingClientRect().top-8)>40)window.scrollTo({top:y(),behavior:'auto'});},ms));}
 document.addEventListener('click',e=>{const a=e.target.closest('#luxCta');if(!a)return;e.preventDefault();luxGo();});
