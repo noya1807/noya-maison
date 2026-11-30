@@ -1349,8 +1349,26 @@ header .brand{letter-spacing:.01em}
 .card .pr{font-weight:500!important;font-size:14.5px!important;color:#2b1d14!important;letter-spacing:.02em;margin-top:4px!important}
 .card .was{color:#b0a294!important}
 .addc{background:rgba(255,255,255,.92)!important;color:#2b1d14!important;border:1px solid #2b1d14!important;box-shadow:none!important;font-weight:300!important}
-.share-fab .sf-t{display:none!important}
-.share-fab{padding:8px!important;border-radius:50%!important;background:#fff!important;border:1px solid #e7ded2!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important}
+
+.lux-hero{position:relative;margin:0;min-height:min(78vh,620px);display:grid;align-items:end;overflow:hidden;background:#e9e1d6}
+.lux-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.lux-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,12,7,.05) 15%,rgba(20,12,7,.5) 48%,rgba(20,12,7,.82) 100%)}
+.lux-hero-t{position:relative;z-index:1;text-align:center;padding:0 20px 34px;color:#fbf6ee;text-shadow:0 1px 18px rgba(0,0,0,.35)}
+.lux-hero-t h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(34px,6vw,58px);line-height:1.08;margin:0 0 10px;letter-spacing:.005em}
+.lux-hero-t p{max-width:520px;margin:0 auto 20px;font-size:16.5px;line-height:1.6;color:#efe6d8}
+.lux-cta{display:inline-block;min-width:200px;padding:14px 34px;border:1px solid #fbf6ee;color:#fbf6ee;text-decoration:none;font-size:17px;letter-spacing:.04em;border-radius:2px;transition:background .25s,color .25s}
+.lux-cta:hover,.lux-cta:focus-visible{background:#fbf6ee;color:#2b1d14}
+.lux-bud{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px;align-items:center}
+.lux-bud span{width:100%;font-size:13.5px;color:#e4d8c6;letter-spacing:.03em}
+.lux-bud button{background:rgba(251,246,238,.12);border:1px solid rgba(251,246,238,.55);color:#fbf6ee;border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.lux-bud button[aria-pressed=true]{background:#fbf6ee;color:#2b1d14}
+.lux-clients{text-align:center;padding:16px 18px 14px;border-bottom:1px solid #ece4d9;color:#8c7b6a;font-size:13px;line-height:1.8}
+.lux-clients .lc-h{display:block;font-size:11.5px;letter-spacing:.14em;color:#a8957f;margin-bottom:2px}
+.lux-clients .lc-n{color:#5a4637}
+.sets-stats>span,.sets-stats>i{display:none!important}
+.lux-share{display:block;width:100%;margin:6px 0 0;background:none;border:0;color:#6d3f94;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.share-fab{display:none!important}
+.wa-fab .wa-lbl{display:none!important}.wa-fab{padding:11px!important}
 </style>
 </head>
 <body>
@@ -1363,6 +1381,16 @@ header .brand{letter-spacing:.01em}
   <div class="steps" aria-label="שלבי ההזמנה" id="steps"><span class="on">1. בניית המארז</span><span>2. סיכום ופרטים</span><span>3. שליחה</span></div>
 </header>
 
+<section class="lux-hero" id="luxHero" aria-labelledby="luxH">
+  <img class="lux-hero-img" src="img/hero-box.webp" srcset="img/hero-box-m.webp 900w, img/hero-box.webp 1536w" sizes="100vw" alt="מארז שי מעוצב של נויה במתנה" width="1536" height="1024" fetchpriority="high">
+  <div class="lux-hero-t">
+    <h2 id="luxH">מתנות שאנשים שומרים</h2>
+    <p>מארזי שי לעובדים, ללקוחות ולשותפים עסקיים. בוחרים, רואים את המארז מעוצב ומקבלים מחיר – בכמה קליקים.</p>
+    <a href="#cat-h" class="lux-cta" id="luxCta">עצבו מארז</a>
+    <div class="lux-bud" role="group" aria-label="מה התקציב למארז?"><span>מה התקציב למארז?</span><button type="button" data-b="50">עד ₪50</button><button type="button" data-b="100">עד ₪100</button><button type="button" data-b="150">עד ₪150</button><button type="button" data-b="200">עד ₪200</button><button type="button" data-b="0">בלי הגבלה</button></div>
+  </div>
+</section>
+<div class="lux-clients"><span class="lc-h">בין לקוחותינו</span><span class="lc-n">בנק הפועלים · בנק דיסקונט · מזרחי טפחות · אלביט · פרטנר · כללית · מאוחדת · שיבא · הראל · עיריית תל אביב · צה״ל · משטרת ישראל · כנסת ישראל</span></div>
 <div class="intro" id="intro">
   <p class="combos" id="combos" aria-live="off"></p>
   <p class="resume" id="resumeNote" hidden></p>
@@ -4194,7 +4222,11 @@ const fixCard=c=>{if(c.dataset.lux)return;c.dataset.lux=1;const nm=c.querySelect
   c.querySelectorAll('.stk').forEach(s=>{const t=s.textContent;if(/במלאי:\s*0/.test(t)){s.style.display='none'}else if(/בדרך/.test(t)){const d=t.match(/(\d{1,2})\.(\d{1,2})\.\d{4}/);s.textContent=d?`מגיע ב־${d[1]}.${d[2]}`:'בדרך אלינו'}else if(/במלאי/.test(t)){s.textContent='במלאי'}});clean(c)};
 const run=()=>{document.querySelectorAll('#grid .card').forEach(fixCard);document.querySelectorAll('#modePick,.chips,.map-btn,.set,.brand-tag').forEach(clean);
   const sb=document.getElementById('surpriseBtn');if(sb&&!sb.querySelector('.lux-sb'))sb.insertAdjacentHTML('beforeend','<span class="lux-sb"><b>הפתיעו אותי</b><small>מכונת המארזים של נויה · 777</small></span>');
+  const ori=document.getElementById('setsOri');if(ori&&!document.querySelector('.lux-share'))ori.insertAdjacentHTML('afterend','<button type="button" class="lux-share" data-oshare>שתפו את הבונה – ונתרום ארוחה חמה ל"האור של אורי"</button>');
   const sale=document.querySelector('.chip-sale');if(sale&&!/מהדורה/.test(sale.textContent))sale.textContent='מהדורה אחרונה'};
+
+document.addEventListener('click',e=>{const b=e.target.closest('.lux-bud button');if(!b)return;const v=+b.dataset.b;const bi=document.getElementById('budIn');if(bi){bi.value=v||'';bi.dispatchEvent(new Event('input',{bubbles:true}));}
+  document.querySelectorAll('.lux-bud button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));document.getElementById('cat-h')?.scrollIntoView({behavior:'smooth',block:'start'});});
 run();new MutationObserver(run).observe(document.body,{childList:true,subtree:true});})();
 </script>
 </body>
