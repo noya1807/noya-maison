@@ -74,6 +74,9 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .cat-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.cat-tabs button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font:inherit;font-size:14.5px;font-weight:600;color:var(--cocoa);cursor:pointer}
 .cat-tabs button i{font-style:normal;font-size:18px}.cat-tabs button b{background:#f0e6d3;border-radius:999px;padding:1px 8px;font-size:13px}.cat-tabs button:hover{border-color:#c9a24f}.cat-tabs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.cat-tabs button.on b{background:rgba(255,255,255,.2)}
 @media (max-width:760px){.cat-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cat-tabs button{flex:0 0 auto}}
+.sup-list{display:flex;flex-direction:column;gap:10px}.sup{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sup.on{border-color:#c9a24f}
+.sup-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}.sup-h>div:first-child{display:flex;flex-direction:column;gap:2px}.sup-n{font-size:16px}
+.sup-k{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}.sup-k b{font-family:var(--display);font-size:17px}.sup-b{padding:4px 16px 16px;border-top:1px dashed var(--line)}
 .pc-cost{font-size:15px;margin-top:6px}.pc-cost b{font-size:19px;font-family:var(--display)}.pc-cost>span{color:var(--soft);font-size:13px}.pc-r .pp{font-size:12.5px;padding:2px 8px}
 .pc-r{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;margin-top:4px}.pt-img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:22px}
 .pp{background:#fbf6ec;border:1px dashed #c9a24f;border-radius:10px;padding:4px 10px;font:inherit;font-weight:700;color:var(--cocoa);cursor:pointer}.pp:hover{background:#f3e6c9}.pp-in{width:90px;font-weight:700;font-size:15px;padding:4px 8px}.pp-h{display:block;font-size:11.5px;color:var(--soft)}
@@ -1856,15 +1859,48 @@ function renderOrder(){
 }
 
 // ---------- suppliers ----------
-function renderSups(){
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>ספקים ומפעלים</h1><p class="sub">פרטי קשר והערות לכל מפעל.</p></div><button class="btn" id="supNew">+ ספק</button></div>
-  <div class="tablewrap"><table><thead><tr><th>שם</th><th>מדינה</th><th>איש קשר</th><th>טלפון / וואטסאפ</th><th>מייל</th><th>הערות</th><th class="num">מכולות</th><th></th></tr></thead><tbody>
-  ${db.suppliers.map((x,i)=>`<tr data-i="${i}">${["name","country","contact","phone","email","notes"].map(k=>`<td><input data-s="${k}" value="${esc(x[k])}" ${["phone","email"].includes(k)?'dir="ltr"':""}></td>`).join("")}
-    <td class="num">${db.shipments.filter(s=>x.name&&shipSuppliers(s).includes(x.name)).length||""}</td><td><button class="btn sm ghost" data-rm="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="8" class="muted">עוד אין ספקים.</td></tr>`}
-  </tbody></table></div>`;
-  $("#supNew").onclick=async()=>{db.suppliers.push({id:uid(),name:""});touch();renderSups();};
-  document.querySelectorAll("[data-s]").forEach(el=>el.oninput=()=>{db.suppliers[+el.closest("tr").dataset.i][el.dataset.s]=el.value;touch();});
-  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את הספק?"))return;db.suppliers.splice(+b.dataset.rm,1);touch();renderSups();});
+// ---------- suppliers: abroad (factories) and in Israel; each one with its contact details, containers, purchases and products ----------
+let supTab="abroad",supOpen="";
+const SUP_CITY={xiamen:"שיאמן",suzhou:"סוג׳ואו",cangnan:"צאנגנאן",ningbo:"נינגבו",caoxian:"צאושיאן",foshan:"פושאן",xuzhou:"שוז׳ואו",shenzhen:"שנזן",yiwu:"יִיוּ",guangzhou:"גואנגג׳ואו",hangzhou:"האנגג׳ואו"};
+const supKey=n=>String(n||"").trim().toLowerCase();
+// every supplier that appears in a container or on a product gets a card (abroad), once
+function supSync(){db.suppliers??=[];let added=0;const have=new Set(db.suppliers.map(x=>supKey(x.name)));
+  const names=[...db.shipments.flatMap(shipSuppliers),...db.products.map(p=>p.supplier)].map(x=>String(x||"").trim()).filter(n=>n&&!/^מספר ספקים$/.test(n));
+  names.forEach(n=>{if(have.has(supKey(n)))return;have.add(supKey(n));const city=Object.entries(SUP_CITY).find(([k])=>supKey(n).includes(k));
+    const orig=db.products.find(p=>p.supplier===n&&p.origin)?.origin||"";db.suppliers.push({id:uid(),name:n,kind:"abroad",country:/china/i.test(orig)||city?"סין":orig,city:city?city[1]:"",auto:true});added++;});
+  db.suppliers.forEach(x=>{if(!x.kind)x.kind=/ltd|co\.|inc|factory/i.test(x.name||"")?"abroad":"local";});
+  if(added)touch();}
+function supStats(x){const k=supKey(x.name),ships=db.shipments.filter(s=>shipSuppliers(s).some(n=>supKey(n)===k));
+  let landed=0,goods=0;const cur={},orders=new Set();
+  ships.forEach(s=>{const c=shipCalc(s);Object.entries(c.bySup).forEach(([n,v])=>{if(supKey(n)===k){landed+=v.landed;goods+=v.goodsIls;}});
+    c.lines.filter(l=>supKey(l.supplier||s.supplier)===k).forEach(l=>{cur[l.cur]=(cur[l.cur]||0)+l.orig;});(s.docs||[]).forEach(d=>{if(d.orderNo&&(!d.supplier||supKey(d.supplier)===k))orders.add(d.orderNo);});});
+  const prods=db.products.filter(p=>supKey(p.supplier)===k),open=ships.filter(s=>s.status!=="wh");
+  return {ships,landed,goods,cur,orders:[...orders],prods,open,cats:[...new Set(prods.map(p=>catName(p.cat)))]};}
+function renderSups(){supSync();
+  const L=db.suppliers.filter(x=>x.kind===supTab),cnt=k=>db.suppliers.filter(x=>x.kind===k).length,M=v=>money(Math.round(v))||"₪0";
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>ספקים</h1><p class="sub">לוחצים על ספק כדי לראות ולערוך את כל הפרטים שלו.</p></div><button class="btn gold big-act" id="supNew">+ ספק ${supTab==="local"?"בארץ":"בחו״ל"}</button></div>
+  <div class="subnav">${tileBtn("abroad","🌏","ספקים בחו״ל",cnt("abroad"),supTab==="abroad","data-stb")}${tileBtn("local","🇮🇱","ספקים בארץ",cnt("local"),supTab==="local","data-stb")}</div>
+  ${L.length?`<div class="sup-list">${L.map(x=>{const st=supStats(x),on=supOpen===x.id;return `<div class="sup ${on?"on":""}"><div class="sup-h click" data-so="${esc(x.id)}">
+    <div><b class="sup-n">${esc(x.name||"ספק חדש")}</b><small class="muted">${esc([x.city,x.country].filter(Boolean).join(", "))}${st.cats.length?" · "+esc(st.cats.slice(0,3).join(", ")):""}</small></div>
+    <div class="sup-k"><span><b>${st.ships.length}</b> מכולות${st.open.length?` <small class="muted">(${st.open.length} בדרך)</small>`:""}</span><span><b>${st.prods.length}</b> מוצרים</span><span><b>${M(st.landed)}</b> קניות</span>${x.phone||x.email?"":'<span class="warn" title="חסרים פרטי קשר">⚠️ אין פרטי קשר</span>'}</div></div>
+    ${on?`<div class="sup-b"><div class="grid">${[["name","שם הספק / המפעל"],["contact","איש קשר"],["phone","טלפון / וואטסאפ / WeChat"],["email","מייל"],["website","אתר / חנות Alibaba"],["city","עיר"],["country","מדינה"],["terms","תנאי תשלום (למשל 30% מקדמה)"],["lead","זמן ייצור (ימים)"]].map(([k,l])=>`<label class="f">${l}<input data-sf="${k}" value="${esc(x[k])}" ${["phone","email","website","lead"].includes(k)?'dir="ltr"':k==="name"?'dir="auto"':""}></label>`).join("")}
+      <label class="f" style="grid-column:1/-1">הערות<input data-sf="notes" value="${esc(x.notes)}"></label></div>
+      ${st.ships.length?`<h3 style="margin:14px 0 6px;font-size:15px">🚢 מכולות</h3><table><tbody>${st.ships.map(s=>`<tr class="click" data-sship="${esc(s.id)}"><td><b>${esc(s.name)}</b></td><td>${esc(stName(s.status))}</td><td>${s.eta?esc(fmtDate(s.eta)):""}</td><td class="num">${M((shipCalc(s).bySup[Object.keys(shipCalc(s).bySup).find(n=>supKey(n)===supKey(x.name))]||{}).landed||0)}</td></tr>`).join("")}</tbody></table>`:""}
+      <p class="muted" style="margin:10px 0 0;font-size:13.5px">${st.goods?`סחורה: ${Object.entries(st.cur).filter(([,v])=>v).map(([c,v])=>money(Math.round(v),c==="ILS"?"₪":c)).join(" + ")} · עלות נחיתה כולל הובלה ומכס: <b>${M(st.landed)}</b>`:""}${st.orders.length?` · הזמנות: <span dir="ltr">${esc(st.orders.join(", "))}</span>`:""}</p>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${st.prods.length?`<button class="btn ghost" data-sprods="${esc(x.name)}">🏷️ המוצרים שלו (${st.prods.length})</button>`:""}${x.phone?`<a class="btn ghost" href="https://wa.me/${esc(String(x.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">💬 וואטסאפ</a>`:""}${x.email?`<a class="btn ghost" href="mailto:${esc(x.email)}">📧 מייל</a>`:""}
+        <select data-skind style="max-width:170px"><option value="abroad" ${x.kind==="abroad"?"selected":""}>🌏 ספק בחו״ל</option><option value="local" ${x.kind==="local"?"selected":""}>🇮🇱 ספק בארץ</option></select>
+        ${st.ships.length||st.prods.length?"":`<button class="btn danger sm" data-sdel>מחיקה</button>`}</div></div>`:""}</div>`;}).join("")}</div>`
+  :`<div class="panel" style="text-align:center;padding:30px"><div style="font-size:40px">${supTab==="local"?"🇮🇱":"🌏"}</div><b>עוד אין ${supTab==="local"?"ספקים בארץ":"ספקים בחו״ל"}</b><p class="muted">${supTab==="local"?"למשל: ספק דבש, יין, שוקולד, הדפסה, קרטונים או שליחויות. לוחצים \"+ ספק בארץ\" וממלאים שם, איש קשר וטלפון.":"ספק נוסף לבד ברגע שמזינים מכולה עם שם ספק."}</p></div>`}`;
+  document.querySelectorAll("[data-stb]").forEach(b=>b.onclick=()=>{supTab=b.dataset.stb;supOpen="";renderSups();});
+  $("#supNew").onclick=()=>{const x={id:uid(),name:"",kind:supTab,country:supTab==="local"?"ישראל":""};db.suppliers.unshift(x);supOpen=x.id;touch();renderSups();setTimeout(()=>document.querySelector('[data-sf="name"]')?.focus(),50);};
+  document.querySelectorAll("[data-so]").forEach(h=>h.onclick=()=>{supOpen=supOpen===h.dataset.so?"":h.dataset.so;renderSups();});
+  const cur=db.suppliers.find(x=>x.id===supOpen);
+  document.querySelectorAll("[data-sf]").forEach(el=>el.oninput=()=>{const old=cur.name;cur[el.dataset.sf]=el.value;delete cur.auto;touch();
+    if(el.dataset.sf==="name"&&old&&old!==el.value){db.products.forEach(p=>{if(p.supplier===old)p.supplier=el.value;});}});
+  document.querySelector("[data-skind]")?.addEventListener("change",e=>{cur.kind=e.target.value;supTab=cur.kind;touch();renderSups();});
+  document.querySelector("[data-sdel]")?.addEventListener("click",async()=>{if(!await askC("למחוק את הספק?"))return;db.suppliers=db.suppliers.filter(x=>x!==cur);supOpen="";touch();renderSups();});
+  document.querySelectorAll("[data-sprods]").forEach(b=>b.onclick=()=>{pq=b.dataset.sprods;pchip="";pcat="";view="prods";render();});
+  document.querySelectorAll("[data-sship]").forEach(tr=>tr.onclick=()=>{view="ships";sel=tr.dataset.sship;render();});
 }
 
 // ---------- 🧭 NOYA AI COMMAND CENTER: one screen for cash, sales, profit, stock, import, tasks, alerts and approvals ----------
