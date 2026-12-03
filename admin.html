@@ -88,6 +88,8 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .tl-today,.tl-season,.tl-dl{position:absolute;top:0;bottom:0;width:0;border-inline-start:2px solid #2e9d52;z-index:1}.tl-season{border-color:#d23b2f}.tl-dl{border-color:#e8961c;border-style:dashed}.tl-season b,.tl-dl b{position:absolute;top:24px;right:4px;font-size:11.5px;white-space:nowrap;color:#a3271d;background:#fff;padding:0 4px}.tl-dl b{color:#a8650e;top:38px}
 .tl-rows{position:relative}.tl-row{position:relative;height:34px}.tl-dot{position:absolute;top:9px;width:16px;height:16px;border-radius:50%;background:#2e9d52;transform:translateX(50%);box-shadow:0 0 0 3px #fff}.tl-dot.after,.tl-dot.late{background:#d23b2f}.tl-lab{position:absolute;top:7px;font-size:13px;font-weight:600;white-space:nowrap;transform:translateX(0)}
 @media (max-width:760px){.sh-board{grid-template-columns:repeat(6,72vw)}}
+.mchart{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:14px 0 4px;margin-top:6px}.mc-w{flex:1 0 46px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}.mc-bars{display:flex;align-items:flex-end;gap:2px;height:124px}.mc-bars i{width:14px;border-radius:4px 4px 0 0;min-height:1px}
+.mc-bars i.in{background:#2e9d52}.mc-bars i.out{background:#d23b2f}.mc-bars i.cur{background:#7a5236}.mc-bars i.ly{background:#e3d6c2}.mc-w b{font-size:11.5px}.mc-w small{color:var(--soft)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.scard{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,box-shadow .15s}.scard:hover{border-color:#c9a24f;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .sc-top{display:flex;gap:10px;align-items:center}.sc-top>div{display:flex;flex-direction:column;min-width:0}.sc-top b{font-size:15.5px;line-height:1.25}.sc-ic{font-size:26px;width:44px;height:44px;border-radius:12px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;flex:0 0 44px}.sc-ic.big{width:60px;height:60px;font-size:34px;flex-basis:60px}
 .sc-n{display:flex;gap:12px;font-size:13.5px;flex-wrap:wrap}.sc-n b{font-family:var(--display);font-size:16px}.sc-f{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:4px}.sc-go{margin-inline-start:auto;font-weight:700;color:#a07a2c;font-size:14px}
@@ -364,7 +366,7 @@ $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view
 const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],
   custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
   prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
-  cash:[["cash","💸","תזרים ותשלומים",()=>""],["dash","📊","לוח בקרה ורווחיות",()=>""],["agents","🧑‍💼","לפי יועץ/ת",()=>""]],settings:[["settings","⚙️","הגדרות"]]};
+  cash:[["cash","💰","סקירה",()=>""],["recv","📥","גבייה",()=>moneyRecvCount()||""],["pay","📤","תשלומים",()=>""],["profit","📊","רווחיות",()=>""],["vat","🧾","מע״מ",()=>""],["agents","🧑‍💼","יועצות ועמלות",()=>""],["fixed","🏦","הוצאות קבועות",()=>(db.expenses||[]).length||""]],settings:[["settings","⚙️","הגדרות"]]};
 const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
 const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
 // ---------- "→ חזרה": every screen you open is remembered; the button (and the phone / browser back) returns to the previous one ----------
@@ -381,9 +383,10 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
-  {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
-    $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}}
+  const _r=({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
+    $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
+  if(_r&&typeof _r.then==='function')_r.then(_sub);else _sub();
   bindExceptions();try{navBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
   window.scrollTo(0,0);
@@ -997,6 +1000,135 @@ function stockAll(){
 }
 const stockOf=sku=>stockAll()[sku]||{received:0,consumed:0,reserved:0,adj:0,transit:0,eta:"",stock:0,available:0};
 let stockMode="",stockQ="";
+// ================= 💰 MONEY: one picture (forecast), who owes me, what I owe, profit, VAT, commissions, fixed costs =================
+const reView=()=>{const y=window.scrollY;render();setTimeout(()=>window.scrollTo(0,y),80);};
+const MM=v=>money(Math.round(v))||"₪0";
+const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+const addDi=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+let _B=null;const bizLib=async()=>_B??=await import("/js/biz.mjs");
+const moneyRecvCount=()=>db.orders.filter(o=>o.status==="approved"&&!o.paid?.full&&num(o.gross)-num(o.paid?.sum)>0).length;
+// everything I still have to pay: supplier balances (from the supplier page), container costs that are not the supplier, fixed expenses
+function payItems(B,horizon=90){const t=todayIso(),end=addDi(t,horizon),out=[];
+  (db.suppliers||[]).forEach(x=>supStats(x).ships.forEach(s=>{const m=supMoney(x,s);if((m.state==="partial"||m.state==="unpaid")&&m.left>0.5)out.push({kind:"sup",ic:"🏭",label:`${x.name.split(/[ ,]/)[0]} · ${s.name}`,sub:fmtC(m.left,m.cur),amount:m.leftIls,due:m.due,x,s});}));
+  db.shipments.forEach(s=>shipPayments(s).open.filter(r=>r.k!=="goods"&&r.amount>0).forEach(r=>out.push({kind:"ship",ic:"🚢",label:`${s.name} · ${r.label}`,amount:r.amount,due:r.due,s,k:r.k})));
+  (db.expenses||[]).forEach(e=>B.expenseDates(e,t,end).forEach(d=>{if((e.paidDates||[]).includes(d))return;out.push({kind:"exp",ic:"🏦",label:e.name||"הוצאה",amount:num(e.amount),due:d,e});}));
+  return out.sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));}
+function inItems(B){const t=todayIso();const R=B.receivables(db,t).map(r=>({...r,kind:"order"}));
+  (db.incomes||[]).filter(x=>!x.off&&num(x.amount)>0).forEach(x=>R.push({kind:"inc",id:x.id,who:x.name||"הכנסה צפויה",amount:num(x.amount),due:x.date||t,late:(x.date||t)<t}));return R;}
+async function renderMoney(){const B=await bizLib(),t=todayIso(),IN=inItems(B),OUT=payItems(B,90),weeks=[];
+  for(let d=t;d<=addDi(t,89);d=addDi(d,7))weeks.push({from:d,to:addDi(d,6),in:0,out:0});
+  const wk=d=>!d||d<t?weeks[0]:weeks.find(w=>d>=w.from&&d<=w.to);
+  IN.forEach(r=>{const w=wk(r.due);if(w)w.in+=r.amount;});const noDate=OUT.filter(r=>!r.due);OUT.forEach(r=>{if(!r.due)return;const w=wk(r.due);if(w)w.out+=r.amount;});
+  const cs=db.settings.cashStart,start=num(cs?.amount);let bal=start,low=null;weeks.forEach(w=>{bal+=w.in-w.out;w.bal=bal;if(!low||bal<low.bal)low=w;});
+  const totIn=IN.reduce((a,r)=>a+r.amount,0),lateIn=IN.filter(r=>r.late).reduce((a,r)=>a+r.amount,0),totOut=OUT.filter(r=>r.due&&r.due<=addDi(t,89)).reduce((a,r)=>a+r.amount,0);
+  const unk=(db.suppliers||[]).reduce((a,x)=>a+supStats(x).ships.filter(s=>supMoney(x,s).state==="unknown").length,0);
+  const mx=Math.max(1,...weeks.map(w=>Math.max(w.in,w.out))),H=120;
+  $("#view").innerHTML=`<h1>כסף</h1><p class="sub">מה ייכנס, מה ייצא, ומה יהיה בבנק ב-90 הימים הקרובים. סכומים כולל מע״מ.</p>
+  <div class="cards"><div class="card"><div class="k">🏦 בבנק היום</div><div class="v">${cs?MM(start):'<span class="muted" style="font-size:16px">לא הוזן</span>'}</div><div class="k">${cs?`נכון ל-${esc(fmtDate(cs.date))} · `:""}<a href="#" id="mStart">${cs?"עדכון":"להזנה"}</a></div></div>
+    <div class="card"><div class="k">📥 צפוי להיכנס</div><div class="v okc">${MM(totIn)}</div><div class="k">${lateIn?`<b class="bad">${MM(lateIn)} באיחור</b>`:""}</div></div>
+    <div class="card"><div class="k">📤 צפוי לצאת (90 יום)</div><div class="v bad">${MM(totOut)}</div><div class="k">${noDate.length?`+ ${noDate.length} בלי תאריך`:""}</div></div>
+    <div class="card ${low&&low.bal<0?"pf-bad":"pf-ok"}"><div class="k">${low&&low.bal<0?"⚠️ הנקודה הכי נמוכה":"📉 הנקודה הכי נמוכה"}</div><div class="v">${MM(low?.bal||0)}</div><div class="k">${low?"בשבוע של "+esc(fmtDate(low.from)):""}${cs?"":" · בלי יתרת בנק זה רק ההפרש"}</div></div></div>
+  ${unk?`<div class="panel" style="padding:10px 14px;border-color:#e8c79a;background:#fff8ec">❔ ב-${unk} הזמנות מספקים לא סומן מצב תשלום – הן לא נספרות ב"צפוי לצאת". <a href="#" id="mGoSup">לספקים ←</a></div>`:""}
+  <div class="panel"><b>📊 תזרים לפי שבוע</b> <span class="muted" style="font-size:13px">🟩 נכנס · 🟥 יוצא · המספר מתחת = היתרה הצפויה בסוף השבוע (באלפים)</span>
+    <div class="mchart">${weeks.map(w=>`<div class="mc-w" title="${esc(fmtDate(w.from))}: נכנס ${MM(w.in)} · יוצא ${MM(w.out)} · יתרה ${MM(w.bal)}"><div class="mc-bars"><i class="in" style="height:${w.in/mx*H}px"></i><i class="out" style="height:${w.out/mx*H}px"></i></div>
+      <b class="${w.bal<0?"bad":""}">${Math.round(w.bal/1000)}K</b><small>${esc(new Date(w.from+"T12:00").toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}))}</small></div>`).join("")}</div></div>
+  <div class="sp-over"><div><h2 style="margin-top:0">📤 התשלומים הקרובים</h2><div class="tablewrap"><table><tbody>${OUT.filter(r=>r.due).slice(0,8).map(r=>`<tr><td>${esc(fmtDate(r.due))}</td><td>${r.ic} ${esc(r.label)}</td><td class="num"><b>${MM(r.amount)}</b></td></tr>`).join("")||'<tr><td class="muted">אין</td></tr>'}</tbody></table></div><a href="#" data-mgo="pay">כל התשלומים ←</a></div>
+    <div><h2 style="margin-top:0">📥 מי חייב לי</h2><div class="tablewrap"><table><tbody>${IN.sort((a,b)=>b.amount-a.amount).slice(0,8).map(r=>`<tr><td>${esc(r.who)}</td><td>${r.late?'<span class="pill st-prod">באיחור</span>':esc(fmtDate(r.due))}</td><td class="num"><b>${MM(r.amount)}</b></td></tr>`).join("")||'<tr><td class="muted">אף אחד ✓</td></tr>'}</tbody></table></div><a href="#" data-mgo="recv">לגבייה ←</a></div></div>`;
+  $("#mStart").onclick=e=>{e.preventDefault();const v=prompt("כמה כסף יש היום בבנק (₪)?",cs?.amount??"");if(v===null)return;if(v.trim()==="")delete db.settings.cashStart;else db.settings.cashStart={amount:num(v),date:t};touch();reView();};
+  $("#mGoSup")&&($("#mGoSup").onclick=e=>{e.preventDefault();view="sups";sel=null;render();});
+  document.querySelectorAll("[data-mgo]").forEach(a=>a.onclick=e=>{e.preventDefault();view=a.dataset.mgo;render();});}
+// ---- 📥 who owes me ----
+async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;
+  const L=db.orders.filter(o=>o.status==="approved"&&!o.paid?.full).map(o=>{const left=Math.max(0,num(o.gross)-num(o.paid?.sum)),base=(o.approvedAt||o.createdAt||"").slice(0,10),due=(o.payDue||"").slice(0,10)||addDi(base,terms),age=-daysTo(base);
+    const inv=(o.icountDocs||(o.icount?[o.icount]:[])).find(d=>!["order","offer","delcert"].includes(d.doctype));return {o,left,due,age,late:due<t,inv};}).filter(r=>r.left>0).sort((a,b)=>b.age-a.age);
+  const inc=(db.incomes||[]).filter(x=>!x.off&&num(x.amount)>0),bk=[[0,30,"עד 30 יום"],[30,60,"30–60 יום"],[60,1e9,"60 יום ומעלה"]];
+  const sumB=([a,b])=>L.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.left,0);
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>גבייה – מי חייב לי</h1><p class="sub">הזמנות מאושרות שלא שולמו במלואן (לפי הקבלות ב-iCount). תנאי תשלום: ${terms} יום.</p></div><button class="btn gold big-act" id="rChk">💰 בדיקת תשלומים ב-iCount</button></div>
+  <div class="cards"><div class="card"><div class="k">סה״כ חייבים לי</div><div class="v">${MM(L.reduce((x,r)=>x+r.left,0)+inc.reduce((x,i)=>x+num(i.amount),0))}</div><div class="k">${L.length} הזמנות${inc.length?` + ${inc.length} הכנסות ידניות`:""}</div></div>
+    ${bk.map((b,i)=>`<div class="card ${i===2&&sumB(b)?"pf-bad":i===1&&sumB(b)?"pf-mid":""}"><div class="k">${b[2]} מהאישור</div><div class="v">${MM(sumB(b))}</div></div>`).join("")}</div>
+  <div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">נשאר לגבות</th><th>מאז</th><th>חשבונית</th><th></th></tr></thead><tbody>
+  ${L.map(r=>{const c=r.o.customer||{},ph=String(c.phone||"").replace(/\D/g,"").replace(/^0/,"972");return `<tr><td><b>${esc(c.org||c.name||"")}</b>${c.org&&c.name?`<br><small class="muted">${esc(c.name)}</small>`:""}</td><td><a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a></td>
+    <td class="num"><b>${MM(r.left)}</b>${r.o.paid?.sum?`<br><small class="muted">שולם ${MM(r.o.paid.sum)}</small>`:""}</td><td class="${r.age>=60?"bad":r.age>=30?"warn":""}">${r.age} ימים${r.late?' · <b class="bad">עבר מועד</b>':""}</td>
+    <td>${r.inv?`🧾 ${esc(r.inv.docnum||"")}`:'<span class="warn">אין עדיין</span>'}</td><td style="white-space:nowrap">${ph?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${c.name||""}, תודה שבחרתם בנויה במתנה 🎁\nרצינו להזכיר בעדינות את התשלום עבור הזמנה ${r.o.ref||""} בסך ${money(Math.round(r.left))} (כולל מע״מ).\nאם כבר שולם – תודה רבה, ואפשר להתעלם מההודעה 🙏`)}">💬 תזכורת</a>`:""}</td></tr>`;}).join("")||'<tr><td colspan="6" class="muted">אף אחד לא חייב ✓</td></tr>'}</tbody></table></div>
+  ${inc.length?`<h2>הכנסות צפויות שהוזנו ידנית</h2><div class="tablewrap"><table><tbody>${inc.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(fmtDate(x.date||t))}</td><td class="num"><b>${MM(num(x.amount))}</b></td></tr>`).join("")}</tbody></table></div><p class="muted" style="font-size:13px">עריכה: כסף ← 🏦 הוצאות קבועות.</p>`:""}
+  <p class="muted" style="font-size:12.5px">💬 התזכורת נפתחת בוואטסאפ לעריכה – שום דבר לא נשלח לבד.</p>`;
+  $("#rChk").onclick=async()=>{await checkPayments(true);reView();};
+  document.querySelectorAll("[data-ro]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.ro;render();});}
+// ---- 📤 what I owe ----
+async function renderPay(){const B=await bizLib(),t=todayIso(),L=payItems(B,90),unk=(db.suppliers||[]).reduce((a,x)=>a+supStats(x).ships.filter(s=>supMoney(x,s).state==="unknown").length,0);
+  const late=L.filter(r=>r.due&&r.due<t),soon=L.filter(r=>r.due&&r.due>=t&&daysTo(r.due)<=14);
+  $("#view").innerHTML=`<h1>תשלומים – מה אני צריך לשלם</h1><p class="sub">ספקים (לפי מצב התשלום בדף הספק), עלויות מכולות שאינן לספק, והוצאות קבועות ל-90 יום. "✓ שולם" מעדכן גם שם.</p>
+  <div class="cards"><div class="card"><div class="k">סה״כ פתוח</div><div class="v">${MM(L.reduce((a,r)=>a+r.amount,0))}</div></div><div class="card ${late.length?"pf-bad":""}"><div class="k">⚠️ עבר מועד</div><div class="v">${MM(late.reduce((a,r)=>a+r.amount,0))}</div><div class="k">${late.length} תשלומים</div></div>
+    <div class="card ${soon.length?"pf-mid":""}"><div class="k">📅 ב-14 הימים הקרובים</div><div class="v">${MM(soon.reduce((a,r)=>a+r.amount,0))}</div><div class="k">${soon.length} תשלומים</div></div></div>
+  ${unk?`<div class="panel" style="padding:10px 14px;border-color:#e8c79a;background:#fff8ec">❔ ב-${unk} הזמנות מספקים לא סומן מצב תשלום – הן לא ברשימה. <a href="#" id="pGoSup">לספקים ←</a></div>`:""}
+  <div class="tablewrap"><table><thead><tr><th>מתי</th><th>מה</th><th class="num">סכום</th><th></th></tr></thead><tbody>
+  ${L.map((r,i)=>`<tr><td class="${r.due&&r.due<t?"bad":""}">${r.due?esc(fmtDate(r.due)):'<span class="muted">בלי תאריך</span>'}</td><td>${r.ic} ${esc(r.label)}${r.sub?` <small class="muted">(${esc(r.sub)})</small>`:""}</td><td class="num"><b>${MM(r.amount)}</b></td><td style="white-space:nowrap"><button class="btn sm" data-pp="${i}">✓ שולם</button>${r.kind!=="exp"?` <button class="btn sm ghost" data-pgo="${i}">פתיחה</button>`:""}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">אין תשלומים פתוחים ✓</td></tr>'}</tbody></table></div>`;
+  $("#pGoSup")&&($("#pGoSup").onclick=e=>{e.preventDefault();view="sups";sel=null;render();});
+  document.querySelectorAll("[data-pp]").forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.pp];if(!await askC(`לסמן "${r.label}" (${MM(r.amount)}) כשולם?`))return;
+    if(r.kind==="sup"){const po=supPO(r.x,r.s);po.pay="paid";delete po.leftAmt;supLog(r.x,`💸 ${r.s.name}: שולם הכול`);}else if(r.kind==="ship"){r.s.paid??={};r.s.paid[r.k]=true;}else{(r.e.paidDates??=[]).push(r.due);}
+    touch();reView();toast("✓ סומן כשולם");});
+  document.querySelectorAll("[data-pgo]").forEach(b=>b.onclick=()=>{const r=L[+b.dataset.pgo];if(r.kind==="sup"){view="sups";sel=r.x.id;supPg="orders";}else{view="ships";sel=r.s.id;shipPg="costs";}render();});}
+// ---- 📊 profit: by month (vs last year), by customer, by box price ----
+let prRange=12;
+async function renderProfit(){const B=await bizLib(),t=todayIso(),months=[];const d0=new Date();d0.setDate(1);
+  for(let i=prRange-1;i>=0;i--){const d=new Date(d0.getFullYear(),d0.getMonth()-i,1),f=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),e=addDi(new Date(d.getFullYear(),d.getMonth()+1,1).toISOString().slice(0,10),-1);
+    const ly=B.salesBetween(db,addDi(f,-365).slice(0,8)+"01",addDi(e,-365));months.push({d,s:B.salesBetween(db,f,e),ly});}
+  const from=addDi(t,-365),appr=db.orders.filter(o=>o.status==="approved"&&(o.approvedAt||"").slice(0,10)>=from).map(o=>({o,c:orderCalc(o)}));
+  const byC={};appr.forEach(({o,c})=>{const k=o.customer?.org||o.customer?.name||"—";const x=byC[k]??={n:0,net:0,profit:0,boxes:0};x.n++;x.net+=num(c.net);x.profit+=num(c.profit);x.boxes+=num(o.boxes);});
+  const custs=Object.entries(byC).sort((a,b)=>b[1].profit-a[1].profit);
+  const bk=[[0,100,"עד ₪99 למארז"],[100,200,"₪100–199"],[200,1e9,"₪200 ומעלה"]].map(([a,b,l])=>{const X=appr.filter(({o,c})=>{const per=num(o.boxes)?(num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/num(o.boxes):0;return per>=a&&per<b;});const net=X.reduce((x,{c})=>x+num(c.net),0),pr=X.reduce((x,{c})=>x+num(c.profit),0);return {l,n:X.length,net,pr,boxes:X.reduce((x,{o})=>x+num(o.boxes),0)};});
+  const T=months.reduce((a,m)=>({net:a.net+m.s.net,profit:a.profit+m.s.profit,boxes:a.boxes+m.s.boxes}),{net:0,profit:0,boxes:0}),pc=(p,n)=>n>0?Math.round(p/n*100)+"%":"";
+  const mx=Math.max(1,...months.map(m=>Math.max(m.s.net,m.ly.net)));
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>רווחיות</h1><p class="sub">הזמנות מאושרות בלבד, לפני מע״מ. העלות "מוקפאת" ביום האישור.</p></div><span class="seg">${[[6,"חצי שנה"],[12,"שנה"],[24,"שנתיים"]].map(([k,l])=>`<button class="${prRange===k?"on":""}" data-prr="${k}">${l}</button>`).join("")}</span></div>
+  <div class="cards"><div class="card"><div class="k">מכירות</div><div class="v">${MM(T.net)}</div><div class="k">${T.boxes.toLocaleString("he-IL")} מארזים</div></div><div class="card pf-ok"><div class="k">רווח גולמי</div><div class="v">${MM(T.profit)}</div><div class="k">${pc(T.profit,T.net)}</div></div>
+    <div class="card"><div class="k">רווח למארז (ממוצע)</div><div class="v">${T.boxes?MM(T.profit/T.boxes):"—"}</div></div></div>
+  <div class="panel"><b>📊 לפי חודש</b> <span class="muted" style="font-size:13px">🟫 השנה · ⬜ אותו חודש שנה שעברה</span><div class="mchart">${months.map(m=>`<div class="mc-w" title="${esc(m.d.toLocaleDateString("he-IL",{month:"long",year:"numeric"}))}: ${MM(m.s.net)} · רווח ${MM(m.s.profit)} (${pc(m.s.profit,m.s.net)}) · שנה שעברה ${MM(m.ly.net)}"><div class="mc-bars"><i class="cur" style="height:${m.s.net/mx*120}px"></i><i class="ly" style="height:${m.ly.net/mx*120}px"></i></div><b>${Math.round(m.s.net/1000)}K</b><small>${esc(m.d.toLocaleDateString("he-IL",{month:"short"}))}</small></div>`).join("")}</div></div>
+  <div class="sp-over"><div><h2 style="margin-top:0">🏢 לקוחות – הכי רווחיים (12 חודשים)</h2><div class="tablewrap"><table><thead><tr><th>לקוח</th><th class="num">הזמנות</th><th class="num">מכירות</th><th class="num">רווח</th></tr></thead><tbody>${custs.slice(0,15).map(([k,x])=>`<tr><td>${esc(k)}</td><td class="num">${x.n}</td><td class="num">${MM(x.net)}</td><td class="num"><b>${MM(x.profit)}</b> <small class="muted">${pc(x.profit,x.net)}</small></td></tr>`).join("")||'<tr><td class="muted" colspan="4">אין עדיין הזמנות מאושרות</td></tr>'}</tbody></table></div></div>
+    <div><h2 style="margin-top:0">🎁 לפי מחיר המארז</h2><div class="tablewrap"><table><tbody>${bk.map(b=>`<tr><td>${b.l}</td><td class="num">${b.boxes.toLocaleString("he-IL")} מארזים</td><td class="num"><b>${pc(b.pr,b.net)}</b> רווח</td></tr>`).join("")}</tbody></table></div>
+    <p class="muted" style="font-size:13px">לפי יועצת – בלשונית 🧑‍💼 יועצות ועמלות.</p></div></div>`;
+  document.querySelectorAll("[data-prr]").forEach(b=>b.onclick=()=>{prRange=+b.dataset.prr;reView();});}
+// ---- 🧾 VAT estimate per reporting period ----
+function renderVat(){const per=num(db.settings.vatPeriod)||2,V=VATR(),t=todayIso(),now=new Date();
+  const pStart=(y,m)=>{const m0=per===2?m-(m%2):m;return new Date(y,m0,1);};
+  const periods=[-1,0,1].map(k=>{const b=pStart(now.getFullYear(),now.getMonth());b.setMonth(b.getMonth()+k*per);const e=new Date(b.getFullYear(),b.getMonth()+per,0),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    const f=iso(b),to=iso(e),due=iso(new Date(b.getFullYear(),b.getMonth()+per,15));
+    const outV=db.orders.filter(o=>o.status==="approved"&&(o.approvedAt||"").slice(0,10)>=f&&(o.approvedAt||"").slice(0,10)<=to).reduce((a,o)=>a+num(o.gross)*V/(1+V),0);
+    const inV=db.shipments.reduce((a,s)=>{const r=shipPayments(s).rows.find(x=>x.k==="vat");const d=r?.due||s.eta||"";return a+(r&&d>=f&&d<=to?r.amount:0);},0);
+    return {f,to,due,outV,inV,net:outV-inV,cur:k===0,label:b.toLocaleDateString("he-IL",{month:"long"})+(per===2?"–"+e.toLocaleDateString("he-IL",{month:"long",year:"numeric"}):" "+b.getFullYear())};});
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>מע״מ צפוי</h1><p class="sub">הערכה בלבד – את הדיווח עצמו מאשר רואה החשבון.</p></div><span class="seg"><button class="${per===1?"on":""}" data-vp="1">דיווח חודשי</button><button class="${per===2?"on":""}" data-vp="2">דו-חודשי</button></span></div>
+  <div class="cards">${periods.map(p=>`<div class="card ${p.cur?"pf-mid":""}"><div class="k">${p.cur?"📅 התקופה הנוכחית":p.f>t?"התקופה הבאה":"התקופה הקודמת"}: ${esc(p.label)}</div><div class="v">${MM(p.net)}</div><div class="k">מע״מ עסקאות ${MM(p.outV)} − תשומות ${MM(p.inV)}<br>לתשלום עד <b>${esc(fmtDate(p.due))}</b>${p.cur?` (עוד ${daysTo(p.due)} ימים)`:""}</div></div>`).join("")}</div>
+  <div class="panel" style="font-size:14px">ℹ️ <b>עסקאות:</b> המע״מ בהזמנות שאושרו בתקופה (לפי תאריך האישור – אם החשבונית הופקה בחודש אחר, הסכום יזוז). <b>תשומות:</b> המע״מ ששולם בשחרור המכולות. הוצאות אחרות עם מע״מ (שכירות, הובלות בארץ) לא נכללות – לכן המספר האמיתי בדרך כלל קצת נמוך יותר.</div>`;
+  document.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{db.settings.vatPeriod=+b.dataset.vp;touch();reView();});}
+// ---- 🧑‍💼 commissions this month (on top of the consultants screen) ----
+let comMon="";
+function commissionsPanel(){const v=$("#view");if(!v)return;const d=new Date(),cur=d.toISOString().slice(0,7),prev=new Date(d.getFullYear(),d.getMonth()-1,15).toISOString().slice(0,7);if(!comMon)comMon=cur;
+  const rows=agList().map(a=>{const L=db.orders.filter(o=>o.status==="approved"&&o.agent===a.name&&(o.approvedAt||"").slice(0,7)===comMon);const sales=L.reduce((x,o)=>{const c=orderCalc(o);return x+num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0);},0),pct=agentPct(a.name);return {n:a.name,cnt:L.length,sales,pct,com:sales*pct/100,paid:!!db.settings.comPaid?.[comMon]?.[a.name]};}).filter(r=>r.cnt||r.pct);
+  const p=document.createElement("div");p.className="panel";p.style.cssText="border-color:#c9a24f;background:#fbf6ec";
+  p.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">💵 עמלות לתשלום</b><span class="seg"><button class="${comMon===cur?"on":""}" data-cm="${cur}">החודש</button><button class="${comMon===prev?"on":""}" data-cm="${prev}">חודש שעבר</button></span></div>
+    <table style="margin-top:8px"><thead><tr><th>יועצת</th><th class="num">הזמנות</th><th class="num">מכירות (בלי משלוח)</th><th class="num">עמלה</th><th class="num">לתשלום</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="num">${r.cnt}</td><td class="num">${MM(r.sales)}</td><td class="num">${r.pct}%</td><td class="num"><b>${MM(r.com)}</b></td><td><label class="row" style="gap:6px"><input type="checkbox" data-cpd="${esc(r.n)}" ${r.paid?"checked":""} style="width:18px;height:18px"> ${r.paid?'<span class="okc">שולם</span>':"שולם?"}</label></td></tr>`).join("")||'<tr><td colspan="6" class="muted">אין עמלות בחודש הזה (אחוז העמלה נקבע בטבלה למטה)</td></tr>'}</tbody></table>`;
+  v.querySelector("h1")?.parentElement?.after?.(p)||v.prepend(p);
+  p.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{comMon=b.dataset.cm;render();});
+  p.querySelectorAll("[data-cpd]").forEach(c=>c.onchange=()=>{const s=db.settings.comPaid??={};(s[comMon]??={})[c.dataset.cpd]=c.checked;touch();render();});}
+// ---- 🏦 fixed expenses + expected income + bank balance + payment terms (moved here from the AI screen) ----
+function renderFixed(){db.expenses??=[];db.incomes??=[];const cs=db.settings.cashStart||{},t=todayIso(),monthly=db.expenses.filter(e=>!e.off).reduce((a,e)=>a+num(e.amount)*(e.every==="week"?4.33:e.every==="year"?1/12:e.every==="once"?0:1),0);
+  $("#view").innerHTML=`<h1>הוצאות קבועות והכנסות צפויות</h1><p class="sub">כל מה שנכנס לתזרים חוץ מהזמנות, ספקים ומכולות.</p>
+  <div class="cards"><div class="card"><div class="k">🏦 הוצאות קבועות בחודש</div><div class="v">${MM(monthly)}</div></div><div class="card"><div class="k">📥 הכנסות צפויות (ידני)</div><div class="v">${MM(db.incomes.reduce((a,x)=>a+num(x.amount),0))}</div></div></div>
+  <div class="panel"><div class="grid"><label class="f">יתרת הבנק היום (₪)<input id="fxStart" inputmode="decimal" value="${esc(cs.amount??"")}" placeholder="לדוגמה 85000"></label><label class="f">נכון לתאריך<input id="fxStartD" type="date" value="${esc(cs.date||t)}"></label><label class="f">תנאי תשלום ללקוחות (ימים)<input id="fxTerms" inputmode="numeric" value="${esc(db.settings.payTermsDays??30)}"></label></div></div>
+  <h2>🏦 הוצאות קבועות</h2><div class="tablewrap"><table><thead><tr><th>שם</th><th class="num">סכום (₪)</th><th>כל</th><th>ביום</th><th>מתאריך</th><th>עד תאריך</th><th></th></tr></thead><tbody>
+  ${db.expenses.map((e,i)=>`<tr data-ei="${i}"><td><input data-e="name" value="${esc(e.name)}"></td><td><input data-e="amount" inputmode="decimal" value="${esc(e.amount)}" style="max-width:110px"></td><td><select data-e="every">${[["month","חודש"],["week","שבוע"],["year","שנה"],["once","פעם אחת"]].map(([k,l])=>`<option value="${k}" ${e.every===k?"selected":""}>${l}</option>`).join("")}</select></td><td>${e.every==="once"?`<input data-e="date" type="date" value="${esc(e.date)}">`:e.every==="week"?`<select data-e="day">${["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"].map((d,k)=>`<option value="${k}" ${num(e.day)===k?"selected":""}>${d}</option>`).join("")}</select>`:`<input data-e="day" inputmode="numeric" value="${esc(e.day??1)}" style="max-width:70px" title="יום בחודש 1–28">`}</td><td><input data-e="start" type="date" value="${esc(e.start)}"></td><td><input data-e="end" type="date" value="${esc(e.end)}"></td><td><button class="btn sm ghost" data-erm="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="7" class="muted">עוד אין. שכירות, משכורות, פרסום, מנויים, הלוואות…</td></tr>`}</tbody></table></div>
+  <button class="btn" id="fxExp" style="margin-top:8px">+ הוצאה קבועה</button>
+  <h2>📥 הכנסות צפויות שלא דרך המערכת</h2><p class="sub">חשבוניות ישנות, הזמנות טלפוניות… כשהלקוח שילם – מוחקים.</p><div class="tablewrap"><table><thead><tr><th>לקוח / על מה</th><th class="num">סכום (₪, כולל מע״מ)</th><th>מתי צפוי</th><th></th></tr></thead><tbody>
+  ${db.incomes.map((x,i)=>`<tr data-ii="${i}"><td><input data-i="name" value="${esc(x.name)}"></td><td><input data-i="amount" inputmode="decimal" value="${esc(x.amount)}" style="max-width:130px"></td><td><input data-i="date" type="date" value="${esc(x.date)}"></td><td><button class="btn sm ghost" data-irm="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="4" class="muted">אין.</td></tr>`}</tbody></table></div>
+  <button class="btn" id="fxInc" style="margin-top:8px">+ הכנסה צפויה</button>`;
+  $("#fxStart").onchange=()=>{const v=$("#fxStart").value.trim();if(v==="")delete db.settings.cashStart;else db.settings.cashStart={amount:num(v),date:$("#fxStartD").value||t};touch();};
+  $("#fxStartD").onchange=()=>{if(db.settings.cashStart){db.settings.cashStart.date=$("#fxStartD").value;touch();}};
+  $("#fxTerms").onchange=()=>{db.settings.payTermsDays=Math.max(0,Math.round(num($("#fxTerms").value)))||30;touch();};
+  document.querySelectorAll("[data-e]").forEach(el=>el.onchange=()=>{const e=db.expenses[+el.closest("tr").dataset.ei],k=el.dataset.e;e[k]=["amount","day"].includes(k)?num(el.value):el.value;touch();if(["every","amount"].includes(k))reView();});
+  document.querySelectorAll("[data-erm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את ההוצאה הקבועה?"))return;db.expenses.splice(+b.dataset.erm,1);touch();reView();});
+  document.querySelectorAll("[data-i]").forEach(el=>el.onchange=()=>{const x=db.incomes[+el.closest("tr").dataset.ii],k=el.dataset.i;x[k]=k==="amount"?num(el.value):el.value;touch();if(k==="amount")reView();});
+  document.querySelectorAll("[data-irm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את השורה? (למשל כי הלקוח כבר שילם)"))return;db.incomes.splice(+b.dataset.irm,1);touch();reView();});
+  $("#fxExp").onclick=()=>{db.expenses.push({id:uid(),name:"",amount:0,every:"month",day:1});touch();reView();};
+  $("#fxInc").onclick=()=>{db.incomes.push({id:uid(),name:"",amount:0,date:addDi(t,30)});touch();reView();};}
 // ---------- "💎 שווי מלאי": what the stock is worth now, what is on the way, and after every container arrives ----------
 function renderValue(){
   const S=stockAll(),cost=p=>costOf(p.sku),now=p=>Math.max(0,S[p.sku]?.stock||0)*cost(p),way=p=>Math.max(0,S[p.sku]?.transit||0)*cost(p);
@@ -2307,14 +2439,8 @@ async function renderCC(){
       ${ccAi.configured?"":`<p class="muted">יופעל אחרי שמפתח Claude יוגדר ב-Vercel.</p>`}
       <p style="margin:10px 0 4px"><b>מי משתתף:</b></p><div class="row">${(ccAi.managers||[]).map(m=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mg="${m.id}" ${!(st.settings?.managers)||st.settings.managers.includes(m.id)?"checked":""} style="width:auto"> ${esc(m.name)}</label>`).join("")}</div></div>
       <h2>תזרים</h2><div class="panel"><div class="grid"><label class="f">יתרת הבנק היום (₪)<input id="ccStart" inputmode="decimal" value="${esc(cs.amount??"")}" placeholder="לדוגמה 85000"></label><label class="f">נכון לתאריך<input id="ccStartD" type="date" value="${esc(cs.date||today)}"></label><label class="f">ימי תשלום רגילים של לקוחות<input id="ccTerms" inputmode="numeric" value="${esc(db.settings.payTermsDays??30)}"></label></div></div>
-      <h2>הכנסות צפויות מלקוחות</h2><p class="sub">כסף שחייבים לך ממכירות שלא עברו דרך הבונה (חשבוניות ישנות, הזמנות טלפוניות). נכנס אוטומטית לתזרים ולדוחות של מנהל הכספים. כשהלקוח שילם – מוחקים את השורה.</p>
-      <div class="tablewrap"><table><thead><tr><th>לקוח / על מה</th><th class="num">סכום (₪, כולל מע״מ)</th><th>מתי צפוי להיכנס</th><th></th></tr></thead><tbody>
-      ${db.incomes.map((x,i)=>`<tr data-ii="${i}"><td><input data-i="name" value="${esc(x.name)}" placeholder="לדוגמה: עיריית הרצליה – מארזי ראש השנה"></td><td><input data-i="amount" inputmode="decimal" value="${esc(x.amount)}" style="max-width:130px"></td><td><input data-i="date" type="date" value="${esc(x.date)}"></td><td><button class="btn sm ghost" data-irm="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="4" class="muted">עוד אין. לחצו "+ הכנסה צפויה".</td></tr>`}</tbody></table></div>
-      <div class="row" style="margin-top:8px"><button class="btn" id="ccInc">+ הכנסה צפויה</button><span class="muted">סה״כ: <b>${money(Math.round(db.incomes.reduce((t,x)=>t+num(x.amount),0)))||"₪0"}</b></span></div>
-      <h2>הוצאות קבועות</h2><p class="sub">שכירות, משכורות, פרסום, מנויים, הלוואות – כל מה שיוצא באופן קבוע. נכנס אוטומטית לתזרים.</p>
-      <div class="tablewrap"><table><thead><tr><th>שם</th><th class="num">סכום (₪)</th><th>כל</th><th>ביום</th><th>מתאריך</th><th>עד תאריך</th><th></th></tr></thead><tbody>
-      ${db.expenses.map((e,i)=>`<tr data-ei="${i}"><td><input data-e="name" value="${esc(e.name)}"></td><td><input data-e="amount" inputmode="decimal" value="${esc(e.amount)}" style="max-width:110px"></td><td><select data-e="every">${[["month","חודש"],["week","שבוע"],["year","שנה"],["once","פעם אחת"]].map(([k,l])=>`<option value="${k}" ${e.every===k?"selected":""}>${l}</option>`).join("")}</select></td><td>${e.every==="once"?`<input data-e="date" type="date" value="${esc(e.date)}">`:e.every==="week"?`<select data-e="day">${["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"].map((d,k)=>`<option value="${k}" ${num(e.day)===k?"selected":""}>${d}</option>`).join("")}</select>`:`<input data-e="day" inputmode="numeric" value="${esc(e.day??1)}" style="max-width:70px" title="יום בחודש 1–28">`}</td><td><input data-e="start" type="date" value="${esc(e.start)}"></td><td><input data-e="end" type="date" value="${esc(e.end)}"></td><td><button class="btn sm ghost" data-erm="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="7" class="muted">עוד אין הוצאות קבועות.</td></tr>`}</tbody></table></div>
-      <button class="btn" id="ccExp" style="margin-top:8px">+ הוצאה קבועה</button>`;
+      <h2>הכנסות והוצאות קבועות</h2><div class="panel">עברו ל-<b>כסף ← 🏦 הוצאות קבועות</b>. <button class="btn sm gold" id="ccGoFixed">פתיחה ←</button></div>`;
+    $("#ccGoFixed").onclick=()=>{view="fixed";render();};
     $("#ccOn").onchange=e=>{db.settings.ai.on=e.target.checked;touch();renderCC();};
     document.querySelectorAll("[data-mg]").forEach(el=>el.onchange=async()=>{const ids=[...document.querySelectorAll("[data-mg]")].filter(x=>x.checked).map(x=>x.dataset.mg);try{await api("aiset",{method:"POST",body:{managers:ids}});await ccLoadAi();toast("✓ נשמר");}catch(e){toast(e.message,5000);}});
     $("#ccStart").onchange=()=>{const v=$("#ccStart").value.trim();if(v==="")delete db.settings.cashStart;else db.settings.cashStart={amount:num(v),date:$("#ccStartD").value||today};touch();};
@@ -2324,8 +2450,7 @@ async function renderCC(){
     document.querySelectorAll("[data-erm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את ההוצאה הקבועה?"))return;db.expenses.splice(+b.dataset.erm,1);touch();renderCC();});
     document.querySelectorAll("[data-i]").forEach(el=>el.onchange=()=>{const x=db.incomes[+el.closest("tr").dataset.ii];const k=el.dataset.i;x[k]=k==="amount"?num(el.value):el.value;touch();if(k==="amount")renderCC();});
     document.querySelectorAll("[data-irm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את השורה? (למשל כי הלקוח כבר שילם)"))return;db.incomes.splice(+b.dataset.irm,1);touch();renderCC();});
-    $("#ccInc").onclick=()=>{db.incomes.push({id:uid(),name:"",amount:0,date:B.addDays(today,30)});touch();renderCC();};
-    $("#ccExp").onclick=()=>{db.expenses.push({id:uid(),name:"",amount:0,every:"month",day:1});touch();renderCC();};
+    $("#ccInc")&&($("#ccInc").onclick=()=>{db.incomes.push({id:uid(),name:"",amount:0,date:B.addDays(today,30)});touch();renderCC();});
   }
   // shared bindings: approvals, links, run
   document.querySelectorAll("[data-cca]").forEach(b=>b.onclick=async()=>{const action=b.dataset.cca,id=b.dataset.id;let note="";
