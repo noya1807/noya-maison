@@ -71,6 +71,9 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .big-act{font-size:17px;padding:12px 22px;box-shadow:0 6px 18px rgba(201,162,79,.35)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.pcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s}.pcard:hover{border-color:#c9a24f;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .pc-img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:54px}.pi-ph{opacity:.75}.pc-b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}.pc-n{font-size:14.5px;line-height:1.3}.pc-en{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.cat-tabs button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font:inherit;font-size:14.5px;font-weight:600;color:var(--cocoa);cursor:pointer}
+.cat-tabs button i{font-style:normal;font-size:18px}.cat-tabs button b{background:#f0e6d3;border-radius:999px;padding:1px 8px;font-size:13px}.cat-tabs button:hover{border-color:#c9a24f}.cat-tabs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.cat-tabs button.on b{background:rgba(255,255,255,.2)}
+@media (max-width:760px){.cat-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cat-tabs button{flex:0 0 auto}}
 .pc-cost{font-size:15px;margin-top:6px}.pc-cost b{font-size:19px;font-family:var(--display)}.pc-cost>span{color:var(--soft);font-size:13px}.pc-r .pp{font-size:12.5px;padding:2px 8px}
 .pc-r{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;margin-top:4px}.pt-img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:22px}
 .pp{background:#fbf6ec;border:1px dashed #c9a24f;border-radius:10px;padding:4px 10px;font:inherit;font-weight:700;color:var(--cocoa);cursor:pointer}.pp:hover{background:#f3e6c9}.pp-in{width:90px;font-weight:700;font-size:15px;padding:4px 8px}.pp-h{display:block;font-size:11.5px;color:var(--soft)}
@@ -737,8 +740,10 @@ function renderProds(){
       <button class="btn ghost" id="pImport">📥 ייבוא מאקסל</button><button class="btn ghost" id="pExport">📤 ייצוא לאקסל</button></div></details>
       <button class="btn gold big-act" id="pNew">+ מוצר חדש</button></div></div>
   <div class="subnav">${P_CHIPS.map(([k,ic,l,f])=>{const n=db.products.filter(f).length;return k&&!n&&k!=="eq"?"":tileBtn(k,ic,l,k?n:db.products.filter(p=>p.cat!=="EQ").length,pchip===k,"data-pchip");}).join("")}</div>
+  <div class="cat-tabs">${(()=>{const base=db.products.filter(p=>(P_CHIPS.find(c=>c[0]===pchip)||P_CHIPS[0])[3](p)&&(pchip||p.cat!=="EQ"));
+    const cnt=c=>base.filter(p=>p.cat===c).length;if(pcat&&!cnt(pcat))pcat="";
+    return `<button class="${pcat?"":"on"}" data-pcat=""><i>🗂️</i>הכל<b>${base.length}</b></button>`+db.categories.filter(c=>cnt(c.code)).map(c=>`<button class="${pcat===c.code?"on":""}" data-pcat="${esc(c.code)}"><i>${CAT_IC[c.code]||"📦"}</i>${esc(c.name.replace(/\s*[–-].*$/,"").replace(/\s*\(.*\)$/,""))}<b>${cnt(c.code)}</b></button>`).join("");})()}</div>
   <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap;align-items:center"><input id="pq" placeholder="🔎 חיפוש: שם, מק״ט, ספק או שם באנגלית" value="${esc(pq)}" style="max-width:340px;flex:1;min-width:220px">
-    <select id="pcat" style="max-width:220px"><option value="">כל הקטגוריות</option>${db.categories.map(c=>`<option value="${esc(c.code)}" ${pcat===c.code?"selected":""}>${esc(CAT_IC[c.code]||"")} ${esc(c.name)}</option>`).join("")}</select>
     <span class="muted" id="pCount"></span><span class="pv-tg" style="margin-inline-start:auto"><button class="btn sm ${pview==="cards"?"":"ghost"}" data-pv="cards">🖼️ כרטיסים</button><button class="btn sm ${pview==="table"?"":"ghost"}" data-pv="table">☰ טבלה</button></span></div>
   <div id="pRows"></div><input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" hidden>`;
   const priceHTML=p=>p.cat==="EQ"?`<span class="muted">לא למכירה</span>`:!(num(p.salePrice)>0)&&p.setPart?`<span class="muted" title="נמכר רק כחלק מסט – המחיר הוא של הסט">🧩 חלק מסט</span>`:!(num(p.salePrice)>0)&&p.freePack?`<span class="okc">🎁 חינם</span>`:`<button class="pp" data-pp="${esc(p.sku)}" title="לחצו לשינוי המחיר">${num(p.salePrice)>0?money(p.salePrice):`<span class="warn">+ מחיר</span>`}</button>`;
@@ -763,7 +768,7 @@ function renderProds(){
       const show=()=>{const v=num(inp.value),c=costOf(p.sku);hint.textContent=v>0&&c>0?`${pDot((v-c)/v)} ${Math.round((v-c)/v*100)}% רווח`:"Enter לשמירה";};show();inp.oninput=show;
       let done=false;const fin=ok=>{if(done)return;done=true;const v=num(inp.value);if(ok&&v>0&&v!==num(p.salePrice)){p.salePrice=Math.round(v*100)/100;p.priceAuto=false;touch();toast(`✓ ${p.name}: ${money(p.salePrice)}`);}draw();};
       inp.onkeydown=e=>{if(e.key==="Enter")fin(true);if(e.key==="Escape")fin(false);};inp.onblur=()=>fin(true);inp.onclick=e=>e.stopPropagation();});};
-  $("#pq").oninput=e=>{pq=e.target.value;draw();};$("#pcat").onchange=e=>{pcat=e.target.value;draw();};
+  $("#pq").oninput=e=>{pq=e.target.value;draw();};document.querySelectorAll("[data-pcat]").forEach(b=>b.onclick=()=>{pcat=b.dataset.pcat;renderProds();});
   document.querySelectorAll("[data-pchip]").forEach(b=>b.onclick=()=>{pchip=b.dataset.pchip;renderProds();});
   document.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{pview=b.dataset.pv;try{localStorage.setItem("noya_pview",pview);}catch(e){}renderProds();});
   $("#pNew").onclick=()=>editProd(null);$("#pImport").onclick=()=>$("#xlsIn").click();$("#xlsIn").onchange=e=>importXls(e.target.files[0]);
