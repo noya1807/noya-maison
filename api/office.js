@@ -595,6 +595,15 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true, doctype, docnum: d.docnum || d.doc_number || "", url: d.pdf_link || d.doc_url || "", client_id: clientId }); return;
       } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }
     }
+    if (a === "fetchfile" && req.method === "POST") {   // owner only: bring an iCount document (PDF) or a picture of ours into the back office, to attach it when sharing
+      const b = await readBody(req) || {}; let u; try { u = new URL(String(b.url || "")); } catch (e) { res.status(400).json({ ok: false, error: "bad url" }); return; }
+      if (u.protocol !== "https:" || !/(^|\.)(icount\.co\.il|public\.blob\.vercel-storage\.com)$/i.test(u.hostname)) { res.status(400).json({ ok: false, error: "host not allowed" }); return; }
+      try { const r = await fetch(u.toString(), { redirect: "follow" }); if (!r.ok) { res.status(200).json({ ok: false, error: "status " + r.status }); return; }
+        const fu = new URL(r.url || u.toString()); if (!/(^|\.)(icount\.co\.il|public\.blob\.vercel-storage\.com)$/i.test(fu.hostname)) { res.status(200).json({ ok: false, error: "redirected away" }); return; }
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 8e6) { res.status(200).json({ ok: false, error: "too big" }); return; }
+        res.status(200).json({ ok: true, type: (r.headers.get("content-type") || "").split(";")[0], b64: buf.toString("base64") }); return;
+      } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }
+    }
     if (a === "custmail" && req.method === "POST") {   // owner only: status update e-mail to a customer (needs a verified sending domain in Resend)
       const b = await readBody(req); const to = String(b?.to || "").trim(), text = String(b?.text || "").slice(0, 4000), subject = String(b?.subject || "נויה במתנה").slice(0, 150);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || !text) { res.status(400).json({ ok: false, error: "חסר מייל או תוכן" }); return; }

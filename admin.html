@@ -12,6 +12,7 @@
 <script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="js/thanks-card.js" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--cream:#f7efe4;--paper:#fffaf3;--sand:#e9dccb;--cocoa:#4a2f22;--soft:#7a5a48;--gold:#b08a4f;--line:#e2d3c0;--ok:#3f7a52;--warn:#a5642a;--bad:#a33b2b;
@@ -45,6 +46,7 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .card .brk li span:first-child{color:var(--soft)}
 .card.pf-ok{background:#eef6ee;border-color:#9cc59f}.card.pf-mid{background:#fff5e6;border-color:#f0c27a}.card.pf-bad{background:#fbeceb;border-color:#e3a39c}.card.pf-na{background:#f2f0ed;border-color:#d6d0c8}
 .ship-row td{background:#faf4ea}.tot-row td{background:#f3e9d8;border-top:2px solid var(--line)}
+.ds-files{display:flex;gap:12px;align-items:flex-start;margin:0 0 10px}.ds-card{width:120px;min-height:60px;flex:0 0 auto;font-size:12px}.ds-card img{width:120px;border-radius:8px;display:block;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .doc-chip{display:inline-flex;gap:0}.doc-chip .doc-sh{padding-inline:8px;margin-inline-start:-4px}
 .pe-btn{margin-top:8px;background:linear-gradient(135deg,#e7cf98,#c9a24f);color:#2b1d14;border:0;font-weight:700}
 .pe-wrap{position:fixed;inset:0;background:rgba(30,20,12,.45);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
@@ -1349,6 +1351,19 @@ async function shareOrder(o){
       if(navigator.share){await navigator.share({text,title:`הזמנה ${o.ref||""}`});return;}}catch(e){if(e&&e.name==="AbortError")return;}
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,"_blank","noopener");};}
 // ---------- "📤" next to an iCount document: Moshe sends it himself – WhatsApp to the customer's phone or e-mail (copy to the business), nothing is sent automatically ----------
+// a file from iCount / our picture store, through our own server (no CORS limits) → File
+async function fetchFile(url,name){const j=await api("fetchfile",{method:"POST",body:{url}});if(!j.ok)throw new Error(j.error||"fetch");
+  const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],name,{type:j.type||"application/octet-stream"});}
+const loadImgEl=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
+// the Noya thank-you card for an order (canvas → JPEG File)
+async function thanksCardFile(o){
+  if(!window.noyaThanksCard)return null;
+  try{await Promise.all(["700 30px 'Frank Ruhl Libre'","500 30px 'Frank Ruhl Libre'","600 20px Assistant","400 20px Assistant"].map(f=>document.fonts.load(f,"אב")));}catch(e){}
+  let box=null,crop=null;const src=await sheetImg(o).catch(()=>"");
+  if(src){try{const f=await fetchFile(src,"box.jpg");box=await loadImgEl(URL.createObjectURL(f));crop=window.noyaBoxCrop(box);}catch(e){}}
+  const logo=await loadImgEl("img/icon-512.png").catch(()=>null),cu=o.customer||{};
+  const c=window.noyaThanksCard({org:cu.org||cu.name||"",box,boxCrop:crop,logo,ref:o.ref||"",boxes:num(o.boxes)||""});
+  const bl=await new Promise(r=>c.toBlob(r,"image/jpeg",.9));return bl?new File([bl],`תודה-מנויה-במתנה-${o.ref||""}.jpg`,{type:"image/jpeg"}):null;}
 function docShare(o,d){
   const cu=o.customer||{},first=String(cu.name||"").trim().split(" ")[0],nm=IC_TYPES[d.doctype]||"מסמך",me=String(db.settings.orderEmail||"moshe@noyaglobal.com");
   const text=`שלום${first?" "+first:""},\nמצ״ב ${nm} מס׳ ${d.docnum||""} עבור הזמנה ${o.ref||""}${cu.org?` של ${cu.org}`:""}.\n${d.url?`לצפייה והורדה: ${d.url}\n`:""}\nתודה שבחרתם בנויה במתנה 💜`;
@@ -1357,10 +1372,14 @@ function docShare(o,d){
   m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">📤 שליחת ${esc(nm)} ${esc(d.docnum||"")} ללקוח</b>
     <p class="muted" style="margin:4px 0 10px">${esc([cu.org,cu.name].filter(Boolean).join(" · "))}${cu.phone?` · <span dir="ltr">${esc(cu.phone)}</span>`:""}${em?` · ${esc(em)}`:""}</p>
     ${d.url?"":`<p class="warn" style="margin:0 0 8px">⚠ אין קישור למסמך מ-iCount. אפשר להוריד אותו מ-iCount ולצרף ידנית.</p>`}
+    <div class="ds-files"><div id="dsCardW" class="ds-card muted">מכין כרטיס תודה…</div>
+      <div><label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="dsCardOn" checked style="width:auto"> 🖼 כרטיס תודה של נויה</label>
+      <label class="row" style="gap:6px;cursor:pointer;margin-top:6px"><input type="checkbox" id="dsPdfOn" ${d.url?"checked":"disabled"} style="width:auto"> 📄 ${esc(nm)} כקובץ PDF <span class="muted" id="dsPdfSt"></span></label></div></div>
     <textarea id="dsTx" rows="7" style="width:100%;font:inherit;font-size:14px">${esc(text)}</textarea>
     <label class="f" style="margin-top:8px">מייל הלקוח<input id="dsEm" dir="ltr" value="${esc(em)}" placeholder="name@company.co.il"></label>
     <label class="row" style="gap:6px;cursor:pointer;margin-top:6px"><input type="checkbox" id="dsMe" checked style="width:auto"> עותק אליי במייל (${esc(me)})</label>
-    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="dsCl">סגירה</button><button class="btn ghost" id="dsCp">📋 העתקה</button><button class="btn ghost" id="dsMail">📧 מייל ללקוח</button><button class="btn" id="dsWa" ${ph?"":"disabled title=\"אין טלפון נייד תקין ללקוח\""}>💬 וואטסאפ ללקוח</button></div></div>`;
+    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="dsCl">סגירה</button><button class="btn ghost" id="dsCp">📋 העתקה</button><button class="btn ghost" id="dsMail">📧 מייל (קישור)</button><button class="btn ghost" id="dsWa" ${ph?"":"disabled title=\"אין טלפון נייד תקין ללקוח\""}>💬 וואטסאפ (קישור)</button><button class="btn" id="dsGo">📤 שליחה עם הקבצים</button></div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">"שליחה עם הקבצים" פותח את חלון השיתוף של המחשב / הטלפון: בוחרים וואטסאפ או מייל ואת הלקוח, והכרטיס והחשבונית מצורפים.</p></div>`;
   document.body.appendChild(m);
   const close=()=>m.remove();$("#dsCl").onclick=close;m.onclick=e=>{if(e.target===m)close();};
   const log=via=>{(o.docSent??=[]).push({docnum:d.docnum,doctype:d.doctype,via,at:new Date().toISOString()});touch();};
@@ -1368,7 +1387,18 @@ function docShare(o,d){
   $("#dsWa").onclick=()=>{if(!ph)return;window.open(`https://wa.me/${ph}?text=${encodeURIComponent($("#dsTx").value)}`,"_blank","noopener");log("whatsapp");};
   $("#dsMail").onclick=()=>{const to=$("#dsEm").value.trim();if(!okMail(to)){toast("צריך מייל תקין של הלקוח");return;}
     const q=[`subject=${encodeURIComponent(`נויה במתנה · ${nm} ${d.docnum||""} – הזמנה ${o.ref||""}`)}`,`body=${encodeURIComponent($("#dsTx").value)}`,...($("#dsMe").checked?[`bcc=${encodeURIComponent(me)}`]:[])].join("&");
-    location.href=`mailto:${encodeURIComponent(to)}?${q}`;log("mail");};}
+    location.href=`mailto:${encodeURIComponent(to)}?${q}`;log("mail");};
+  // the files: thank-you card + the document's PDF
+  let card=null,pdf=null;
+  const pCard=thanksCardFile(o).then(f=>{card=f;const w=$("#dsCardW");if(!w)return;if(f){w.innerHTML=`<img src="${URL.createObjectURL(f)}" alt="">`;w.classList.remove("muted");}else w.textContent="לא הצלחתי להכין כרטיס";}).catch(()=>{const w=$("#dsCardW");if(w)w.textContent="לא הצלחתי להכין כרטיס";});
+  const pPdf=d.url?fetchFile(d.url,`${nm}-${d.docnum||""}.pdf`).then(f=>{if(!/pdf/i.test(f.type)&&!/\.pdf/i.test(d.url))throw new Error("not pdf");pdf=f;const st=$("#dsPdfSt");if(st)st.textContent=`(${Math.max(1,Math.round(f.size/1024))} KB ✓)`;})
+    .catch(()=>{const st=$("#dsPdfSt"),cb=$("#dsPdfOn");if(st)st.textContent="(לא הצלחתי להוריד מ-iCount – יישלח קישור)";if(cb){cb.checked=false;cb.disabled=true;}}):Promise.resolve();
+  $("#dsGo").onclick=async()=>{const b=$("#dsGo");b.disabled=true;b.textContent="מכין קבצים…";await Promise.all([pCard,pPdf]);b.disabled=false;b.textContent="📤 שליחה עם הקבצים";
+    const files=[$("#dsCardOn").checked?card:null,$("#dsPdfOn").checked?pdf:null].filter(Boolean),text=$("#dsTx").value;
+    try{if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text,title:`${nm} ${d.docnum||""}`});log("share");return;}}catch(e){if(e&&e.name==="AbortError")return;}
+    // no file sharing here: download the files, then open WhatsApp with the text (attach the downloaded files there)
+    files.forEach(f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();});
+    toast(files.length?"הקבצים ירדו למחשב – צרפו אותם בהודעה":"אין קבצים לצרף",7000);};}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
