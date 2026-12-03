@@ -11,7 +11,6 @@
 // GET  ?a=file&url=...&name=...      → the decrypted file
 // POST ?a=delfile {url}              → deletes an uploaded document
 // POST ?a=inbox  {order}             → PUBLIC: the gift-box builder drops a new order here (stored encrypted); kind "call" also books a consultant slot
-// POST ?a=consult {code} / consultout; GET ?a=consultme / consultcat → the consultants' quote page /quote (code set by the owner in settings)
 // GET  ?a=calls                      → PUBLIC: taken consultant call slots (date + time only)
 // GET  ?a=inbox                      → orders waiting to be pulled into the back office
 // POST ?a=inboxdone {urls}           → removes inbox orders after the back office saved them
@@ -270,7 +269,7 @@ function orderMail(o) {
   const types = Array.isArray(o.types) && o.types.length > 1 ? o.types.map(t => `${escH(t.name)}: ${+t.boxes || 0} מארזים`).join(" | ") : "";
   return notify(`${q ? "📝 הצעת מחיר" : "🛒 הזמנה חדשה"} ${o.ref} – ${who}${ag} · ${n} מארזים${goods ? ` · ₪${goods.toLocaleString("he-IL")} לפני מע״מ` : ""}`,
     `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3f271c">
-     <p style="font-size:17px"><b>${q ? (o.via === "consult" ? "הצעת מחיר חדשה של יועץ/ת מארזים" : "הצעת מחיר חדשה מהבונה") : "הזמנה חדשה מהבונה"}</b> · ${escH(o.ref)}</p>
+     <p style="font-size:17px"><b>${q ? "הצעת מחיר חדשה מהבונה" : "הזמנה חדשה מהבונה"}</b> · ${escH(o.ref)}</p>
      <p>👤 ${escH(c.name)}${c.org ? ` · ${escH(c.org)}` : ""}${c.vat ? ` · ח.פ ${escH(c.vat)}` : ""}${o.agent ? `<br>🧑‍💼 יועץ/ת מארזים / הגעה: <b>${escH(o.agent)}</b>` : ""}${o.quoteRef ? `<br>📝 לפי הצעת מחיר <b>${escH(o.quoteRef)}</b>` : ""}<br>📞 ${escH(c.phone)}${c.email ? `<br>✉️ ${escH(c.email)}` : ""}</p>
      <p>📦 ${n} מארזים${o.perBox ? ` · ₪${escH(o.perBox)} למארז` : ""}${goods ? ` · סה״כ מוצרים ₪${goods.toLocaleString("he-IL")} לפני מע״מ` : ""}${types ? `<br>${types}` : ""}<br>🚚 ${escH(o.dlv?.name || "")}${o.dlv?.city ? ` · ${escH(o.dlv.city)}` : ""}</p>
      ${o.text ? `<pre style="white-space:pre-wrap;font-family:Arial,sans-serif;background:#faf6f1;padding:10px;border-radius:8px">${escH(String(o.text).slice(0, 4000))}</pre>` : ""}
@@ -323,42 +322,6 @@ const cleanShow = l => (Array.isArray(l) ? l : []).slice(0, 12).map(b => ({
   pack: String(b.pack || "none").replace(/[^a-z0-9]/gi, "").slice(0, 20),
 })).filter(b => b.img);
 
-// ---------- gift-box consultants (משה / אפרת / ליגי): the quote page /quote ----------
-// Behind a consultant code the owner sets in the back office (הגדרות ← settings.consultCode). The cookie is tied to the
-// current code, so changing the code logs every consultant out. The owner (back-office session) is always let in.
-const CONS_COOKIE = "noya_consult", CONS_DAYS = 30;
-const consKey = () => crypto.createHash("sha256").update("noya-consult-v1:" + secretBase()).digest();
-const codeTag = c => crypto.createHash("sha256").update("noya-consult-code:" + String(c)).digest("base64url").slice(0, 16);
-function consToken(code) {
-  const body = b64u(JSON.stringify({ exp: Date.now() + CONS_DAYS * 864e5, c: codeTag(code), n: crypto.randomBytes(5).toString("hex") }));
-  return body + "." + crypto.createHmac("sha256", consKey()).update(body).digest("base64url");
-}
-function consValid(t, code) {
-  if (!t || !code || !String(t).includes(".")) return false;
-  const [body, sig] = String(t).split(".");
-  const good = crypto.createHmac("sha256", consKey()).update(body).digest("base64url");
-  if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return false;
-  try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() && j.c === codeTag(code); } catch (e) { return false; }
-}
-const setConsCookie = (res, val, maxAge) => res.setHeader("Set-Cookie", `${CONS_COOKIE}=${val}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
-const consCode = db => { const c = String(db?.settings?.consultCode || "").trim(); return c.length >= 4 ? c : ""; };
-let cFails = [], cLockUntil = 0;
-// what the quote page may offer: the builder's visible priced products + packaging + delivery settings (no costs)
-async function consultCatalog() {
-  let products = [], packs = [], settings = {};
-  try { const c = await readCatalog(); if (c?.products?.length) { products = c.products; packs = c.packs || []; settings = c.settings || {}; } } catch (e) {}
-  if (!products.length) {
-    try { const html = await readFileFs(pathMod.join(process.cwd(), "index.html"), "utf8");
-      const m = /const P=(\[.*?\]);\n/s.exec(html); if (m) products = JSON.parse(m[1]);
-      const k = /const PACKS=(\[.*?\]);\n/s.exec(html); if (k) packs = JSON.parse(k[1]); } catch (e) {}
-  }
-  const pick = x => ({ id: String(x.id), name: String(x.name || ""), desc: String(x.desc || "").slice(0, 200), price: +x.price || 0, cat: x.cat || "", photo: x.photo || x.img || "",
-    engrave: !!x.engrave, engravePrice: +x.engravePrice || (x.engrave ? 7 : 0), brandKind: x.brandKind || "" });
-  const S = { minOrder: 3000, shipPerBox: 2.36, indivPerBox: 65, vipPerBox: 99, pickupAddress: "הענבר 1, ברקן", cardPrice: 4, ...settings };
-  return { products: products.filter(x => !x.hidden && +x.price > 0).map(pick), packs: packs.filter(x => !x.hidden).map(pick),
-    settings: { minOrder: +S.minOrder || 0, shipPerBox: +S.shipPerBox || 0, indivPerBox: +S.indivPerBox || 0, vipPerBox: +S.vipPerBox || 0, pickupAddress: String(S.pickupAddress || ""), cardPrice: +S.cardPrice || 0 } };
-}
-
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
@@ -378,32 +341,6 @@ export default async function handler(req, res) {
       }
       fails = []; setCookie(res, makeToken(), SESSION_HOURS * 3600);
       res.status(200).json({ ok: true }); return;
-    }
-    // ---- consultants' quote page (/quote) ----
-    if (a === "consult" && req.method === "POST") {   // consultant code → 30-day cookie
-      const now = Date.now();
-      if (now < cLockUntil) { res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." }); return; }
-      const { code } = await readBody(req);
-      const { db } = await readDb(); const good = consCode(db);
-      if (!good) { res.status(403).json({ error: "עוד לא נקבע קוד ליועצי המארזים. משה קובע אותו בממשק הניהול ← הגדרות." }); return; }
-      if (!code || !samePassword(String(code).trim(), good)) {
-        cFails = cFails.filter(t => now - t < 15 * 60e3); cFails.push(now);
-        if (cFails.length >= 8) { cLockUntil = now + 15 * 60e3; cFails = []; }
-        await new Promise(r => setTimeout(r, 800));
-        res.status(401).json({ error: "הקוד שגוי" }); return;
-      }
-      cFails = []; setConsCookie(res, consToken(good), CONS_DAYS * 86400);
-      res.status(200).json({ ok: true }); return;
-    }
-    if (a === "consultout" && req.method === "POST") { setConsCookie(res, "", 0); res.status(200).json({ ok: true }); return; }
-    if (a === "consultme" || a === "consultcat") {   // who is on the quote page: owner (sees costs) / consultant / nobody
-      const owner = authed(req); let ok = owner;
-      if (!ok) { const { db } = await readDb(); ok = consValid(cookieOf(req)[CONS_COOKIE], consCode(db)); }
-      if (!ok) { res.status(401).json({ error: "צריך קוד יועצים" }); return; }
-      if (a === "consultme") { res.status(200).json({ ok: true, owner }); return; }
-      const cat = await consultCatalog();
-      if (owner) { try { const { db } = await readDb(); cat.markup = +db?.settings?.markup || 3; } catch (e) { cat.markup = 3; } }
-      res.status(200).json(cat); return;
     }
     if (a === "inbox" && req.method === "POST") {   // public: called by the builder when a customer sends an order
       const today = new Date().toISOString().slice(0, 10);
