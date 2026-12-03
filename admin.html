@@ -1238,15 +1238,18 @@ async function checkPayments(manual){
 const paidPill=o=>o.paid?.full?` <span class="pill st-wh" title="קבלה ב-iCount: ₪${o.paid.sum.toLocaleString("he-IL")} · ${o.paid.date||""}">💰 שולם</span>`:o.paid?` <span class="pill st-port" title="שולם חלקית לפי iCount">💰 חלקי ₪${o.paid.sum.toLocaleString("he-IL")}</span>`:(o.status==="approved"&&o.icount&&fulOf(o)==="shipped"?` <span class="pill st-prod">לא שולם</span>`:"");
 // ---------- "✏️ שינוי מחיר": change the price of a pending order before approval (discount or increase), see the profit live ----------
 function priceEditor(o){
-  const c0=orderCalc(o),b=num(o.boxes)||1,V=1+VATR(),shipNet=c0.shipAtCost?num(c0.fixed.ship):0,per0=Math.round((c0.net-shipNet)/b*100)/100;
-  const calc=per=>{const g=(per*b+shipNet)*V;const c=orderCalc({...o,gross:g});return {g,c};};
+  const appr=o.status==="approved"&&o.frozen;
+  const c0=orderCalc(o),b=num(o.boxes)||1,V=1+VATR(),shipNet=c0.shipAtCost?num(c0.fixed?.ship):0,per0=Math.round((num(c0.net)-shipNet)/b*100)/100;
+  // an approved order keeps the cost frozen on approval day; only the revenue (and so the profit) changes
+  const calc=per=>{const g=(per*b+shipNet)*V;if(appr){const net=g/V,cost=num(o.frozen.cost);return {g,c:{...o.frozen,net,profit:net-cost,margin:net>0?(net-cost)/net:0}};}const c=orderCalc({...o,gross:g});return {g,c};};
   let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
-  m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">✏️ שינוי מחיר להזמנה</b>
+  m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">✏️ ${appr?"עדכון מחיר בהזמנה שאושרה":"שינוי מחיר להזמנה"}</b>
     <p class="muted" style="margin:4px 0 12px">${esc(o.customer?.org||o.customer?.name||"")} · ${b} מארזים · המחירים לפני מע״מ${shipNet?" · המשלוח לא משתנה":""}</p>
     <div class="pe-row"><label class="f">מחיר למארז לפני מע״מ (₪)<input id="pePer" inputmode="decimal" dir="ltr" value="${per0}"></label>
       <label class="f">או הנחה באחוזים<input id="pePct" inputmode="decimal" dir="ltr" placeholder="למשל 10"></label></div>
     <div class="pe-cmp" id="peCmp"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn ghost" id="peNo">ביטול</button><button class="btn" id="peOk">שמירת המחיר</button></div></div>`;
+    ${appr?`<p class="muted" style="margin:10px 0 0;font-size:13px">ההזמנה נשארת מאושרת. העלות נשארת כמו ביום האישור, ורק המכירה והרווח מתעדכנים.${o.icount?.docnum?` ב-iCount כבר קיים מסמך ${esc(IC_TYPES[o.icount.doctype]||"")} ${esc(o.icount.docnum)} – אחרי השמירה תופיע תזכורת לעדכן שם את הסכום.`:""}</p>`:""}
+    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn ghost" id="peNo">ביטול</button><button class="btn" id="peOk">${appr?"אישור העדכון":"שמירת המחיר"}</button></div></div>`;
   document.body.appendChild(m);
   const per=()=>Math.max(0,num($("#pePer").value)||0);
   const draw=()=>{const a=c0,{g,c}=calc(per()),cls=x=>pfText(x);
@@ -1263,7 +1266,9 @@ function priceEditor(o){
     if(Array.isArray(o.types)&&o.types.length>1&&per0>0){const k=p/per0;o.types.forEach(t=>{if(num(t.per))t.per=Math.round(num(t.per)*k*100)/100;});}
     if(!o.priceEdit)o.priceEdit={from};o.priceEdit.to=Math.round(g*100)/100;o.priceEdit.at=new Date().toISOString();
     if(Math.abs(o.priceEdit.to-o.priceEdit.from)<0.5)delete o.priceEdit;
-    o.gross=Math.round(g*100)/100;touch();close();renderOrder();toast(`✓ המחיר עודכן: ${money(Math.round(g))} כולל מע״מ`);};
+    o.gross=Math.round(g*100)/100;
+    if(appr){const {c}=calc(p);Object.assign(o.frozen,{net:c.net,profit:c.profit,margin:c.margin});if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
+    touch();close();renderOrder();toast(`✓ המחיר עודכן: ${money(Math.round(g))} כולל מע״מ`);};
   draw();$("#pePer").focus();$("#pePer").select();}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
@@ -1279,7 +1284,7 @@ function renderOrder(){
     return `<div class="cards ord4">
     <div class="card"><div class="k">סה״כ ללקוח (כולל מע״מ)</div><div class="v" style="font-size:22px">${money(Math.round(num(o.gross)))}</div><div class="k">לפני מע״מ: ${money(Math.round(c.net))}${b?` · ${b} מארזים`:""}</div>
       ${o.priceEdit?`<div class="k" style="margin-top:4px">✏️ המחיר שונה ידנית מ-${money(Math.round(o.priceEdit.from))}</div>`:""}
-      ${o.status==="pending"?`<button class="btn sm pe-btn" id="oPrice">✏️ שינוי מחיר</button>`:""}</div>
+      ${o.status==="pending"?`<button class="btn sm pe-btn" id="oPrice">✏️ שינוי מחיר</button>`:o.status==="approved"?`<button class="btn sm pe-btn" id="oPrice">✏️ עדכון מחיר בהזמנה</button>`:""}</div>
     <div class="card"><div class="k">מוצרים ואריזה</div><div class="v" style="font-size:22px">${money(Math.round(c.goodsCost))}</div>
       <div class="k">${items.length} פריטים${packL?` + ${esc(packL.name.replace(/^אריזה:\s*/,""))}`:""}${b?` · ${money(Math.round(c.goodsCost/b*100)/100)} למארז`:""}</div>
       ${c.missing?`<div class="k warn">⚠ חסרה עלות ל-${c.missing} פריטים</div>`:""}</div>
@@ -1290,6 +1295,8 @@ function renderOrder(){
       <div class="k">${Math.round(c.margin*100)}% מהמכירה לפני מע״מ${b?` · <b>${money(Math.round(c.profit/b))} למארז</b>`:""}</div>
       ${c.missing?`<div class="k warn">⚠ לא סופי, חסרה עלות לפריט</div>`:""}</div>
   </div>`;})()}
+  ${o.icountPriceTodo?`<div class="panel" style="border-color:#e8c79a;background:#fff8ec"><b>🧾 לעדכן גם ב-iCount:</b> המחיר שונה אחרי שנוצר ${esc(IC_TYPES[o.icountPriceTodo.doctype]||"מסמך")} ${esc(o.icountPriceTodo.docnum)}. הסכום החדש: <b>${money(Math.round(o.icountPriceTodo.gross))} כולל מע״מ</b>.
+    <span class="row" style="gap:8px;margin-top:8px">${o.icountPriceTodo.url?`<a class="btn sm ghost" href="${esc(o.icountPriceTodo.url)}" target="_blank" rel="noopener">פתיחת המסמך ב-iCount</a>`:""}<button class="btn sm" id="oIcPriceOk">✓ עדכנתי ב-iCount</button></span></div>`:""}
   ${c.missing?`<p class="warn">⚠ ל-${c.missing} שורות אין עלות: צריך לקשר אותן למוצר, או להקליד עלות ידנית בשורה. עד אז הרווח גבוה מהאמת.</p>`:""}
   ${o.status==="approved"?`<p>שלב: <span class="pill ${fulLabel(o)[1]}">${fulLabel(o)[0]}</span>${fulOf(o)!=="engrave"&&o.engrave?"":""} ${fulOf(o)!=="packing"&&fulOf(o)!=="engrave"?`<button class="btn sm ghost" id="oFulBack">← שלב אחורה</button>`:""}${shortOf(o)&&fulOf(o)!=="shipped"?' <span class="pill st-port">⚠ חסר מלאי לחלק מהמוצרים</span>':""}</p>`:""}
   <h2>אספקה</h2><div class="panel">
@@ -1356,6 +1363,7 @@ function renderOrder(){
   if($("[data-goref]"))document.querySelectorAll("[data-goref]").forEach(a=>a.onclick=async e=>{e.preventDefault();const x=db.orders.find(y=>y.ref===a.dataset.goref);if(x){selOrder=x.id;renderOrder();}else toast("לא נמצאה");});
   $("#oPrint").onclick=()=>printOrder(o);
   if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
+  if($("#oIcPriceOk"))$("#oIcPriceOk").onclick=()=>{delete o.icountPriceTodo;touch();renderOrder();toast("✓ סומן: עודכן ב-iCount");};
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
   if($("#oFulBack"))$("#oFulBack").onclick=async()=>{const order=[o.engrave?"engrave":null,"packing","ready","shipped"].filter(Boolean);const i=order.indexOf(fulOf(o));if(i>0){o.ful=order[i-1];touch();renderOrder();}};
 }
