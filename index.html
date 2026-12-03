@@ -1200,7 +1200,9 @@ h1.brand{margin:0;line-height:1.2}
   background:radial-gradient(circle at 35% 30%,#f3dfa8,#c9a465 55%,#9c763c);box-shadow:inset 0 0 0 1.5px rgba(255,250,240,.6)}
 .gold-rain{position:fixed;inset:0;width:100vw;height:100vh;z-index:300;pointer-events:none}
 /* packaging: free from ₪150 per box + ask once at the reveal */
-.pk-buy{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper)}
+.pk-jump{display:block;width:100%;text-align:start;margin:2px 0 12px;padding:10px 14px;border:1px dashed var(--gold);border-radius:12px;background:var(--paper);font:inherit;font-size:14.5px;color:var(--cocoa);cursor:pointer}
+.pk-jump b{white-space:nowrap}
+.pk-buy{margin-top:22px;scroll-margin-top:140px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper)}
 .pk-buy summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:40px}
 .pk-buy summary::-webkit-details-marker{display:none}
 .pk-buy h3{font-size:17px;margin:0}.pk-cnt{font-size:14px;color:var(--gold-deep,#9a7a3e);font-weight:600}
@@ -1449,9 +1451,10 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
     <div class="pack-sec" id="packSec">
       <h2>רוצים להוסיף אריזה? <span class="opt">(לא חובה)</span></h2>
       <p class="hint">המארז מגיע גם בלי אריזה. אריזה שתבחרו תתווסף לתמונת המארז ולמחיר.</p>
+      <button type="button" class="pk-jump" id="pkJump">🛍️ קונים רק אריזות, או כמה סוגים יחד? <b>בחירה בכמות ←</b></button>
       <p class="pack-free" id="packFreeHint" hidden></p>
       <div class="grid" id="packGrid" role="radiogroup" aria-label="בחירת אריזה"></div>
-      <details class="pk-buy" id="pkBuy"><summary><h3>קונים אריזות בכמות? <span class="pk-cnt" id="pkCnt"></span></h3><span class="pk-tg">פתיחה</span></summary><p class="hint">אפשר להוסיף כמה אריזות שרוצים, עם כמות לכל אחת – כמו מוצר. הן נוספות להזמנה במחיר שלהן.</p><div class="pk-list" id="pkBuyList"></div></details>
+      <details class="pk-buy" id="pkBuy"><summary><h3>קונים רק אריזות או כמה סוגים? בוחרים כאן בכמות <span class="pk-cnt" id="pkCnt"></span></h3><span class="pk-tg">פתיחה</span></summary><p class="hint">אפשר להוסיף כמה אריזות שרוצים, עם כמות לכל אחת – כמו מוצר. הן נוספות להזמנה במחיר שלהן.</p><div class="pk-list" id="pkBuyList"></div></details>
     </div>
   </section>
 
@@ -2014,7 +2017,8 @@ packGrid.onclick=e=>{const b=e.target.closest(".pcard");if(b)choosePack(b.datase
 // packaging by quantity: each packaging can be added to the order several times, at its own price
 function renderPackBuy(){const el=document.getElementById("pkBuyList");if(!el)return;
   el.innerHTML=PACKS.filter(k=>!k.hidden&&byId[k.id]).map(k=>{const q=cart.get(k.id)||0;return `<div class="pk-row${q?" on":""}" data-pk="${k.id}"><img src="${k.photo||k.img}" alt="" loading="lazy"><span class="pk-nm">${esc(k.name)}<small>${+k.price?ils(k.price)+" ליחידה":"מחיר בהצעה אישית"}</small></span>${q?`<span class="mini"><button type="button" data-a="dec" aria-label="הפחתה">−</button><output>${q}</output><button type="button" data-a="inc" aria-label="הוספה">+</button></span>`:`<button type="button" class="pk-add" data-a="inc">+ הוספה</button>`}</div>`;}).join("");
-  const n=PACKS.reduce((t,k)=>t+(cart.get(k.id)||0),0),box=document.getElementById("pkBuy");document.getElementById("pkCnt").textContent=n?`(${n} נבחרו)`:"";if(n&&box&&!box.open)box.open=true;}
+  const n=PACKS.reduce((t,k)=>t+(cart.get(k.id)||0),0),box=document.getElementById("pkBuy");document.getElementById("pkCnt").textContent=n?`(${n} נבחרו)`:"";if(box&&!box.open&&(n||!itemsPer()))box.open=true;}
+document.getElementById("pkJump").onclick=()=>{const d=document.getElementById("pkBuy");d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});};
 document.getElementById("pkBuyList").onclick=e=>{const b=e.target.closest("[data-a]"),r=e.target.closest("[data-pk]");if(!b||!r)return;const id=r.dataset.pk,q=cart.get(id)||0;
   const n=b.dataset.a==="inc"?q+1:q-1;if(n>0)cart.set(id,n);else cart.delete(id);update(true);
   if(n===1&&b.dataset.a==="inc")showToast(`נוספה אריזה: ${byId[id].name}`);};
