@@ -64,7 +64,7 @@
     },
     {
       "path": "/api/office?a=aidaily",
-      "schedule": "30 4 * * *"
+      "schedule": "30 4 * * 0"
     },
     {
       "path": "/api/office?a=aiboard",

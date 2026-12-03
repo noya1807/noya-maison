@@ -1734,7 +1734,7 @@ async function renderCC(){
   }
   if(ccTab==="setup"){
     const cs=db.settings.cashStart||{};
-    body.innerHTML=`<h2>צוות ה-AI</h2><div class="panel"><label style="display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="ccOn" ${db.settings.ai.on?"checked":""} style="width:18px;height:18px" ${ccAi.configured?"":"disabled"}> להריץ את הצוות כל בוקר ב-06:30 (והדירקטוריון בימי ראשון)</label>
+    body.innerHTML=`<h2>צוות ה-AI</h2><div class="panel"><label style="display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="ccOn" ${db.settings.ai.on?"checked":""} style="width:18px;height:18px" ${ccAi.configured?"":"disabled"}> להריץ את הצוות פעם בשבוע – יום ראשון ב-06:30, ואחריו הדירקטוריון</label>
       ${ccAi.configured?"":`<p class="muted">יופעל אחרי שמפתח Claude יוגדר ב-Vercel.</p>`}
       <p style="margin:10px 0 4px"><b>מי משתתף:</b></p><div class="row">${(ccAi.managers||[]).map(m=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mg="${m.id}" ${!(st.settings?.managers)||st.settings.managers.includes(m.id)?"checked":""} style="width:auto"> ${esc(m.name)}</label>`).join("")}</div></div>
       <h2>תזרים</h2><div class="panel"><div class="grid"><label class="f">יתרת הבנק היום (₪)<input id="ccStart" inputmode="decimal" value="${esc(cs.amount??"")}" placeholder="לדוגמה 85000"></label><label class="f">נכון לתאריך<input id="ccStartD" type="date" value="${esc(cs.date||today)}"></label><label class="f">ימי תשלום רגילים של לקוחות<input id="ccTerms" inputmode="numeric" value="${esc(db.settings.payTermsDays??30)}"></label></div></div>
