@@ -44,6 +44,7 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .card .brk{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--cocoa)}.card .brk li{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:3px 0}
 .card .brk li span:first-child{color:var(--soft)}
 .card.pf-ok{background:#eef6ee;border-color:#9cc59f}.card.pf-mid{background:#fff5e6;border-color:#f0c27a}.card.pf-bad{background:#fbeceb;border-color:#e3a39c}.card.pf-na{background:#f2f0ed;border-color:#d6d0c8}
+.ship-row td{background:#faf4ea}.tot-row td{background:#f3e9d8;border-top:2px solid var(--line)}
 .pe-btn{margin-top:8px;background:linear-gradient(135deg,#e7cf98,#c9a24f);color:#2b1d14;border:0;font-weight:700}
 .pe-wrap{position:fixed;inset:0;background:rgba(30,20,12,.45);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
 .pe-box{background:#fffdf9;border-radius:16px;padding:20px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -1359,6 +1360,16 @@ function renderOrder(){
     <td class="num ${av!==null&&av<num(l.qty)?"bad":""}">${av===null?"":av.toLocaleString("he-IL")}</td>
     <td class="num"><input data-l="unitCost" inputmode="decimal" dir="ltr" value="${esc(l.unitCost??"")}" placeholder="${l.sku&&costOf(l.sku)?(Math.round(costOf(l.sku)*100)/100):"עלות"}" style="width:90px" ${dis}></td>
     <td class="num">${l.cost?money(Math.round(l.cost)):'<span class="warn">חסר</span>'}</td><td>${locked?"":`<button class="btn sm ghost" data-ldel="${i}">✕</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">אין שורות.</td></tr>`}
+  ${(()=>{const V=1+VATR(),sn=num(o.shipCharge)/V,canEd=["pending","approved"].includes(o.status);
+    const shipRow=o.dlvMode!=="pickup"||sn>0?`<tr class="ship-row"><td>🚚 משלוח – ${esc((DLV_SHORT[o.dlvMode]||o.dlvName||"").replace(/^\S+\s/,""))}</td>
+      <td>מחיר ללקוח: <b>${sn>0?money(Math.round(sn*100)/100)+" לפני מע״מ":o.dlvMode==="custom"&&!o.shipSet?'<span class="warn">עוד לא נקבע</span>':"ללא חיוב"}</b></td>
+      <td class="num">1</td><td></td><td></td><td class="num">${num(c.fixed?.ship)?money(Math.round(num(c.fixed.ship))):"₪0"}</td>
+      <td>${canEd?`<button class="btn sm ghost" data-shipedit>🚚 עריכה</button>`:""}</td></tr>`:"";
+    const per=num(o.boxes)?Math.round((num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/num(o.boxes)*100)/100:0;
+    const totRow=`<tr class="tot-row"><td><b>💰 מחיר ללקוח</b></td><td><b>${money(per)}</b> למארז · סה״כ <b>${money(Math.round(num(c.net)))}</b> לפני מע״מ <span class="muted">(${money(Math.round(num(o.gross)))} כולל מע״מ)</span></td>
+      <td class="num">${esc(o.boxes||"")}</td><td></td><td></td><td class="num"><b>${money(Math.round(num(c.cost)))}</b></td>
+      <td>${canEd?`<button class="btn sm ghost" data-priceedit>✏️ מחיר</button>`:""}</td></tr>`;
+    return shipRow+totRow;})()}
   </tbody></table></div><datalist id="ordProds">${prodOpts}</datalist>
   ${locked?"":`<button class="btn sm ghost" id="oAddLine" style="margin-top:10px">+ שורה</button>`}
   <p class="muted" style="font-size:12.5px;margin-bottom:0">עלות ריקה = העלות הממוצעת של המוצר מהמכולות. כשבוחרים מוצר לשורה שהגיעה מהבונה, המערכת זוכרת את הקישור להזמנות הבאות.</p></div>
@@ -1398,6 +1409,8 @@ function renderOrder(){
   $("#oPrint").onclick=()=>printOrder(o);
   if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
   if($("#oShip"))$("#oShip").onclick=()=>shipEditor(o);
+  document.querySelectorAll("[data-shipedit]").forEach(b=>b.onclick=()=>shipEditor(o));
+  document.querySelectorAll("[data-priceedit]").forEach(b=>b.onclick=()=>priceEditor(o));
   if($("#oIcPriceOk"))$("#oIcPriceOk").onclick=()=>{delete o.icountPriceTodo;touch();renderOrder();toast("✓ סומן: עודכן ב-iCount");};
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
   if($("#oFulBack"))$("#oFulBack").onclick=async()=>{const order=[o.engrave?"engrave":null,"packing","ready","shipped"].filter(Boolean);const i=order.indexOf(fulOf(o));if(i>0){o.ful=order[i-1];touch();renderOrder();}};
