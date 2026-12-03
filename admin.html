@@ -77,6 +77,9 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .sup-list{display:flex;flex-direction:column;gap:10px}.sup{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sup.on{border-color:#c9a24f}
 .sup-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}.sup-h>div:first-child{display:flex;flex-direction:column;gap:2px}.sup-n{font-size:16px}
 .sup-k{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}.sup-k b{font-family:var(--display);font-size:17px}.sup-b{padding:4px 16px 16px;border-top:1px dashed var(--line)}
+.st-bar{height:6px;border-radius:4px;background:#eee5d6;overflow:hidden;margin:4px 0 2px}.st-bar span{display:block;height:100%;background:#2e9d52}.st-bar.low span{background:#e8961c}.st-bar.out span{background:#d23b2f}.st-bar.idle span{background:#9aa}
+.cntgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.pcard.cnt{flex-direction:row;align-items:center}.pcard.cnt .pc-img{width:84px;height:84px;flex:0 0 84px;aspect-ratio:auto;font-size:34px}.pcard.cnt .pc-b{flex:1;min-width:0}
+.pcard.cnt.counted{border-color:#2e9d52}.cnt-row{display:flex;gap:6px;align-items:center;margin:8px 0 2px}.cnt-row button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fbf6ec;font-size:22px;font-weight:700;cursor:pointer;color:var(--cocoa)}.cnt-row input{flex:1;min-width:0;height:44px;font-size:20px;font-weight:700;text-align:center}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.scard{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,box-shadow .15s}.scard:hover{border-color:#c9a24f;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .sc-top{display:flex;gap:10px;align-items:center}.sc-top>div{display:flex;flex-direction:column;min-width:0}.sc-top b{font-size:15.5px;line-height:1.25}.sc-ic{font-size:26px;width:44px;height:44px;border-radius:12px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;flex:0 0 44px}.sc-ic.big{width:60px;height:60px;font-size:34px;flex-basis:60px}
 .sc-n{display:flex;gap:12px;font-size:13.5px;flex-wrap:wrap}.sc-n b{font-family:var(--display);font-size:16px}.sc-f{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:4px}.sc-go{margin-inline-start:auto;font-weight:700;color:#a07a2c;font-size:14px}
@@ -934,37 +937,84 @@ function renderSaleValue(){
     ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.k.code]||"📦")} ${esc(r.k.name)}</td><td class="num">${M(r.n)}</td><td class="num"><b>${M(r.s)}</b></td><td class="num">${M(r.s-r.c)} · ${pct(r.s,r.c)}</td></tr>`).join("")}
     <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(sN)}</td><td class="num">${M(sN+sW)}</td><td class="num">${M(sN+sW-cN-cW)} · ${pct(sN+sW,cN+cW)}</td></tr></tbody></table></div>`;
 }
+// ---------- stock: picture cards (or table), smart tiles, "enough for how long", phone-friendly count, movement history ----------
+let stView=(()=>{try{return localStorage.getItem("noya_stview")||"cards";}catch(e){return "cards";}})(),stChip="",stCat="",stCount={};
+// sold per product in the last N days (approved orders), for "enough for how long" and "not moving"
+function soldSince(days){const from=Date.now()-days*864e5,m={};db.orders.forEach(o=>{if(o.status!=="approved"||new Date(o.approvedAt||o.createdAt).getTime()<from)return;
+  (o.lines||[]).forEach(l=>{if(!l.sku)return;[l.sku,...(l.extraSkus||[])].forEach(k=>{m[k]=(m[k]||0)+num(l.qty);});});});return m;}
+function stInfo(p,S,s90,s60){const z=S[p.sku]||{stock:0,available:0,reserved:0,transit:0,eta:""},rate=(s90[p.sku]||0)/90,days=rate>0?Math.floor(Math.max(0,z.available)/rate):null;
+  const etaD=z.eta?daysTo(z.eta):null,before=days!==null&&z.transit>0&&etaD!==null&&days<etaD;
+  const st=z.available<0||(z.stock<=0&&z.reserved>0)?"out":num(p.minStock)>0&&z.available<num(p.minStock)?"low":z.stock>0&&!(s60[p.sku]>0)?"idle":"ok";
+  return {z,days,rate,before,st};}
+const ST_CHIPS=[["","🗂️","הכול"],["out","🔴","אזל / במינוס"],["low","📉","מתחת למינימום"],["way","🚢","בדרך"],["idle","😴","לא זז 60 יום"],["ok","✅","תקין"]];
 function renderStock(){
-  const S=stockAll();const q=stockQ.trim().toLowerCase();
-  const list=[...db.products].filter(p=>!q||[p.sku,p.name].some(v=>String(v||"").toLowerCase().includes(q))).sort((a,b)=>a.sku.localeCompare(b.sku));
-  const low=db.products.filter(p=>num(p.minStock)>0&&(S[p.sku]?.available||0)<num(p.minStock));
+  const S=stockAll(),s90=soldSince(90),s60=soldSince(60),q=stockQ.trim().toLowerCase();
+  const all=db.products.filter(p=>p.cat!=="EQ"&&!p.setPart||(S[p.sku]?.stock||0)>0||(S[p.sku]?.transit||0)>0).filter(p=>p.cat!=="EQ");
+  const I=Object.fromEntries(all.map(p=>[p.sku,stInfo(p,S,s90,s60)]));
+  const inChip=(p,c)=>!c||(c==="way"?I[p.sku].z.transit>0:I[p.sku].st===c);
   const value=db.products.reduce((t,p)=>t+Math.max(0,S[p.sku]?.stock||0)*costOf(p.sku),0);
-  // stock value once every container entered in the system has arrived (what is in stock + what is on the way, at cost)
-  const transitV=db.products.reduce((t,p)=>t+Math.max(0,S[p.sku]?.transit||0)*costOf(p.sku),0),openShips=db.shipments.filter(s=>s.status!=="wh"&&(s.items||[]).length).length;
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>מלאי</h1><p class="sub">המלאי מתעדכן לבד: מכולה שסומנה "במחסן" מוסיפה, הזמנה שאושרה מורידה. כאן אפשר לתקן ולספור.</p></div>
-    <div class="row">${stockMode==="count"?`<button class="btn ghost" id="cCancel">ביטול</button><button class="btn" id="cSave">שמירת הספירה</button>`:`<button class="btn ghost" id="sCount">ספירת מלאי</button>`}</div></div>
-  <div class="cards"><div class="card"><div class="k">מוצרים במלאי</div><div class="v">${db.products.filter(p=>(S[p.sku]?.stock||0)>0).length}</div></div>
-    <div class="card"><div class="k">שווי המלאי (לפי עלות)</div><div class="v">${money(Math.round(value))||"₪0"}</div><div class="k">מה שיש במחסן עכשיו</div></div>
-    <div class="card pf-ok"><div class="k">🚢 שווי אחרי שכל המכולות יגיעו</div><div class="v">${money(Math.round(value+transitV))||"₪0"}</div><div class="k">${transitV?`+${money(Math.round(transitV))} בדרך ב-${openShips} מכולות`:"אין מכולות בדרך"}</div></div>
-    <div class="card"><div class="k">מתחת למינימום</div><div class="v ${low.length?"bad":""}">${low.length}</div></div></div>
-  ${stockMode==="count"?`<p class="warn">מצב ספירה: הקלידו כמה ספרתם בפועל. שדה ריק = לא נספר. בשמירה המערכת רושמת את ההפרש כתיקון מלאי.</p>`:""}
-  <div class="row" style="margin-bottom:10px"><input id="stQ" placeholder="חיפוש לפי שם או מק״ט" value="${esc(stockQ)}" style="max-width:320px"></div>
-  <div class="tablewrap"><table><thead><tr><th>מק״ט</th><th>מוצר</th><th class="num">במלאי</th><th class="num">שמור</th><th class="num">זמין</th><th class="num">בדרך</th><th>מגיע</th><th class="num">מינימום</th><th>${stockMode==="count"?"נספר בפועל":""}</th></tr></thead><tbody>
-  ${list.map(p=>{const x=S[p.sku]||{stock:0,reserved:0,available:0,transit:0,eta:""};const isLow=num(p.minStock)>0&&x.available<num(p.minStock);
-    return `<tr><td class="sku">${esc(p.sku)}</td><td><b>${esc(p.name)}</b>${p.setInfo?' <span class="pill" style="background:var(--gold);color:#fff">סט</span>':""}</td><td class="num"><b>${x.stock.toLocaleString("he-IL")}</b></td>
-      <td class="num">${x.reserved?x.reserved.toLocaleString("he-IL"):""}</td><td class="num ${x.available<0||isLow?"bad":""}">${x.available.toLocaleString("he-IL")}</td>
-      <td class="num">${x.transit?x.transit.toLocaleString("he-IL"):""}</td><td>${x.eta?esc(fmtDate(x.eta)):""}</td><td class="num">${esc(p.minStock||"")}</td>
-      <td>${stockMode==="count"?`<input data-cnt="${esc(p.sku)}" inputmode="numeric" dir="ltr" style="width:100px">`:`<button class="btn sm ghost" data-adj="${esc(p.sku)}">תיקון</button>`}</td></tr>`;}).join("")||`<tr><td colspan="9" class="muted">אין מוצרים. צרו כרטיסים מהמכולות בלשונית "מוצרים".</td></tr>`}
-  </tbody></table></div>
-  ${db.stockAdj.length?`<h2>תיקונים אחרונים</h2><div class="tablewrap" style="max-height:300px"><table><thead><tr><th>תאריך</th><th>מק״ט</th><th class="num">כמות</th><th>סיבה</th></tr></thead><tbody>${[...db.stockAdj].reverse().slice(0,50).map(a=>`<tr><td>${esc(new Date(a.at).toLocaleDateString("he-IL"))}</td><td class="sku">${esc(a.sku)}</td><td class="num ${a.qty<0?"bad":"okc"}">${a.qty>0?"+":""}${esc(a.qty)}</td><td>${esc(a.reason)}</td></tr>`).join("")}</tbody></table></div>`:""}`;
+  const transitV=db.products.reduce((t,p)=>t+Math.max(0,S[p.sku]?.transit||0)*costOf(p.sku),0);
+  const base=all.filter(p=>inChip(p,stChip)),cnt=c=>base.filter(p=>p.cat===c).length;if(stCat&&!cnt(stCat))stCat="";
+  const list=base.filter(p=>(!stCat||p.cat===stCat)&&(!q||[p.sku,p.name,p.supplierName].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>{const o={out:0,low:1,idle:3,ok:4};return (o[I[a.sku].st]-o[I[b.sku].st])||a.sku.localeCompare(b.sku);});
+  const counting=stockMode==="count";
+  const bar=(p,i)=>{const mn=num(p.minStock),av=Math.max(0,i.z.available),pct=mn?Math.min(100,av/(mn*2)*100):av>0?100:0;return `<div class="st-bar ${i.st}"><span style="width:${pct}%"></span></div>`;};
+  const daysTxt=i=>i.z.available<=0&&(i.rate>0||i.z.reserved>0)?'<small class="bad">🔴 אזל – אין מה למכור</small>':i.days===null?(i.z.available>0?'<small class="muted">אין מכירות ב-90 יום</small>':""):`<small class="${i.before?"bad":i.days<30?"warn":"muted"}">${i.before?"⚠️ ייגמר לפני שהמכולה תגיע":`⏳ מספיק ל~${i.days>365?"יותר משנה":i.days>60?Math.round(i.days/30)+" חודשים":i.days+" ימים"}`}</small>`;
+  const imgOf=(p,c)=>{const u=pImg(p);return u?`<img class="${c}" src="${esc(u)}" alt="" loading="lazy">`:`<span class="${c} pi-ph">${CAT_IC[p.cat]||"📦"}</span>`;};
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>מלאי</h1><p class="sub">${counting?"מצב ספירה: מקלידים כמה יש בפועל, או + ו−. בסוף רואים את כל ההפרשים לפני שמירה.":"מתעדכן לבד: מכולה \"במחסן\" מוסיפה, הזמנה שאושרה מורידה. לחיצה על מוצר – היסטוריה ותיקון."}</p></div>
+    <div class="row act-row">${counting?`<button class="btn ghost" id="cCancel">ביטול</button><button class="btn gold big-act" id="cSave">סיום ספירה (${Object.keys(stCount).length})</button>`:`<button class="btn gold big-act" id="sCount">🧮 ספירת מלאי</button>`}</div></div>
+  ${counting?"":`<div class="cards"><div class="card"><div class="k">📦 שווי המלאי</div><div class="v">${money(Math.round(value))||"₪0"}</div><div class="k">+ ${money(Math.round(transitV))||"₪0"} בדרך</div></div>
+    <div class="card"><div class="k">מוצרים במלאי</div><div class="v">${all.filter(p=>(S[p.sku]?.stock||0)>0).length}</div></div></div>`}
+  <div class="subnav">${ST_CHIPS.map(([k,ic,l])=>{const n=all.filter(p=>inChip(p,k)).length;return k&&!n?"":tileBtn(k,ic,l,n,stChip===k,"data-stc");}).join("")}</div>
+  <div class="cat-tabs"><button class="${stCat?"":"on"}" data-stcat=""><i>🗂️</i>הכל<b>${base.length}</b></button>${db.categories.filter(c=>cnt(c.code)).map(c=>`<button class="${stCat===c.code?"on":""}" data-stcat="${esc(c.code)}"><i>${CAT_IC[c.code]||"📦"}</i>${esc(c.name.replace(/\s*[–-].*$/,"").replace(/\s*\(.*\)$/,""))}<b>${cnt(c.code)}</b></button>`).join("")}</div>
+  <div class="row" style="margin-bottom:12px;gap:8px;align-items:center"><input id="stQ" placeholder="🔎 חיפוש לפי שם או מק״ט" value="${esc(stockQ)}" style="max-width:340px;flex:1;min-width:200px"><span class="muted">${list.length} מוצרים</span>
+    ${counting?"":`<span style="margin-inline-start:auto"><button class="btn sm ${stView==="cards"?"":"ghost"}" data-stv="cards">🖼️ כרטיסים</button><button class="btn sm ${stView==="table"?"":"ghost"}" data-stv="table">☰ טבלה</button></span>`}</div>
+  ${!list.length?`<div class="panel muted">אין מוצרים שמתאימים.</div>`:counting?`<div class="pgrid cntgrid">${list.map(p=>{const z=I[p.sku].z,c=stCount[p.sku];return `<div class="pcard cnt ${c!==undefined?"counted":""}">${imgOf(p,"pc-img")}<div class="pc-b"><b class="pc-n">${esc(p.name)}</b><small class="sku">${esc(p.sku)} · במערכת: ${z.stock.toLocaleString("he-IL")}</small>
+      <div class="cnt-row"><button data-cm="${esc(p.sku)}">−</button><input data-cnt="${esc(p.sku)}" inputmode="numeric" dir="ltr" value="${c??""}" placeholder="${z.stock}"><button data-cp="${esc(p.sku)}">+</button></div>
+      ${c!==undefined&&c!==z.stock?`<small class="${c<z.stock?"bad":"okc"}">הפרש: ${c-z.stock>0?"+":""}${(c-z.stock).toLocaleString("he-IL")}</small>`:c!==undefined?'<small class="okc">✓ תואם</small>':""}</div></div>`;}).join("")}</div>`
+  :stView==="cards"?`<div class="pgrid">${list.map(p=>{const i=I[p.sku];return `<div class="pcard click" data-sth="${esc(p.sku)}">${imgOf(p,"pc-img")}<div class="pc-b"><b class="pc-n">${esc(p.name)}</b><small class="sku">${esc(p.sku)}</small>
+      <div class="pc-r pc-cost"><span>זמין</span><b class="${i.z.available<0?"bad":""}">${i.z.available.toLocaleString("he-IL")}</b></div>${bar(p,i)}
+      <div class="pc-r muted" style="font-size:12.5px"><span>במחסן ${i.z.stock.toLocaleString("he-IL")}${i.z.reserved?` · שמור ${i.z.reserved.toLocaleString("he-IL")}`:""}</span>${num(p.minStock)?`<span>מינ׳ ${num(p.minStock).toLocaleString("he-IL")}</span>`:""}</div>
+      ${i.z.transit?`<small class="muted">🚢 +${i.z.transit.toLocaleString("he-IL")} בדרך${i.z.eta?" · "+esc(fmtDate(i.z.eta)):""}</small>`:""}${daysTxt(i)}</div></div>`;}).join("")}</div>`
+  :`<div class="tablewrap"><table><thead><tr><th style="width:52px"></th><th>מוצר</th><th class="num">במחסן</th><th class="num">שמור</th><th class="num">זמין</th><th class="num">בדרך</th><th>מגיע</th><th class="num">מינימום</th><th>יספיק ל…</th></tr></thead><tbody>
+    ${list.map(p=>{const i=I[p.sku];return `<tr class="click" data-sth="${esc(p.sku)}"><td>${imgOf(p,"pt-img")}</td><td><b>${esc(p.name)}</b><br><small class="sku">${esc(p.sku)}</small></td><td class="num"><b>${i.z.stock.toLocaleString("he-IL")}</b></td><td class="num">${i.z.reserved?i.z.reserved.toLocaleString("he-IL"):""}</td>
+      <td class="num ${i.st==="out"||i.st==="low"?"bad":""}">${i.z.available.toLocaleString("he-IL")}</td><td class="num">${i.z.transit?i.z.transit.toLocaleString("he-IL"):""}</td><td>${i.z.eta?esc(fmtDate(i.z.eta)):""}</td><td class="num">${esc(p.minStock||"")}</td><td>${daysTxt(i)}</td></tr>`;}).join("")}</tbody></table></div>`}`;
   $("#stQ").oninput=e=>{stockQ=e.target.value;const pos=e.target.selectionStart;renderStock();const el=$("#stQ");el.focus();el.setSelectionRange(pos,pos);};
-  if(stockMode==="count"){$("#cCancel").onclick=async()=>{stockMode="";renderStock();};
-    $("#cSave").onclick=async()=>{let n=0;document.querySelectorAll("[data-cnt]").forEach(el=>{if(el.value.trim()==="")return;const sku=el.dataset.cnt,d=num(el.value)-(S[sku]?.stock||0);
-      if(d){db.stockAdj.push({sku,qty:d,reason:"ספירת מלאי",at:new Date().toISOString()});n++;}});stockMode="";touch();renderStock();toast(n?`נרשמו ${n} תיקונים מהספירה`:"אין הפרשים");};}
-  else{$("#sCount").onclick=async()=>{stockMode="count";renderStock();};
-    document.querySelectorAll("[data-adj]").forEach(b=>b.onclick=async()=>{const sku=b.dataset.adj;const v=prompt(`תיקון מלאי ל-${sku}\nכמה להוסיף? (מספר שלילי כדי להוריד, למשל -5)`);if(v===null||!num(v))return;
-      const r=prompt("סיבה (שבר, דוגמה ללקוח, מתנה, טעות...)","")??"";db.stockAdj.push({sku,qty:num(v),reason:r||"תיקון ידני",at:new Date().toISOString()});touch();renderStock();});}
+  document.querySelectorAll("[data-stc]").forEach(b=>b.onclick=()=>{stChip=b.dataset.stc;renderStock();});
+  document.querySelectorAll("[data-stcat]").forEach(b=>b.onclick=()=>{stCat=b.dataset.stcat;renderStock();});
+  document.querySelectorAll("[data-stv]").forEach(b=>b.onclick=()=>{stView=b.dataset.stv;try{localStorage.setItem("noya_stview",stView);}catch(e){}renderStock();});
+  document.querySelectorAll("[data-sth]").forEach(el=>el.onclick=()=>stockHistory(prodBySku(el.dataset.sth)));
+  if(counting){const setC=(sku,v)=>{if(v===""||v===null||isNaN(v))delete stCount[sku];else stCount[sku]=Math.max(0,Math.round(v));renderStock();};
+    document.querySelectorAll("[data-cnt]").forEach(el=>el.onchange=()=>setC(el.dataset.cnt,el.value.trim()===""?"":num(el.value)));
+    document.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{const k=b.dataset.cp;setC(k,(stCount[k]??S[k]?.stock??0)+1);});
+    document.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const k=b.dataset.cm;setC(k,(stCount[k]??S[k]?.stock??0)-1);});
+    $("#cCancel").onclick=async()=>{if(Object.keys(stCount).length&&!await askC("לבטל את הספירה? מה שנספר לא יישמר."))return;stockMode="";stCount={};renderStock();};
+    $("#cSave").onclick=()=>stockCountReview(S);}
+  else $("#sCount").onclick=()=>{stockMode="count";stCount={};stView="cards";renderStock();};
+  if(!_bImgs)builderImgs().then(()=>{if(view==="stock")renderStock();});
 }
+// review before saving a count: every difference, then save as stock corrections
+function stockCountReview(S){const D=Object.entries(stCount).map(([sku,c])=>({sku,p:prodBySku(sku),c,d:c-(S[sku]?.stock||0)})).filter(x=>x.d);
+  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box" style="max-width:560px"><b style="font-size:20px">🧮 סיכום הספירה</b><p class="muted" style="margin:4px 0 10px">נספרו ${Object.keys(stCount).length} מוצרים · ${D.length?`${D.length} עם הפרש`:"הכול תואם ✓"}</p>
+    ${D.length?`<table><thead><tr><th>מוצר</th><th class="num">במערכת</th><th class="num">נספר</th><th class="num">הפרש</th></tr></thead><tbody>${D.map(x=>`<tr><td>${esc(x.p?.name||x.sku)}</td><td class="num">${(S[x.sku]?.stock||0).toLocaleString("he-IL")}</td><td class="num">${x.c.toLocaleString("he-IL")}</td><td class="num ${x.d<0?"bad":"okc"}"><b>${x.d>0?"+":""}${x.d.toLocaleString("he-IL")}</b></td></tr>`).join("")}</tbody></table>`:""}
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn gold" id="ccOk">${D.length?"✓ שמירת התיקונים":"סיום"}</button><button class="btn ghost" id="ccBack">חזרה לספירה</button></div></div>`;
+  document.body.appendChild(m);m.querySelector("#ccBack").onclick=()=>m.remove();
+  m.querySelector("#ccOk").onclick=()=>{const at=new Date().toISOString();D.forEach(x=>db.stockAdj.push({sku:x.sku,qty:x.d,reason:"ספירת מלאי",at}));m.remove();stockMode="";stCount={};touch();renderStock();toast(D.length?`נרשמו ${D.length} תיקונים מהספירה`:"הספירה הסתיימה – הכול תואם");};}
+// one product: every movement in and out, with a running balance + manual correction
+function stockHistory(p){if(!p)return;const S=stockAll(),z=S[p.sku]||{},E=[];
+  db.shipments.forEach(s=>(s.items||[]).forEach(it=>{if(it.sku!==p.sku)return;E.push({at:s.status==="wh"?(s.eta||s.createdAt||""):(s.eta||""),q:num(it.qty),t:`🚢 ${s.name}`,way:s.status!=="wh"});}));
+  db.orders.forEach(o=>{if(["cancelled","quote","lead","won","lost"].includes(o.status))return;(o.lines||[]).forEach(l=>{if(l.sku===p.sku||(l.extraSkus||[]).includes(p.sku))E.push({at:(o.approvedAt||o.createdAt||"").slice(0,10),q:-num(l.qty),t:`🎁 ${o.ref||""} ${o.customer?.org||o.customer?.name||""}`,res:o.status!=="approved"});});});
+  db.stockAdj.forEach(a=>{if(a.sku===p.sku)E.push({at:(a.at||"").slice(0,10),q:num(a.qty),t:`✏️ ${a.reason||"תיקון"}`});});
+  const done=E.filter(e=>!e.way&&!e.res).sort((a,b)=>String(a.at).localeCompare(String(b.at)));let bal=0;done.forEach(e=>{bal+=e.q;e.bal=bal;});
+  const rows=[...E.filter(e=>e.way||e.res),...done.reverse()];
+  $("#modalBox").innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">🕓 ${esc(p.name)}</h2><button class="btn sm ghost" id="mX">✕</button></div>
+    <p class="muted" style="margin:4px 0 10px"><span class="sku">${esc(p.sku)}</span> · במחסן <b>${(z.stock||0).toLocaleString("he-IL")}</b> · זמין <b>${(z.available||0).toLocaleString("he-IL")}</b>${z.transit?` · בדרך ${z.transit.toLocaleString("he-IL")}`:""}</p>
+    <div class="tablewrap" style="max-height:46vh"><table><thead><tr><th>תאריך</th><th>מה</th><th class="num">כמות</th><th class="num">יתרה</th></tr></thead><tbody>
+    ${rows.map(e=>`<tr><td>${e.at?esc(fmtDate(String(e.at).slice(0,10))):""}</td><td>${esc(e.t)}${e.way?' <span class="pill st-sea">בדרך</span>':e.res?' <span class="pill st-port">שמור – ממתינה</span>':""}</td><td class="num ${e.q<0?"bad":"okc"}"><b>${e.q>0?"+":""}${e.q.toLocaleString("he-IL")}</b></td><td class="num">${e.bal!==undefined?e.bal.toLocaleString("he-IL"):""}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">אין תנועות</td></tr>'}</tbody></table></div>
+    <h3 style="margin:14px 0 6px;font-size:15px">✏️ תיקון מלאי</h3><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:140px">כמה (+ או −)<input id="adQ" inputmode="numeric" dir="ltr" placeholder="-5"></label>
+    <label class="f" style="flex:1;min-width:160px">סיבה<input id="adR" placeholder="שבר, דוגמה ללקוח, מתנה, טעות…"></label><button class="btn gold" id="adOk">שמירה</button></div>`;
+  $("#modal").hidden=false;$("#mX").onclick=()=>$("#modal").hidden=true;
+  $("#adOk").onclick=()=>{const q=num($("#adQ").value);if(!q){toast("הקלידו כמות");return;}db.stockAdj.push({sku:p.sku,qty:q,reason:$("#adR").value.trim()||"תיקון ידני",at:new Date().toISOString()});touch();$("#modal").hidden=true;renderStock();toast("✓ התיקון נשמר");};}
 
 // ---------- orders: pending → approved (cost frozen, counts in dashboard and stock) or cancelled ----------
 const VATR=()=>num(db.settings.vatRate)/100;
