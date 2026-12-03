@@ -1574,6 +1574,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
           <label class="dlv-opt"><input type="radio" name="dlv" value="ship"><span class="di">🏢</span><span><b>הכל לכתובת אחת</b><small id="shipNote"></small></span></label>
           <label class="dlv-opt"><input type="radio" name="dlv" value="indiv"><span class="di">🏠</span><span><b>לכל מקבל עד הבית</b><small id="indivNote"></small></span></label>
           <label class="dlv-opt"><input type="radio" name="dlv" value="pickup"><span class="di">🏬</span><span><b>איסוף עצמי מברקן</b><small id="pickNote"></small></span></label>
+          <label class="dlv-opt"><input type="radio" name="dlv" value="custom"><span class="di">🤝</span><span><b>משלוח בתיאום אישי</b><small>המחיר ייקבע מולכם באישור ההזמנה</small></span></label>
         </div>
         <div class="dlv-box" id="shipBox">
           <div id="addrBox">
@@ -1599,6 +1600,8 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
           <p class="note">ממלאים שורה לכל מקבל: שם, טלפון נייד, עיר, רחוב ומספר, דירה, כניסה וקומה. את שורת הדוגמה אפשר להשאיר, אנחנו מדלגים עליה.</p>
         </div>
         <div class="dlv-box pick" id="pickBox" hidden></div>
+        <div class="dlv-box" id="customBox" hidden><label>לאן ולמי לשלוח? <span class="opt">(כתובת, כמה נקודות, תאריך – לא חובה)</span><textarea id="fDlvNote" rows="2"></textarea></label>
+          <p class="note">🤝 יועץ/ת המארזים יחזרו אליכם עם מחיר המשלוח, והוא יתווסף להזמנה רק אחרי שתאשרו.</p></div>
       </fieldset>
       <p class="err dlv-err" id="dlvErr" hidden>נא לבחור איך לקבל את ההזמנה</p>
       <details class="more" id="moreDet"><summary>פרטים נוספים: למי המתנות, תאריך והערות <span class="opt">(לא חובה)</span></summary>
@@ -3603,6 +3606,7 @@ let orderImg={src:"",url:""};
 // order card (picture + items + quantity + total) uploaded for the order message; refreshed when the order changes
 function dlvDetail(){const v=id=>($(id).value||"").trim();if(!dlvPicked())return "טרם נבחרה";const m=dlvMode();
   if(m==="pickup")return "איסוף עצמי מברקן";
+  if(m==="custom"){const n=v("fDlvNote");return `משלוח בתיאום אישי (המחיר ייקבע באישור)${n?": "+n:""}`;}
   if(m==="ship"){const a=[v("fStreet"),v("fCity")].filter(Boolean).join(", ");const who=$("rcvSame").checked?[v("fName"),v("fPhone")]:[v("fRcvName"),v("fRcvPhone")];
     return `לכתובת אחת${a?": "+a:""}${who.filter(Boolean).length?` · מקבל: ${who.filter(Boolean).join(" ")}`:""}`;}
   const c=addrFiles.find(x=>x.url)?.count;return `${m==="vip"?"VIP ":""}לכל מקבל · ${c?c+" כתובות בקובץ":"קובץ כתובות יישלח"}`;}
@@ -3663,7 +3667,8 @@ const dlvMode=()=>{const v=dlvPicked()||"ship";return v==="indiv"&&$("vipChk")?.
 const r2=n=>Math.round(n*100)/100;
 const isIndiv=()=>["indiv","vip"].includes(dlvMode());
 const dlvRate=()=>!dlvPicked()?0:({ship:+CONFIG.shipPerBox||0,indiv:+CONFIG.indivPerBox||0,vip:+CONFIG.vipPerBox||0})[dlvMode()]||0;
-const dlvName=()=>!dlvPicked()?"אספקה: טרם נבחרה":({ship:"משלוח לכתובת אחת",indiv:"משלוח פרטני לכל מקבל",vip:"משלוח פרטני VIP"})[dlvMode()]||"איסוף עצמי מברקן";
+const dlvName=()=>!dlvPicked()?"אספקה: טרם נבחרה":({ship:"משלוח לכתובת אחת",indiv:"משלוח פרטני לכל מקבל",vip:"משלוח פרטני VIP",custom:"משלוח בתיאום אישי"})[dlvMode()]||"איסוף עצמי מברקן";
+const isCustomDlv=()=>dlvMode()==="custom"&&!!dlvPicked();   // shipping price is set by the team when the order is approved
 const shipCost=()=>r2(dlvRate()*totalBoxes());
 let addrFiles=[],addrCount=0;
 const grandTotal=()=>r2(orderGoods()+shipCost());   // all prices are BEFORE VAT
@@ -3673,7 +3678,7 @@ function syncDlv(){const p=dlvPicked(),m=dlvMode(),ship=p==="ship",ind=p==="indi
   $("indivNote").textContent=`${ils(CONFIG.indivPerBox)} למארז · עד הבית או המשרד של כל מקבל: עובד, לקוח או שותף עסקי`;$("vipNote").textContent=`${ils(CONFIG.vipPerBox)} למארז · שליח VIP ייעודי, מותאם למשלוח למנכ״לים ולבכירים`;
   $("indivDesc").innerHTML=m==="vip"?"⭐ <b>משלוח VIP:</b> שליח ייעודי מוסר כל מארז אישית, מותאם למנכ״לים ולבכירים. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.":"📦 <b>משלוח פרטני:</b> כל מארז נשלח ישירות למקבל שלו. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.";
   $("tplDl").href=CONFIG.addrTemplate||"#";$("tplDl").hidden=!CONFIG.addrTemplate;
-  $("shipBox").hidden=!ship;$("indivBox").hidden=!ind;$("pickBox").hidden=m!=="pickup";$("rcvBox").hidden=$("rcvSame").checked;renderAddrCnt();
+  $("shipBox").hidden=!ship;$("indivBox").hidden=!ind;$("pickBox").hidden=m!=="pickup";$("customBox").hidden=m!=="custom";$("rcvBox").hidden=$("rcvSame").checked;renderAddrCnt();
   $("pickBox").innerHTML=`איסוף מ: <b>${esc(CONFIG.pickupAddress||"")}</b>${CONFIG.pickupHours?` · ${esc(CONFIG.pickupHours)}`:""} · <a href="https://waze.com/ul?q=${encodeURIComponent(CONFIG.pickupAddress||"")}&navigate=yes" target="_blank" rel="noopener">ניווט ב-Waze</a>`;}
 document.querySelectorAll('input[name="dlv"]').forEach(r=>r.addEventListener("change",()=>{$("dlvErr").hidden=true;document.querySelector("fieldset.dlv").classList.remove("bad");syncDlv();renderQty();}));
 $("rcvSame").addEventListener("change",syncDlv);
@@ -3731,7 +3736,7 @@ function renderQty(){
     hard=+(CONFIG.minHard??CONFIG.minOrder)||0,canSend=ok||sum>=hard;
   $("qBoxes").value=boxes;$("grand").textContent=money(grandTotal());
   $("vatLines").innerHTML=unpriced()?"":`<div><span>מע"מ 18%</span><span>${ils(vatOf(grandTotal()))}</span></div><div class="inc"><span>סה"כ כולל מע"מ</span><span>${ils(withVat(grandTotal()))}</span></div>`;
-  $("shipLine").textContent=!dlvPicked()?"לא כולל משלוח · בוחרים אופן אספקה בטופס למטה":dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} מארזים × ${ils(dlvRate())} = ${ils(shipCost())}`:"איסוף עצמי: ללא עלות משלוח";renderAddrCnt();
+  $("shipLine").textContent=!dlvPicked()?"לא כולל משלוח · בוחרים אופן אספקה בטופס למטה":isCustomDlv()?"🤝 משלוח בתיאום אישי: המחיר ייקבע מולכם באישור ההזמנה":dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} מארזים × ${ils(dlvRate())} = ${ils(shipCost())}`:"איסוף עצמי: ללא עלות משלוח";renderAddrCnt();
   $("minFill").style.width=(noP?100:Math.min(100,sum/CONFIG.minOrder*100))+"%";$("minFill").parentElement.classList.toggle("ok",ok);
   $("minMsg").innerHTML=noP?`המחיר הסופי יישלח אליכם בהצעת מחיר. מינימום הזמנה: ${ils(CONFIG.minOrder)}`:ok?`✓ ההזמנה עומדת במינימום של ${ils(CONFIG.minOrder)}`
     :`חסרים ${ils(CONFIG.minOrder-sum)} להזמנת מינימום של ${ils(CONFIG.minOrder)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
@@ -3860,7 +3865,7 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
       return {items:types.flatMap(t=>t.items),pack:null,boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
     :{...one(),cardImg:orderImg.url||""};
   return {ref,via,agent:curAgent(),quoteRef:curQuote(),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
-    dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),total:withVat(shipCost()),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
+    dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote")}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),
     total:withVat(grandTotal()),totalNet:grandTotal(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor};}
@@ -3881,6 +3886,7 @@ function buildOrder(){
     :dlvMode()==="ship"?["🚚 אספקה: משלוח לכתובת אחת",
       (f("fStreet")||f("fCity"))?`כתובת: ${[f("fStreet"),f("fCity")].filter(Boolean).join(", ")}${f("fAddrNote")?` · ${f("fAddrNote")}`:""}`:"כתובת: תושלם מול יועץ/ת המארזים",
       `איש קשר לקבלה: ${$("rcvSame").checked?`${f("fName")}, ${f("fPhone")}`:`${f("fRcvName")}, ${f("fRcvPhone")}`}`]
+      :isCustomDlv()?["🤝 אספקה: משלוח בתיאום אישי – המחיר ייקבע באישור ההזמנה",f("fDlvNote")?`פרטי המשלוח: ${f("fDlvNote")}`:null].filter(Boolean)
       :[`🏬 אספקה: איסוף עצמי מ${CONFIG.pickupAddress||""}`]),
     date?`תאריך אספקה רצוי: ${date}`:null,"",
     ...(BTYPES?[`🎁🎁 ${btFilled().length} סוגי מארזים בהזמנה אחת:`,"",...btFilled().flatMap(i=>withBT(i,()=>[`🎁 ${BTYPES[i].name}: ${boxes} מארזים × ${money(orderPer())}${unpriced()?"":` = ${ils(r2(orderPer()*boxes))}`}`,...compLines(f),BTYPES[i].cardUrl?`📸 כרטיס ההזמנה: ${BTYPES[i].cardUrl}`:null,""]))]
@@ -3889,7 +3895,7 @@ function buildOrder(){
     ...(anyNeedLogo()?[`📎 קובץ לוגו: ${engFiles.filter(f=>f.url).map(f=>f.name+" – "+f.url).join(" | ")||"יישלח בהמשך"}`,""]:[]),
     !BTYPES&&orderImg.url?`📸 כרטיס ההזמנה (תמונה עם כל הפרטים): ${orderImg.url}`:null,!BTYPES&&orderImg.url?"":null,
     ...(BTYPES?[`סה"כ מארזים: ${totalBoxes()} (${btFilled().length} סוגים)`]:[`מחיר למארז (לפני מע"מ): ${money(orderPer())}`,`כמות מארזים: ${boxes}`]),
-    dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} × ${ils(dlvRate())} = ${ils(shipCost())}`:"משלוח: איסוף עצמי (ללא עלות)",
+    isCustomDlv()?"משלוח: בתיאום אישי – המחיר ייקבע באישור ההזמנה":dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} × ${ils(dlvRate())} = ${ils(shipCost())}`:"משלוח: איסוף עצמי (ללא עלות)",
     ...(unpriced()?[`סה"כ: בהצעת מחיר (לאישור יועץ/ת המארזים)`]:[`סה"כ לפני מע"מ: ${ils(grandTotal())}`,`מע"מ 18%: ${ils(vatOf(grandTotal()))}`,`סה"כ כולל מע"מ: ${ils(withVat(grandTotal()))} (לאישור יועץ/ת המארזים)`]),
     f("fNotes")?"":null,f("fNotes")?`הערות: ${f("fNotes")}`:null].filter(x=>x!==null);
   return {ref,text:lines.join("\n")};
@@ -3972,7 +3978,7 @@ function quoteHTML(q,img){
   rows.push(`<tr class="sub"><td colspan="3">מחיר למארז</td><td class="n">${money(orderPer())}</td></tr>`);return rows;};
   const rows=BTYPES?btFilled().flatMap(i=>withBT(i,()=>[`<tr class="sub"><td colspan="4">🎁 מארז ${esc(BTYPES[i].name)} · ${boxes} מארזים</td></tr>`,...typeRows(),`<tr><td colspan="3">סה״כ ${esc(BTYPES[i].name)}: ${boxes} × ${money(orderPer())}</td><td class="n">${noP?"—":ils(r2(orderPer()*boxes))}</td></tr>`])):typeRows();
   const beforeVat=grandTotal(),total=withVat(beforeVat),c=q.client||{},to=c.org||f("fOrg"),who=[c.name||f("fName"),c.phone||f("fPhone"),c.email||f("fEmail")].filter(Boolean).join(" · ");
-  const ship=dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:`<div><span>${esc(dlvName())}: ${totalBoxes()} × ${ils(dlvRate())}</span><span>${ils(shipCost())}</span></div>`;
+  const ship=dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:isCustomDlv()?`<div><span>משלוח בתיאום אישי</span><span>ייקבע באישור</span></div>`:`<div><span>${esc(dlvName())}: ${totalBoxes()} × ${ils(dlvRate())}</span><span>${ils(shipCost())}</span></div>`;
   const tot=noP?`<div class="g"><span>סה"כ</span><span>יימסר ע"י יועץ/ת המארזים</span></div>`
     :`<div><span>${BTYPES?`${totalBoxes()} מארזים (${btFilled().length} סוגים)`:`${boxes} מארזים × ${ils(orderPer())}`}</span><span>${ils(orderGoods())}</span></div>${ship}
       <div><span>סה"כ לפני מע"מ</span><span>${ils(r2(beforeVat))}</span></div><div><span>מע"מ 18%</span><span>${ils(r2(total-beforeVat))}</span></div>

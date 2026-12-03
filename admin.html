@@ -874,7 +874,7 @@ const fulOf=o=>o.status!=="approved"?"":(o.ful||(o.engrave?"engrave":"packing"))
 const fulLabel=o=>{const f=fulOf(o);if(!f)return "";if(f==="shipped"&&o.dlvMode==="pickup")return ["✅ נאספה","st-sea"];if(f==="ready"&&o.dlvMode==="pickup")return ["✅ מוכנה לאיסוף","st-cleared"];return FUL[f];};
 const fulNext=o=>{if(o.status!=="approved")return "";const f=fulOf(o);return f==="engrave"?"packing":f==="packing"?"ready":f==="ready"?"shipped":"";};
 const fulNextLabel=o=>{const n=fulNext(o);return n==="packing"?"החריטה מוכנה ← לאריזה":n==="ready"?"הארוז מוכן ←":n==="shipped"?(o.dlvMode==="pickup"?"נאספה ✓":"יצאה למשלוח 🚚"):"";};
-const DLV_SHORT={ship:"🏢 לכתובת אחת",indiv:"🏠 לכל מקבל",vip:"⭐ VIP לכל מקבל",pickup:"🏬 איסוף"};
+const DLV_SHORT={ship:"🏢 לכתובת אחת",indiv:"🏠 לכל מקבל",vip:"⭐ VIP לכל מקבל",pickup:"🏬 איסוף",custom:"🤝 משלוח בתיאום"};
 const dlvGroup=o=>o.dlvMode==="vip"?"indiv":o.dlvMode;
 const shortOf=o=>{const S=stockAll();return orderCalc(o).lines.some(l=>l.sku&&(S[l.sku]?.available??0)<0);};
 function waPhone(p){let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0"))d="972"+d.slice(1);return /^972\d{8,9}$/.test(d)?d:"";}
@@ -1270,6 +1270,36 @@ function priceEditor(o){
     if(appr){const {c}=calc(p);Object.assign(o.frozen,{net:c.net,profit:c.profit,margin:c.margin});if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
     touch();close();renderOrder();toast(`✓ המחיר עודכן: ${money(Math.round(g))} כולל מע״מ`);};
   draw();$("#pePer").focus();$("#pePer").select();}
+// ---------- "🚚 קביעת מחיר משלוח": set / change / cancel the shipping price of an order (per box or in total), also after approval ----------
+function shipEditor(o){
+  const b=num(o.boxes)||1,V=1+VATR(),appr=o.status==="approved"&&o.frozen,oldNet=num(o.shipCharge)/V;
+  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">🚚 מחיר משלוח</b>
+    <p class="muted" style="margin:4px 0 12px">${esc(o.customer?.org||o.customer?.name||"")} · ${b} מארזים · ${esc(DLV_SHORT[o.dlvMode]||o.dlvName||"")} · לפני מע״מ</p>
+    <div class="pe-row"><label class="f">מחיר למארז (₪)<input id="shPer" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet/b*100)/100:""}"></label>
+      <label class="f">או סה״כ למשלוח (₪)<input id="shTot" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet*100)/100:""}"></label></div>
+    <label class="row" style="gap:6px;margin-top:10px;cursor:pointer"><input type="checkbox" id="shFree" ${o.shipSet&&!oldNet?"checked":""} style="width:auto"> <b>ללא חיוב משלוח</b> <span class="muted">(העלות עלינו)</span></label>
+    <div class="pe-cmp" id="shCmp"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn ghost" id="shNo">ביטול</button><button class="btn" id="shOk">שמירה</button></div></div>`;
+  document.body.appendChild(m);
+  const net=()=>$("#shFree").checked?0:Math.max(0,num($("#shTot").value)||0);
+  const draw=()=>{const n=net(),g=num(o.gross)-num(o.shipCharge)+n*V;
+    $("#shCmp").innerHTML=`<table><tr><th></th><th>עכשיו</th><th>אחרי השינוי</th></tr>
+      <tr><td>משלוח לפני מע״מ</td><td>${money(Math.round(oldNet*100)/100)}</td><td><b>${n?money(Math.round(n*100)/100):"ללא חיוב"}</b></td></tr>
+      <tr><td>סה״כ ללקוח כולל מע״מ</td><td>${money(Math.round(num(o.gross)))}</td><td><b>${money(Math.round(g))}</b></td></tr></table>`;};
+  $("#shPer").oninput=()=>{$("#shFree").checked=false;$("#shTot").value=Math.round((num($("#shPer").value)||0)*b*100)/100;draw();};
+  $("#shTot").oninput=()=>{$("#shFree").checked=false;$("#shPer").value=Math.round((num($("#shTot").value)||0)/b*100)/100;draw();};
+  $("#shFree").onchange=draw;
+  const close=()=>m.remove();$("#shNo").onclick=close;m.onclick=e=>{if(e.target===m)close();};
+  $("#shOk").onclick=()=>{const n=net(),charge=Math.round(n*V*100)/100;
+    o.gross=Math.round((num(o.gross)-num(o.shipCharge)+charge)*100)/100;o.shipCharge=charge;o.shipSet={net:Math.round(n*100)/100,at:new Date().toISOString()};
+    if(appr){// cost stays frozen except shipping: charged shipping is at cost; free shipping costs us the usual rate
+      const st=db.settings,newCost=n>0?n:(o.dlvMode==="vip"?b*num(st.shipVip):o.dlvMode==="indiv"?b*num(st.shipIndiv):o.dlvMode==="ship"?num(st.shipOne):0);
+      const f=o.frozen;f.fixed=f.fixed||{};const d=newCost-num(f.fixed.ship);f.fixed.ship=newCost;f.fixedT=num(f.fixedT)+d;f.cost=num(f.cost)+d;f.shipAtCost=n>0;
+      f.net=num(o.gross)/V;f.profit=f.net-f.cost;f.margin=f.net>0?f.profit/f.net:0;
+      if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
+    touch();close();renderOrder();toast(n?`✓ מחיר המשלוח נקבע: ${money(Math.round(n))} לפני מע״מ`:"✓ המשלוח ללא חיוב");};
+  draw();$("#shPer").focus();}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
@@ -1305,6 +1335,10 @@ function renderOrder(){
     ${["indiv","vip"].includes(o.dlvMode)?((o.addrFiles||[]).length?`<p style="margin:0">${o.addrFiles.map(f=>`📎 <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>${f.count?` (${f.count} כתובות${num(f.count)!==num(o.boxes)?` ⚠ הוזמנו ${o.boxes}`:""})`:""}${f.late?' <span class="muted">· נשלח אחר כך</span>':""}`).join("<br>")}</p>`
       :`<p class="warn" style="margin:0">עוד לא הגיע קובץ כתובות.${lateLink(o)?` קישור אישי ללקוח: <a href="${esc(lateLink(o))}" target="_blank" rel="noopener" dir="ltr">${esc(lateLink(o))}</a> (נכלל אוטומטית ב"עדכן לקוח")`:""}</p>`):""}
     ${o.dlvMode==="pickup"?`<p style="margin:0">איסוף מהענבר 1, ברקן</p>`:""}
+    ${o.dlvMode==="custom"?`<p style="margin:0">🤝 הלקוח בחר משלוח בתיאום אישי${o.dlv?.addrNote?`: ${esc(o.dlv.addrNote)}`:""}</p>`:""}
+    <p style="margin:8px 0 0">מחיר המשלוח ללקוח: <b>${num(o.shipCharge)>0?`${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לפני מע״מ`:o.dlvMode==="pickup"?"ללא (איסוף)":o.shipSet?"ללא חיוב":o.dlvMode==="custom"?"עוד לא נקבע":"ללא חיוב"}</b>${o.shipSet?' <span class="muted">· נקבע ידנית</span>':""}
+      ${["pending","approved"].includes(o.status)?` <button class="btn sm pe-btn" id="oShip" style="margin:0 6px">🚚 קביעת מחיר משלוח</button>`:""}</p>
+    ${o.dlvMode==="custom"&&!o.shipSet&&o.status==="pending"?`<p class="warn" style="margin:6px 0 0">⚠ צריך לקבוע מחיר משלוח לפני האישור (או לסמן "ללא חיוב").</p>`:""}
     ${(o.engraveFiles||[]).length?`<p style="margin:6px 0 0">קובץ לוגו: ${o.engraveFiles.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(" · ")}</p>`:""}
     ${o.cardImg?`<p style="margin:6px 0 0"><a href="${esc(o.cardImg)}" target="_blank" rel="noopener">📸 כרטיס ההזמנה (התמונה ששלח הלקוח)</a></p>`:""}
   </div>
@@ -1313,7 +1347,7 @@ function renderOrder(){
     <label class="f">🧑‍💼 יועץ/ת מארזים / מקור<input id="oAgent" list="agentNames" value="${esc(o.agent||"")}" placeholder="לא צוין"></label><label class="f">🗂 כרטיס לקוח ב-iCount<input id="oIcCl" list="icClList" placeholder="נבחר לבד לפי מייל / שם, או בחרו" value=""></label><datalist id="icClList"></datalist><datalist id="agentNames">${agentNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
     <label class="f">כמות מארזים<input data-o="boxes" inputmode="numeric" dir="ltr" value="${esc(o.boxes)}" ${dis}></label>
     <label class="f">סה״כ לתשלום כולל מע״מ (₪)<input data-o="gross" inputmode="decimal" dir="ltr" value="${esc(o.gross)}" ${dis}></label>
-    <label class="f">אספקה<select data-o="dlvMode" ${dis}>${[["ship","משלוח לכתובת אחת"],["indiv","משלוח פרטני לכל מקבל"],["vip","משלוח VIP לכל מקבל"],["pickup","איסוף עצמי"]].map(([k,l])=>`<option value="${k}" ${o.dlvMode===k?"selected":""}>${l}</option>`).join("")}</select></label>
+    <label class="f">אספקה<select data-o="dlvMode" ${dis}>${[["ship","משלוח לכתובת אחת"],["indiv","משלוח פרטני לכל מקבל"],["vip","משלוח VIP לכל מקבל"],["pickup","איסוף עצמי"],["custom","משלוח בתיאום (מחיר נקבע באישור)"]].map(([k,l])=>`<option value="${k}" ${o.dlvMode===k?"selected":""}>${l}</option>`).join("")}</select></label>
     <label class="f">תוספות<span class="row" style="font-weight:400;color:var(--cocoa)"><label class="row" style="gap:4px"><input type="checkbox" data-ob="card" ${o.card?"checked":""} ${dis} style="width:auto"> כרטיס ברכה</label><label class="row" style="gap:4px"><input type="checkbox" data-ob="engrave" ${o.engrave?"checked":""} ${dis} style="width:auto"> חריטה</label></span></label>
   </div></div>
   ${custHistory(o)}
@@ -1363,6 +1397,7 @@ function renderOrder(){
   if($("[data-goref]"))document.querySelectorAll("[data-goref]").forEach(a=>a.onclick=async e=>{e.preventDefault();const x=db.orders.find(y=>y.ref===a.dataset.goref);if(x){selOrder=x.id;renderOrder();}else toast("לא נמצאה");});
   $("#oPrint").onclick=()=>printOrder(o);
   if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
+  if($("#oShip"))$("#oShip").onclick=()=>shipEditor(o);
   if($("#oIcPriceOk"))$("#oIcPriceOk").onclick=()=>{delete o.icountPriceTodo;touch();renderOrder();toast("✓ סומן: עודכן ב-iCount");};
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
   if($("#oFulBack"))$("#oFulBack").onclick=async()=>{const order=[o.engrave?"engrave":null,"packing","ready","shipped"].filter(Boolean);const i=order.indexOf(fulOf(o));if(i>0){o.ful=order[i-1];touch();renderOrder();}};
