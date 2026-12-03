@@ -1,6 +1,6 @@
 // Noya "thank-you card" that goes out with an invoice: purple & gold, the customer's box, the order and document numbers,
-// and a QR to the document. Pure canvas, no network of its own: the caller passes loaded images.
-// noyaThanksCard({org, box:HTMLImageElement|null, boxCrop:[sx,sy,sw,sh]|null, logo:HTMLImageElement|null, ref, boxes, docName, docnum, total, url, qr:fn|null})
+// and the inspiration line. Pure canvas, no network of its own: the caller passes loaded images.
+// noyaThanksCard({org, box:HTMLImageElement|null, boxCrop:[sx,sy,sw,sh]|null, logo:HTMLImageElement|null, ref, boxes, docName, docnum, total, attached:"text"|null, quote:[lines]|null})
 (function(){
   const W=1080,H=1350,DF='"Frank Ruhl Libre","David Libre",Georgia,serif',BF='"Assistant","Segoe UI",Arial,sans-serif';
   const gold=(x,x0,x1)=>{const g=x.createLinearGradient(x0,0,x1,0);g.addColorStop(0,"#f3e2b3");g.addColorStop(.45,"#d9b46a");g.addColorStop(1,"#a97f3d");return g;};
@@ -39,21 +39,20 @@
     x.strokeStyle=gold(x,bx,bx+bw);x.lineWidth=4;rr(x,bx,by,bw,bh,22);x.stroke();
     y=by+bh+66;
     // details: three columns
-    const cols=[["הזמנה",d.ref||""],["מארזים",d.boxes?Number(d.boxes).toLocaleString("he-IL"):""],[d.docName||"מסמך",d.docnum||""]].filter(v=>v[1]!=="");
+    const cols=[["הזמנה",d.ref||""],["מארזים",d.boxes?Number(d.boxes).toLocaleString("he-IL"):""]].filter(v=>v[1]!=="");
     const cw=(W-240)/Math.max(1,cols.length);
     cols.forEach(([k,v],i)=>{const cx=W-120-cw*i-cw/2;x.fillStyle="#cfae73";x.font=`600 24px ${BF}`;x.fillText(k,cx,y);x.fillStyle="#fbf3e4";x.font=`700 36px ${DF}`;x.fillText(v,cx,y+46);
       if(i<cols.length-1){x.fillStyle="rgba(217,180,106,.45)";x.fillRect(cx-cw/2,y-22,1.5,78);}});
     y+=96;
-    if(d.total){x.fillStyle=gold(x,W*.3,W*.7);x.font=`700 44px ${DF}`;x.fillText(d.total,W/2,y+12);y+=40;}
-    // QR to the document (left) + quote and contact (right of it)
-    const qy=Math.max(y+30,H-300);
-    if(d.qr&&d.url){const qs=124,qx=118;x.fillStyle="#fbf6ec";rr(x,qx-10,qy-10,qs+20,qs+20,14);x.fill();d.qr(x,d.url,qx,qy,qs);
-      x.fillStyle="#cfae73";x.font=`600 20px ${BF}`;x.fillText(`לצפייה ב${d.docName||"מסמך"}`,qx+qs/2,qy+qs+34);}
-    const tx=d.qr&&d.url?W/2+100:W/2;
-    x.fillStyle="#e9d3a2";x.font=`500 31px ${DF}`;
-    const ql=["״החיים זה לא מה שאתה מקבל,","החיים זה מה שאתה נותן״"];ql.forEach((l,i)=>x.fillText(l,tx,qy+38+i*44));
-    x.fillStyle="rgba(217,180,106,.6)";x.fillRect(tx-60,qy+38+ql.length*44-12,120,1.5);
-    x.fillStyle="#f6ead3";x.font=`600 23px ${BF}`;x.fillText("נויה במתנה · 054-3219070 · build.noyaglobal.com",tx,qy+38+ql.length*44+34);
+    // inspiration line + "the document is attached" + contact, centred at the bottom
+    const qy=Math.max(y+34,H-300);
+    x.fillStyle="#e9d3a2";x.font=`500 32px ${DF}`;
+    const ql=d.quote||["״לא הכמות שאנחנו נותנים היא שקובעת,","אלא כמות האהבה שאנחנו מכניסים לתוך הנתינה.״"];
+    ql.forEach((l,i)=>x.fillText(l,W/2,qy+38+i*48));
+    let yy=qy+38+ql.length*48;
+    x.fillStyle="rgba(217,180,106,.6)";x.fillRect(W/2-70,yy-14,140,1.5);
+    if(d.attached){x.fillStyle="#cfae73";x.font=`600 24px ${BF}`;x.fillText(`📎 ${d.attached}`,W/2,yy+26);yy+=40;}
+    x.fillStyle="#f6ead3";x.font=`600 23px ${BF}`;x.fillText("נויה במתנה · build.noyaglobal.com",W/2,yy+34);
     return c;};
   // the box picture is the top of the builder's order card, above an 8px gold rule: find that rule and return the crop
   window.noyaBoxCrop=function(img){try{const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(img,0,0);
