@@ -1787,7 +1787,10 @@ function bindNtfy(){if(!$("#setNtfy"))return;const save=v=>{db.settings.ntfyTopi
   $("#ntfyGen").onclick=()=>{const r=crypto.getRandomValues(new Uint8Array(6));const t="noya-orders-"+[...r].map(b=>b.toString(36).padStart(2,"0")).join("").slice(0,10);$("#setNtfy").value=t;save(t);toast("✓ נוצר ערוץ – הקלידו אותו באפליקציית ntfy");};
   $("#ntfyTest").onclick=async()=>{try{await save$();const j=await api("ntfytest",{method:"POST",body:{}});toast(j.ok?"✓ נשלחה התראת בדיקה":"לא נשלחה: "+(j.error||""),6000);}catch(e){toast("לא נשלחה: "+e.message,6000);}};}
 async function save$(){clearTimeout(touch.t);await save();}
-function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);
+function bindWatch(){if(!$("#watchNow"))return;$("#watchNow").onclick=async()=>{const b=$("#watchNow"),out=$("#watchRes");b.disabled=true;b.textContent="בודק…";
+  try{const j=await api("watch");out.innerHTML=`<ul class="chk">${(j.checks||[]).map(x=>`<li class="${x.ok?"":"x"}"><span>${x.ok?"✅":"⛔"}</span><b>${esc(x.name)}</b><span>${esc(x.note||"תקין")}${!x.ok&&x.fix?`<br><small>מה לעשות: ${esc(x.fix)}</small>`:""}</span></li>`).join("")}</ul>`;}
+  catch(e){out.innerHTML=`<p class="bad">הבדיקה נכשלה: ${esc(e.message)}</p>`;}finally{b.disabled=false;b.textContent="🛡️ בדיקה עכשיו";}};}
+function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);setTimeout(bindWatch,0);
   $("#view").innerHTML=`<h1>הגדרות</h1><p class="sub">קטגוריות, גיבוי ויציאה.</p>
   <h2>🎉 השעון לחג (פס בראש הבונה)</h2><div class="panel">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="seOn" ${db.settings.season?.on?"checked":""} style="width:18px;height:18px"> להציג את הפס בבונה</label>
@@ -1799,6 +1802,8 @@ function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);
     <div class="grid"><label class="f">לכמה ערים, יישובים וקיבוצים שלחנו (מוצג בכותרת)<input id="mapPlaces" inputmode="numeric" dir="ltr" value="${esc(db.settings.mapPlaces??200)}"></label>
       <label class="f">יישובים נוספים שאליהם שלחנו (מופרדים בפסיק)<input id="mapExtra" value="${esc(db.settings.mapExtra??"אילת")}"></label></div>
     <div class="row" style="justify-content:flex-start;gap:8px;margin-top:8px"><button class="btn" id="mapUpd">🔄 עדכון המפה עכשיו</button><span class="muted" id="mapSt">${db.settings.mapAt?`עודכן לאחרונה: ${new Date(db.settings.mapAt).toLocaleDateString("he-IL")}`:"עוד לא עודכנה"}</span></div></div>
+  <h2>🛡️ שומר לילה</h2><div class="panel"><p class="muted" style="margin-top:0">כל בוקר ב-07:00 נבדקים כל השירותים שהאתר תלוי בהם. אם משהו לא תקין – מגיעה התראה במייל ובטלפון, עם הסבר מה לעשות.</p>
+    <button class="btn ghost" id="watchNow">🛡️ בדיקה עכשיו</button><div id="watchRes" style="margin-top:10px"></div></div>
   <h2>🔔 התראות לטלפון</h2><div class="panel"><p class="muted" style="margin-top:0">כל הזמנה חדשה מהבונה תקפוץ כהתראה בטלפון (וגם אצל אפרת וליגי, אם ירצו). מתקינים פעם אחת את האפליקציה החינמית <b>ntfy</b> (Android / iPhone), לוחצים ➕ ומקלידים את שם הערוץ שכאן.</p>
     <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:320px">שם הערוץ (סודי – רק מי שיודע אותו מקבל)<input id="setNtfy" dir="ltr" value="${esc(db.settings.ntfyTopic||"")}" placeholder="noya-orders-…"></label>
       <button class="btn ghost" id="ntfyGen">🎲 יצירת שם</button><button class="btn ghost" id="ntfyTest" ${db.settings.ntfyTopic?"":"disabled"}>🔔 שליחת התראת בדיקה</button></div>

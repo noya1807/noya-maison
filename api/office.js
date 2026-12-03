@@ -403,6 +403,37 @@ export default async function handler(req, res) {
       await aiAlert(b.log.errors).catch(() => null);
       res.status(200).json({ ok: true, directors: Object.keys(b.report.opinions).length, errors: b.log.errors, rev: saved.rev }); return;
     }
+    if (a === "watch") {   // "שומר לילה": daily Vercel Cron (and the owner's "check now") – are all the services the site depends on alive?
+      const cronOk = process.env.CRON_SECRET ? req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` : /vercel-cron/i.test(req.headers["user-agent"] || "");
+      if (!cronOk && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
+      const R = [], add = (id, name, ok, note, fix) => R.push({ id, name, ok, note: note || "", fix: fix || "" });
+      const T = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+      const host = "https://" + (req.headers["x-forwarded-host"] || req.headers.host || "build.noyaglobal.com");
+      await Promise.all([
+        (async () => { try { const r = await T(fetch(host + "/?watch=" + Date.now(), { cache: "no-store" })); const t = r.ok ? await r.text() : "";
+          add("site", "הבונה באוויר", r.ok && t.includes("נויה"), r.ok ? "" : "status " + r.status, "לבדוק ב-Vercel שהפרויקט פעיל ושהתשלום תקין"); } catch (e) { add("site", "הבונה באוויר", false, e.message, "לבדוק ב-Vercel"); } })(),
+        (async () => { const k = process.env.OPENAI_API_KEY; if (!k) { add("openai", "המעצב (OpenAI)", false, "חסר OPENAI_API_KEY", "להגדיר את המפתח ב-Vercel"); return; }
+          try { const r = await T(fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${k}` } })); add("openai", "המעצב (OpenAI)", r.ok, r.ok ? "המפתח תקין (את היתרה עצמה בודקים ב-platform.openai.com)" : "status " + r.status, "לבדוק מפתח ויתרה ב-platform.openai.com → Billing"); } catch (e) { add("openai", "המעצב (OpenAI)", false, e.message); } })(),
+        (async () => { const t = process.env.ICOUNT_TOKEN; if (!t) { add("icount", "iCount", false, "חסר ICOUNT_TOKEN", "להגדיר ב-Vercel"); return; }
+          try { const r = await T(fetch("https://api.icount.co.il/api/v3.php/doc/types", { method: "POST", headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" }, body: "{}" })); const j = await r.json().catch(() => ({}));
+            const ok = r.ok && j.status !== false; add("icount", "iCount", ok, ok ? "" : (j.reason || j.message || "status " + r.status), "לבדוק ב-iCount שהמנוי פעיל ושמפתח ה-API לא בוטל"); } catch (e) { add("icount", "iCount", false, e.message); } })(),
+        (async () => { const k = process.env.RESEND_API_KEY; if (!k) { add("mail", "מיילים על הזמנות", false, "חסר RESEND_API_KEY", "להגדיר ב-Vercel"); return; }
+          try { const r = await T(fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${k}` } })); const j = await r.json().catch(() => ({}));
+            const ok = r.ok || j.name === "restricted_api_key";   // a send-only key cannot list domains, but it is alive
+            add("mail", "מיילים על הזמנות", ok, ok ? "" : (j.message || "status " + r.status), "לבדוק את החשבון ב-resend.com"); } catch (e) { add("mail", "מיילים על הזמנות", false, e.message); } })(),
+        (async () => { try { const { blobs } = await T(list({ prefix: "office/backups/" })); blobs.sort((x, y) => new Date(y.uploadedAt) - new Date(x.uploadedAt));
+          const h = blobs[0] ? (Date.now() - new Date(blobs[0].uploadedAt)) / 36e5 : 1e9; add("backup", "גיבוי לילי", h < 36, blobs[0] ? `אחרון לפני ${Math.round(h)} שעות` : "אין גיבויים", "לבדוק ב-Vercel → Cron Jobs שהגיבוי רץ"); } catch (e) { add("backup", "גיבוי לילי", false, e.message); } })(),
+        (async () => { try { const v = await T(dbVersions()); add("data", "מסד הנתונים", v.length > 0, v.length ? "" : "לא נמצאו נתונים", "לפנות אליי מיד"); } catch (e) { add("data", "מסד הנתונים", false, e.message, "לפנות אליי מיד"); } })(),
+        (async () => { try { const r = await T(fetch("https://rdap.verisign.com/com/v1/domain/noyaglobal.com")); const j = await r.json(); const ex = (j.events || []).find(e => e.eventAction === "expiration")?.eventDate;
+          const d = ex ? Math.round((new Date(ex) - Date.now()) / 864e5) : null; add("domain", "הדומיין noyaglobal.com", d !== null && d > 30, d !== null ? `בתוקף עוד ${d} ימים (עד ${new Date(ex).toLocaleDateString("he-IL")})` : "לא הצלחתי לבדוק", "לחדש את הדומיין ב-Wix / לבדוק חידוש אוטומטי"); } catch (e) { add("domain", "הדומיין noyaglobal.com", true, "לא הצלחתי לבדוק היום"); } })()
+      ]);
+      const bad = R.filter(x => !x.ok);
+      if (bad.length && (cronOk || req.query.alert)) {
+        await notify(`🛡️ שומר הלילה: ${bad.length} בעיות באתר`, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>שומר הלילה מצא בעיות:</b></p><ul>${bad.map(x => `<li><b>${escH(x.name)}</b> – ${escH(x.note)}${x.fix ? `<br>מה לעשות: ${escH(x.fix)}` : ""}</li>`).join("")}</ul><p>שאר הבדיקות תקינות ✓</p></div>`).catch(() => {});
+        await ntfyPush(`🛡️ ${bad.length} בעיות באתר`, bad.map(x => `${x.name}: ${x.note}`).join(" · ")).catch(() => {});
+      }
+      res.status(200).json({ ok: !bad.length, at: new Date().toISOString(), checks: R }); return;
+    }
     if (a === "digest") {   // daily Vercel Cron (and the owner can trigger it from the admin)
       const cronOk = process.env.CRON_SECRET ? req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` : /vercel-cron/i.test(req.headers["user-agent"] || "");
       if (!cronOk && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }

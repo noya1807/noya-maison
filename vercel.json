@@ -63,6 +63,10 @@
       "schedule": "30 5 * * *"
     },
     {
+      "path": "/api/office?a=watch",
+      "schedule": "0 5 * * *"
+    },
+    {
       "path": "/api/office?a=aidaily",
       "schedule": "30 4 * * 0"
     },
