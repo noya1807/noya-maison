@@ -337,7 +337,7 @@ $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
 const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],
   custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
-  prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
+  prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💸","תזרים ותשלומים",()=>""],["dash","📊","לוח בקרה ורווחיות",()=>""],["agents","🧑‍💼","לפי יועץ/ת",()=>""]],settings:[["settings","⚙️","הגדרות"]]};
 const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
 const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
@@ -355,7 +355,7 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,value:renderValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}}
   bindExceptions();try{navBadge();}catch(e){}
@@ -882,6 +882,26 @@ function stockAll(){
 }
 const stockOf=sku=>stockAll()[sku]||{received:0,consumed:0,reserved:0,adj:0,transit:0,eta:"",stock:0,available:0};
 let stockMode="",stockQ="";
+// ---------- "💎 שווי מלאי": what the stock is worth now, what is on the way, and after every container arrives ----------
+function renderValue(){
+  const S=stockAll(),cost=p=>costOf(p.sku),now=p=>Math.max(0,S[p.sku]?.stock||0)*cost(p),way=p=>Math.max(0,S[p.sku]?.transit||0)*cost(p);
+  const sum=(f,L=db.products)=>L.reduce((t,p)=>t+f(p),0),sale=db.products.filter(p=>p.cat!=="EQ"),eq=db.products.filter(p=>p.cat==="EQ");
+  const N=sum(now),W=sum(way),eqN=sum(now,eq),eqW=sum(way,eq);
+  const ships=db.shipments.filter(s=>s.status!=="wh"&&(s.items||[]).length).sort((a,b)=>(a.eta||"9").localeCompare(b.eta||"9"));
+  const byCat=db.categories.map(c=>{const L=db.products.filter(p=>p.cat===c.code);return {c,n:sum(now,L),w:sum(way,L)};}).filter(r=>r.n||r.w).sort((a,b)=>(b.n+b.w)-(a.n+a.w));
+  const M=v=>money(Math.round(v))||"₪0";
+  $("#view").innerHTML=`<h1>שווי מלאי</h1><p class="sub">לפי עלות (כולל הובלה ומכס), לפני מע״מ.</p>
+  <div class="cards"><div class="card"><div class="k">📦 במחסן עכשיו</div><div class="v">${M(N)}</div></div>
+    <div class="card"><div class="k">🚢 בדרך ${ships.length===1?"במכולה אחת":`ב-${ships.length} מכולות`}</div><div class="v">${M(W)}</div></div>
+    <div class="card pf-ok"><div class="k">💎 אחרי שהכול יגיע</div><div class="v" style="font-size:28px">${M(N+W)}</div></div></div>
+  ${eqN+eqW?`<div class="panel" style="padding:10px 14px">🏢 מתוך זה <b>ציוד לעסק</b> (ריהוט, מכונות – לא למכירה): ${M(eqN+eqW)}. <b>סחורה למכירה בלבד אחרי שהכול יגיע: ${M(N+W-eqN-eqW)}</b> (עכשיו ${M(N-eqN)} + בדרך ${M(W-eqW)})</div>`:""}
+  <h2>🚢 מכולות בדרך</h2><div class="tablewrap"><table><thead><tr><th>מכולה</th><th>מצב</th><th>מגיעה</th><th class="num">שווי</th></tr></thead><tbody>
+    ${ships.map(s=>{const c=shipCalc(s);return `<tr class="click" data-vs="${esc(s.id)}"><td><b>${esc(s.name)}</b></td><td>${esc(stName(s.status))}</td><td>${s.eta?esc(fmtDate(s.eta)):"—"}</td><td class="num">${c.ok?M(c.total):'<span class="warn">חסר שער</span>'}</td></tr>`;}).join("")||'<tr><td colspan="4" class="muted">אין מכולות בדרך</td></tr>'}</tbody></table></div>
+  <h2>🗂️ לפי קטגוריה</h2><div class="tablewrap"><table><thead><tr><th>קטגוריה</th><th class="num">במחסן</th><th class="num">בדרך</th><th class="num">אחרי שהכול יגיע</th></tr></thead><tbody>
+    ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.c.code]||"📦")} ${esc(r.c.name)}</td><td class="num">${M(r.n)}</td><td class="num">${r.w?M(r.w):""}</td><td class="num"><b>${M(r.n+r.w)}</b></td></tr>`).join("")}
+    <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(N)}</td><td class="num">${M(W)}</td><td class="num">${M(N+W)}</td></tr></tbody></table></div>`;
+  document.querySelectorAll("[data-vs]").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.vs;view="ships";render();});
+}
 function renderStock(){
   const S=stockAll();const q=stockQ.trim().toLowerCase();
   const list=[...db.products].filter(p=>!q||[p.sku,p.name].some(v=>String(v||"").toLowerCase().includes(q))).sort((a,b)=>a.sku.localeCompare(b.sku));
