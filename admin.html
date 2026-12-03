@@ -69,6 +69,11 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .pf-light.pf-bad{background:#fbeceb;border-color:#e3a39c}.pf-light.pf-bad i{background:#d23b2f;box-shadow:0 0 12px #d23b2f}.pf-light.pf-na{background:#f2f0ed;border-color:#d6d0c8}.pf-light.pf-na i{background:#aaa}.pf-floor{color:#a3271d;font-weight:700}
 .card.pf-ok{background:#eef6ee;border-color:#9cc59f}.card.pf-mid{background:#fff5e6;border-color:#f0c27a}.card.pf-bad{background:#fbeceb;border-color:#e3a39c}.card.pf-na{background:#f2f0ed;border-color:#d6d0c8}
 .big-act{font-size:17px;padding:12px 22px;box-shadow:0 6px 18px rgba(201,162,79,.35)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.pcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s}.pcard:hover{border-color:#c9a24f;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.pc-img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:54px}.pi-ph{opacity:.75}.pc-b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}.pc-n{font-size:14.5px;line-height:1.3}.pc-en{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-r{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;margin-top:4px}.pt-img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:22px}
+.pp{background:#fbf6ec;border:1px dashed #c9a24f;border-radius:10px;padding:4px 10px;font:inherit;font-weight:700;color:var(--cocoa);cursor:pointer}.pp:hover{background:#f3e6c9}.pp-in{width:90px;font-weight:700;font-size:15px;padding:4px 8px}.pp-h{display:block;font-size:11.5px;color:var(--soft)}
+.pe-sec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fffdf9}.pe-sec summary{font-weight:700;cursor:pointer;font-size:15px}
 .act-row{gap:8px;align-items:center;flex-wrap:wrap}.more-menu{position:relative}.more-menu summary{list-style:none;cursor:pointer}.more-menu summary::-webkit-details-marker{display:none}
 .more-menu .mm{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;background:#fffdf9;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.15);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:220px}
 .more-menu .mm .btn,.more-menu .mm a{width:100%;text-align:start;justify-content:flex-start}
@@ -708,24 +713,60 @@ async function uploadFiles(s,files){
 
 // ---------- products ----------
 let pq="",pcat="";
+// ---------- products: picture cards (or a table), smart tiles for what needs attention, price edit in one click ----------
+let pview=(()=>{try{return localStorage.getItem("noya_pview")||"cards";}catch(e){return "cards";}})(),pchip="";
+let _bImgs=null,_bImgsP=null;
+// the builder's own product pictures (img/ph/...), by builder id ("p122", "pack:p92")
+function builderImgs(){if(_bImgs)return Promise.resolve(_bImgs);
+  return _bImgsP??=fetch("/?imgs="+Date.now().toString(36).slice(-4)).then(r=>r.text()).then(h=>{const m={};
+    const grab=(re,pre)=>{const x=h.match(re);if(!x)return;try{JSON.parse(x[1]).forEach(it=>{if(it&&it.id)m[pre+it.id]=it.photo||it.img||"";});}catch(e){}};
+    grab(/\nconst P=(\[[\s\S]*?\]);\n/,"");grab(/\nconst PACKS=(\[[\s\S]*?\]);\n/,"pack:");return _bImgs=m;}).catch(()=>_bImgs={});}
+const pImg=p=>{if(!_bImgs)return "";for(const id of p.builderIds||[]){const u=_bImgs[id];if(u)return "/"+u.replace(/^\//,"");}return "";};
+const CAT_IC={DB:"🍯",WN:"🍷",CH:"🍫",DF:"🥜",CF:"☕",GR:"🫙",OL:"🫒",KT:"🍽️",HM:"🏺",CN:"🕯️",SP:"🧴",TX:"🧺",JD:"✡️",TC:"🎧",BG:"👜",BX:"🎁",AC:"🎀",EQ:"🏢",OT:"📦"};
+const pMarg=p=>{const m=margin(p);return m===null?null:m;};
+const pDot=m=>m===null?"⚪":m<.25?"🔴":m<.4?"🟠":"🟢";
+const P_CHIPS=[["","🏷️","כל המוצרים",p=>true],["noprice","⚠️","בלי מחיר",p=>p.cat!=="EQ"&&!(num(p.salePrice)>0)],["lowm","🔴","רווח נמוך",p=>p.cat!=="EQ"&&pMarg(p)!==null&&pMarg(p)<.4],
+  ["nocost","❓","בלי עלות",p=>p.cat!=="EQ"&&!(costOf(p.sku)>0)],["lowstock","📉","מלאי נמוך",p=>num(p.minStock)>0&&stockOf(p.sku).available<num(p.minStock)],
+  ["nobuilder","🙈","לא בבונה",p=>p.cat!=="EQ"&&!(p.builderIds||[]).length],["eq","🏢","ציוד לעסק",p=>p.cat==="EQ"]];
 function renderProds(){
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>מוצרים</h1><p class="sub">כרטיס פנימי לכל מוצר: מק״ט קבוע, עלות, ספק ונפח. המק״ט נקבע אוטומטית ולא משתנה לעולם.</p></div>
-    <div class="row"><button class="btn gold" id="pFromShips">יצירת כרטיסים משורות המכולות</button><button class="btn ghost" id="pPrice">מילוי מחירי מכירה (×${esc(db.settings.markup)})</button><button class="btn ghost" id="pImport">ייבוא מאקסל</button><button class="btn ghost" id="pExport">ייצוא לאקסל</button><button class="btn" id="pNew">+ מוצר</button></div></div>
-  <div class="row" style="margin-bottom:12px"><input id="pq" placeholder="חיפוש לפי שם, מק״ט או ספק" value="${esc(pq)}" style="max-width:320px">
-    <select id="pcat" style="max-width:240px"><option value="">כל הקטגוריות</option>${db.categories.map(c=>`<option value="${esc(c.code)}" ${pcat===c.code?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
-    <span class="muted" id="pCount"></span></div>
-  <div class="tablewrap"><table><thead><tr><th>מק״ט</th><th>שם</th><th>קטגוריה</th><th class="num">מחיר מכירה (לפני מע״מ)</th><th class="num">עלות (ממוצע)</th><th class="num">רווח</th><th>ספק</th><th class="num">בקרטון</th><th class="num">CBM</th></tr></thead><tbody id="pRows"></tbody></table></div>
-  <input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" hidden>`;
+  const chipF=(P_CHIPS.find(c=>c[0]===pchip)||P_CHIPS[0])[3],sellable=db.products.filter(p=>pchip==="eq"||p.cat!=="EQ"||pchip==="");
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>מוצרים</h1><p class="sub">לוחצים על מוצר לפתיחה · על המחיר כדי לשנות אותו מיד.</p></div>
+    <div class="row act-row"><details class="more-menu"><summary class="btn ghost">⋯ עוד</summary><div class="mm">
+      <button class="btn ghost" id="pFromShips">🚢 יצירת מוצרים משורות המכולות</button><button class="btn ghost" id="pPrice">💰 מילוי מחירים חסרים (עלות ×${esc(db.settings.markup)})</button>
+      <button class="btn ghost" id="pImport">📥 ייבוא מאקסל</button><button class="btn ghost" id="pExport">📤 ייצוא לאקסל</button></div></details>
+      <button class="btn gold big-act" id="pNew">+ מוצר חדש</button></div></div>
+  <div class="subnav">${P_CHIPS.map(([k,ic,l,f])=>{const n=db.products.filter(f).length;return k&&!n&&k!=="eq"?"":tileBtn(k,ic,l,k?n:db.products.filter(p=>p.cat!=="EQ").length,pchip===k,"data-pchip");}).join("")}</div>
+  <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap;align-items:center"><input id="pq" placeholder="🔎 חיפוש: שם, מק״ט, ספק או שם באנגלית" value="${esc(pq)}" style="max-width:340px;flex:1;min-width:220px">
+    <select id="pcat" style="max-width:220px"><option value="">כל הקטגוריות</option>${db.categories.map(c=>`<option value="${esc(c.code)}" ${pcat===c.code?"selected":""}>${esc(CAT_IC[c.code]||"")} ${esc(c.name)}</option>`).join("")}</select>
+    <span class="muted" id="pCount"></span><span class="pv-tg" style="margin-inline-start:auto"><button class="btn sm ${pview==="cards"?"":"ghost"}" data-pv="cards">🖼️ כרטיסים</button><button class="btn sm ${pview==="table"?"":"ghost"}" data-pv="table">☰ טבלה</button></span></div>
+  <div id="pRows"></div><input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" hidden>`;
+  const priceHTML=p=>p.cat==="EQ"?`<span class="muted">לא למכירה</span>`:`<button class="pp" data-pp="${esc(p.sku)}" title="לחצו לשינוי המחיר">${num(p.salePrice)>0?money(p.salePrice):`<span class="warn">+ מחיר</span>`}</button>`;
+  const stockHTML=p=>{const st=stockOf(p.sku),low=num(p.minStock)>0&&st.available<num(p.minStock);return `<span class="${low?"bad":""}">${st.available.toLocaleString("he-IL")}</span>${st.transit?` <small class="muted">+${st.transit.toLocaleString("he-IL")} בדרך</small>`:""}`;};
+  const imgHTML=(p,cls)=>{const u=pImg(p);return u?`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">`:`<span class="${cls} pi-ph">${CAT_IC[p.cat]||"📦"}</span>`;};
   const draw=()=>{const q=pq.trim().toLowerCase();
-    const list=db.products.filter(p=>(!pcat||p.cat===pcat)&&(!q||[p.sku,p.name,p.supplier,p.supplierName].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>a.sku.localeCompare(b.sku));
+    const list=db.products.filter(p=>chipF(p)&&(pchip||p.cat!=="EQ")&&(!pcat||p.cat===pcat)&&(!q||[p.sku,p.name,p.supplier,p.supplierName].some(v=>String(v||"").toLowerCase().includes(q)))).sort((a,b)=>a.sku.localeCompare(b.sku));
     $("#pCount").textContent=`${list.length} מוצרים`;
-    $("#pRows").innerHTML=list.map(p=>{const m=margin(p);return `<tr class="click" data-sku="${esc(p.sku)}"><td class="sku">${esc(p.sku)}</td><td><b>${esc(p.name)}</b>${p.supplierName&&p.supplierName!==p.name?`<br><small class="muted" dir="ltr" style="font-size:11.5px">${esc(p.supplierName)}</small>`:""}</td><td>${esc(catName(p.cat))}</td>
-      <td class="num">${p.salePrice?money(p.salePrice):p.cat!=="EQ"&&costOf(p.sku)?`<span class="muted" title="מומלץ: עלות × ${esc(db.settings.markup)}">${money(suggestPrice(p))} ?</span>`:""}</td><td class="num">${money(Math.round(costOf(p.sku)*100)/100)}</td><td class="num ${m===null?"":m<.25?"bad":m<.4?"warn":"okc"}">${m===null?"":Math.round(m*100)+"%"}</td>
-      <td>${esc(p.supplier)}</td><td class="num">${esc(p.unitsPerCarton||"")}</td><td class="num">${cbm(p)?cbm(p).toFixed(3):""}</td></tr>`;}).join("")||`<tr><td colspan="9" class="muted">אין מוצרים עדיין. לחצו "ייבוא מאקסל" והעלו את קובץ המוצרים.</td></tr>`;
-    document.querySelectorAll("tr[data-sku]").forEach(tr=>tr.onclick=()=>editProd(prodBySku(tr.dataset.sku)));};
+    const empty=`<div class="panel muted">${db.products.length?"אין מוצרים שמתאימים לחיפוש.":"אין מוצרים עדיין. ⋯ עוד ← ייבוא מאקסל."}</div>`;
+    if(pview==="cards")$("#pRows").innerHTML=list.length?`<div class="pgrid">${list.map(p=>{const m=pMarg(p);return `<div class="pcard click" data-sku="${esc(p.sku)}">${imgHTML(p,"pc-img")}
+      <div class="pc-b"><b class="pc-n">${esc(p.name)}</b>${p.supplierName&&p.supplierName!==p.name?`<small class="muted pc-en" dir="ltr">${esc(p.supplierName)}</small>`:""}<small class="sku">${esc(p.sku)} · ${esc(catName(p.cat))}</small>
+      <div class="pc-r"><span>${priceHTML(p)}</span>${p.cat==="EQ"?"":`<span title="רווח גולמי">${pDot(m)} ${m===null?"—":Math.round(m*100)+"%"}</span>`}</div>
+      <div class="pc-r muted"><span>📦 מלאי: ${stockHTML(p)}</span></div></div></div>`;}).join("")}</div>`:empty;
+    else $("#pRows").innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th style="width:52px"></th><th>מוצר</th><th>קטגוריה</th><th class="num">מחיר (לפני מע״מ)</th><th class="num">עלות</th><th class="num">רווח</th><th class="num">מלאי</th></tr></thead><tbody>${list.map(p=>{const m=pMarg(p);return `<tr class="click" data-sku="${esc(p.sku)}"><td>${imgHTML(p,"pt-img")}</td>
+      <td><b>${esc(p.name)}</b><br><small class="sku">${esc(p.sku)}</small>${p.supplierName&&p.supplierName!==p.name?` <small class="muted" dir="ltr">${esc(p.supplierName)}</small>`:""}</td><td>${esc(catName(p.cat))}</td>
+      <td class="num">${priceHTML(p)}</td><td class="num">${costOf(p.sku)?money(Math.round(costOf(p.sku)*100)/100):`<span class="warn">חסר</span>`}</td><td class="num">${p.cat==="EQ"?"":`${pDot(m)} ${m===null?"":Math.round(m*100)+"%"}`}</td><td class="num">${stockHTML(p)}</td></tr>`;}).join("")}</tbody></table></div>`:empty;
+    document.querySelectorAll("#pRows [data-sku]").forEach(el=>el.onclick=e=>{if(e.target.closest(".pp,.pp-in"))return;editProd(prodBySku(el.dataset.sku));});
+    document.querySelectorAll("#pRows [data-pp]").forEach(b=>b.onclick=e=>{e.stopPropagation();const p=prodBySku(b.dataset.pp);
+      const inp=document.createElement("input");inp.className="pp-in";inp.inputMode="decimal";inp.dir="ltr";inp.value=num(p.salePrice)||"";inp.placeholder=costOf(p.sku)?String(suggestPrice(p)):"₪";b.replaceWith(inp);inp.focus();inp.select();
+      const hint=document.createElement("small");hint.className="pp-h";inp.after(hint);
+      const show=()=>{const v=num(inp.value),c=costOf(p.sku);hint.textContent=v>0&&c>0?`${pDot((v-c)/v)} ${Math.round((v-c)/v*100)}% רווח`:"Enter לשמירה";};show();inp.oninput=show;
+      let done=false;const fin=ok=>{if(done)return;done=true;const v=num(inp.value);if(ok&&v>0&&v!==num(p.salePrice)){p.salePrice=Math.round(v*100)/100;p.priceAuto=false;touch();toast(`✓ ${p.name}: ${money(p.salePrice)}`);}draw();};
+      inp.onkeydown=e=>{if(e.key==="Enter")fin(true);if(e.key==="Escape")fin(false);};inp.onblur=()=>fin(true);inp.onclick=e=>e.stopPropagation();});};
   $("#pq").oninput=e=>{pq=e.target.value;draw();};$("#pcat").onchange=e=>{pcat=e.target.value;draw();};
+  document.querySelectorAll("[data-pchip]").forEach(b=>b.onclick=()=>{pchip=b.dataset.pchip;renderProds();});
+  document.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{pview=b.dataset.pv;try{localStorage.setItem("noya_pview",pview);}catch(e){}renderProds();});
   $("#pNew").onclick=()=>editProd(null);$("#pImport").onclick=()=>$("#xlsIn").click();$("#xlsIn").onchange=e=>importXls(e.target.files[0]);
   $("#pExport").onclick=exportXls;$("#pFromShips").onclick=prodsFromShips;$("#pPrice").onclick=fillPrices;draw();
+  if(!_bImgs)builderImgs().then(()=>{if(view==="prods")draw();});
 }
 const PFIELDS=[["name","שם מוצר *"],["cat","קטגוריה *"],["desc","תיאור קצר"],["salePrice","מחיר מכירה ללא מע״מ (₪)"],["factoryPrice","מחיר במפעל ליחידה"],["currency","מטבע"],["landedCost","עלות נחיתה ליחידה (₪)"],["supplier","ספק / מפעל"],["supplierName","שם אצל הספק (באנגלית)"],["origin","מדינת ייצור"],["unitsPerCarton","יחידות בקרטון"],["cartonL","אורך קרטון (ס״מ)"],["cartonW","רוחב קרטון (ס״מ)"],["cartonH","גובה קרטון (ס״מ)"],["cartonKg","משקל קרטון (ק״ג)"],["setInfo","נמכר כסט? הרכב הסט"],["supplierCode","מק״ט אצל הספק"],["minStock","מלאי מינימום (התראה)"],["image","שם קובץ תמונה"],["notes","הערות"]];
 const NUMF=new Set(["salePrice","factoryPrice","landedCost","unitsPerCarton","cartonL","cartonW","cartonH","cartonKg","minStock"]);
@@ -733,8 +774,11 @@ function editProd(p){
   const isNew=!p;p=p?{...p}:{sku:"",cat:db.categories[0]?.code,currency:"USD"};
   $("#modalBox").innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${isNew?"מוצר חדש":`<span class="sku">${esc(p.sku)}</span> · ${esc(p.name)}`}</h2><button class="btn sm ghost" id="mX">✕</button></div>
    ${isNew?`<p class="muted">המק״ט ייקבע אוטומטית לפי הקטגוריה כשתשמרו.</p>`:""}
-   <div class="grid" style="margin-top:12px">${PFIELDS.map(([k,l])=>k==="cat"?`<label class="f">${l}<select data-p="cat">${db.categories.map(c=>`<option value="${esc(c.code)}" ${p.cat===c.code?"selected":""}>${esc(c.name)} (${esc(c.code)})</option>`).join("")}</select></label>`
-     :`<label class="f" ${["desc","notes"].includes(k)?'style="grid-column:1/-1"':""}>${l}<input data-p="${k}" value="${esc(p[k])}" ${NUMF.has(k)?'inputmode="decimal" dir="ltr"':""}></label>`).join("")}</div>
+   ${(()=>{const fld=([k,l])=>k==="cat"?`<label class="f">${l}<select data-p="cat">${db.categories.map(c=>`<option value="${esc(c.code)}" ${p.cat===c.code?"selected":""}>${esc(c.name)} (${esc(c.code)})</option>`).join("")}</select></label>`
+     :`<label class="f" ${["desc","notes"].includes(k)?'style="grid-column:1/-1"':""}>${l}<input data-p="${k}" value="${esc(p[k])}" ${NUMF.has(k)?'inputmode="decimal" dir="ltr"':""}></label>`;
+     const G=[["💰 מכירה",["name","cat","salePrice","minStock","desc"],true],["🏭 ספק ועלות",["supplier","supplierName","supplierCode","factoryPrice","currency","landedCost","origin"],isNew],["📦 קרטון ושילוח",["unitsPerCarton","cartonL","cartonW","cartonH","cartonKg"],false],["📝 עוד",["setInfo","image","notes"],false]];
+     const F=Object.fromEntries(PFIELDS.map(f=>[f[0],f]));
+     return G.map(([t,ks,open])=>`<details class="pe-sec" ${open?"open":""}><summary>${t}</summary><div class="grid" style="margin-top:8px">${ks.filter(k=>F[k]).map(k=>fld(F[k])).join("")}</div></details>`).join("");})()}
    ${!isNew?`<p class="muted">עלות לחישוב רווח: <b>${money(Math.round(costOf(p.sku)*100)/100)||"—"}</b> ${_costs?.[p.sku]?"(ממוצע משוקלל מהמכולות)":"(מהשדה ׳עלות נחיתה׳ בכרטיס)"} · במלאי: <b>${stockOf(p.sku).stock}</b>${p.builderIds?.length?` · מקושר לבונה: ${esc(p.builderIds.join(", "))}`:""}</p>`:""}
    <div class="row" style="justify-content:space-between;margin-top:16px">${isNew?"<span></span>":`<button class="btn danger sm" id="mDel">מחיקת מוצר</button>`}<button class="btn" id="mSave">שמירה</button></div>`;
   $("#modal").hidden=false;
