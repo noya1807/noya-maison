@@ -77,6 +77,12 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .sup-list{display:flex;flex-direction:column;gap:10px}.sup{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sup.on{border-color:#c9a24f}
 .sup-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}.sup-h>div:first-child{display:flex;flex-direction:column;gap:2px}.sup-n{font-size:16px}
 .sup-k{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}.sup-k b{font-family:var(--display);font-size:17px}.sup-b{padding:4px 16px 16px;border-top:1px dashed var(--line)}
+.po{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}.sup-tl{display:flex;align-items:flex-start;gap:4px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+.sup-tl .stp{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;font:inherit;color:var(--soft);min-width:66px;padding:0;cursor:default}.sup-tl .stp.own{cursor:pointer}
+.sup-tl .stp i{font-style:normal;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1ebe0;font-size:16px;border:2px solid #e7dccb}
+.sup-tl .stp span{font-size:12.5px;font-weight:600}.sup-tl .stp small{font-size:10.5px;white-space:nowrap}.sup-tl .stp.done i{background:#2e9d52;border-color:#2e9d52;color:#fff;font-weight:700}.sup-tl .stp.done{color:#1f6d3a}
+.sup-tl .stp.cur i{border-color:#c9a24f;background:#fbf3df}.sup-tl .stp.cur{color:var(--cocoa)}.sup-tl .stp.late i{border-color:#d23b2f;background:#fbeceb}.sup-tl .stp.late{color:#a3271d}
+.sup-tl .stl{flex:1 0 14px;height:2px;background:#e7dccb;margin-top:17px}.stars{color:#c9a24f;font-size:14px;letter-spacing:1px}.stars small{color:var(--soft);letter-spacing:0}
 .pc-cost{font-size:15px;margin-top:6px}.pc-cost b{font-size:19px;font-family:var(--display)}.pc-cost>span{color:var(--soft);font-size:13px}.pc-r .pp{font-size:12.5px;padding:2px 8px}
 .pc-r{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;margin-top:4px}.pt-img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f7f1e7;display:flex;align-items:center;justify-content:center;font-size:22px}
 .pp{background:#fbf6ec;border:1px dashed #c9a24f;border-radius:10px;padding:4px 10px;font:inherit;font-weight:700;color:var(--cocoa);cursor:pointer}.pp:hover{background:#f3e6c9}.pp-in{width:90px;font-weight:700;font-size:15px;padding:4px 8px}.pp-h{display:block;font-size:11.5px;color:var(--soft)}
@@ -1876,32 +1882,116 @@ function supStats(x){const k=supKey(x.name),ships=db.shipments.filter(s=>shipSup
     c.lines.filter(l=>supKey(l.supplier||s.supplier)===k).forEach(l=>{cur[l.cur]=(cur[l.cur]||0)+l.orig;});(s.docs||[]).forEach(d=>{if(d.orderNo&&(!d.supplier||supKey(d.supplier)===k))orders.add(d.orderNo);});});
   const prods=db.products.filter(p=>supKey(p.supplier)===k),open=ships.filter(s=>s.status!=="wh");
   return {ships,landed,goods,cur,orders:[...orders],prods,open,cats:[...new Set(prods.map(p=>catName(p.cat)))]};}
+// ---- per supplier per container: payments, production stages, rating ----
+const supPO=(x,s)=>{x.po??={};return x.po[s.id]??={payments:[],stages:{}};};
+function supMoney(x,s){const c=shipCalc(s),k=supKey(x.name),by={};c.lines.filter(l=>supKey(l.supplier||s.supplier)===k).forEach(l=>{by[l.cur]=(by[l.cur]||0)+l.orig;});
+  const cur=Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||"USD",total=by[cur]||0,po=supPO(x,s),r=rateOf(s,cur)||0;
+  const paid=s.paid?.goods?total:Math.min(total,(po.payments||[]).reduce((t,p)=>t+num(p.amt),0)),left=Math.max(0,total-paid);
+  return {cur,total,paid,left,rate:r,leftIls:left*r,paidIls:paid*r,due:po.balanceDue||s.due?.goods||s.eta||""};}
+const curSym=c=>c==="ILS"?"₪":c==="USD"?"$":c==="EUR"?"€":c+" ";
+const fmtC=(v,c)=>curSym(c)+Math.round(v).toLocaleString("he-IL");
+const SUP_STEPS=[["deposit","💰","מקדמה"],["prod","🏭","בייצור"],["ready","📦","מוכן"],["loaded","🚢","הועמס"],["sea","🌊","בים"],["port","⚓","בנמל"],["wh","🏠","במחסן"]];
+const leadDays=x=>{const n=parseInt(String(x.lead||"").match(/\d+/g)?.slice(-1)[0]||0);return /עבודה/.test(x.lead||"")?Math.round(n*7/5):n;};
+const addD=(d,n)=>{const t=new Date(d+"T00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10);};
+function supTimeline(x,s){const po=supPO(x,s),st=po.stages||{},SI=["order","prod","sea","port","cleared","wh"].indexOf(s.status);
+  const shipDone={sea:SI>=2,port:SI>=3,wh:SI>=5},later=k=>SUP_STEPS.findIndex(z=>z[0]===k);
+  const done=k=>shipDone[k]!==undefined?shipDone[k]:!!st[k]||(k==="prod"&&SI>=1)||(SI>=2&&later(k)<4);
+  const exp={ready:st.deposit&&leadDays(x)?addD(st.deposit,leadDays(x)):"",loaded:s.etd||"",sea:s.etd||"",wh:s.eta||""};
+  const cur=SUP_STEPS.find(([k])=>!done(k))?.[0]||"";const today=new Date().toISOString().slice(0,10);
+  const late=cur&&exp[cur]&&exp[cur]<today;
+  return {html:`<div class="sup-tl">${SUP_STEPS.map(([k,ic,l],i)=>{const d=done(k),own=i<4,dt=st[k]||(k==="wh"&&d?"":"");const e=!d&&exp[k]?exp[k]:"";
+    return `<button class="stp ${d?"done":k===cur?(late?"late":"cur"):""} ${own?"own":""}" ${own?`data-stp="${k}" data-sid="${esc(s.id)}"`:"disabled"} title="${own?(d?"לחיצה לביטול":"לחיצה לסימון שבוצע היום"):"מתעדכן מהמכולה"}"><i>${d?"✓":ic}</i><span>${l}</span><small>${dt?esc(fmtDate(dt)):e?(k===cur&&late?"⚠ ":"")+"צפוי "+esc(fmtDate(e)):""}</small></button>`;}).join('<b class="stl"></b>')}</div>`,late,cur};}
+const RATE_Q=[["time","⏱ עמד בזמנים?",[["5","כן"],["3","קצת איחור"],["1","איחור גדול"]]],["quality","✨ איכות",[["5","מצוינת"],["4","טובה"],["3","בינונית"],["1","חלשה"]]],["defects","🔍 פגמים",[["5","בלי"],["3","מעט"],["1","הרבה"]]]];
+function supScore(x){const R=Object.values(x.po||{}).map(p=>p.rating).filter(r=>r&&RATE_Q.every(([k])=>r[k]));if(!R.length)return null;
+  return Math.round(R.reduce((t,r)=>t+RATE_Q.reduce((a,[k])=>a+num(r[k]),0)/RATE_Q.length,0)/R.length*10)/10;}
+const stars=v=>v===null?"":`<span class="stars" title="ציון ${v} מתוך 5">${"★".repeat(Math.round(v))}${"☆".repeat(5-Math.round(v))} <small>${v}</small></span>`;
+function supDocs(x){const k=supKey(x.name),out=[];db.shipments.forEach(s=>(s.docs||[]).forEach(d=>{const one=shipSuppliers(s).length===1&&supKey(shipSuppliers(s)[0])===k;if(supKey(d.supplier)===k||(!d.supplier&&one))out.push({...d,ship:s.name});}));
+  (x.docs||[]).forEach(d=>out.push({...d,own:true}));return out;}
+const docLink=d=>`${API}?a=file&url=${encodeURIComponent(d.url)}&name=${encodeURIComponent(d.name)}&type=${encodeURIComponent(d.type||"")}`;
+function supReorderText(x,rows){return `Hello${x.contact?" "+x.contact:""},\n\nWe would like to place a new order:\n${rows.map((r,i)=>`${i+1}. ${r.p.supplierCode?r.p.supplierCode+" – ":""}${r.p.supplierName||r.p.name} – ${r.q.toLocaleString("en-US")} pcs${num(r.p.factoryPrice)?` (last price ${curSym(r.p.currency||"USD")}${r.p.factoryPrice})`:""}`).join("\n")}\n\nPlease send a PI with the price and production time.\n\nThank you,\nMoshe Sohami – NOYA`;}
 function renderSups(){supSync();
-  const L=db.suppliers.filter(x=>x.kind===supTab),cnt=k=>db.suppliers.filter(x=>x.kind===k).length,M=v=>money(Math.round(v))||"₪0";
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>ספקים</h1><p class="sub">לוחצים על ספק כדי לראות ולערוך את כל הפרטים שלו.</p></div><button class="btn gold big-act" id="supNew">+ ספק ${supTab==="local"?"בארץ":"בחו״ל"}</button></div>
-  <div class="subnav">${tileBtn("abroad","🌏","ספקים בחו״ל",cnt("abroad"),supTab==="abroad","data-stb")}${tileBtn("local","🇮🇱","ספקים בארץ",cnt("local"),supTab==="local","data-stb")}</div>
-  ${L.length?`<div class="sup-list">${L.map(x=>{const st=supStats(x),on=supOpen===x.id;return `<div class="sup ${on?"on":""}"><div class="sup-h click" data-so="${esc(x.id)}">
-    <div><b class="sup-n">${esc(x.name||"ספק חדש")}</b><small class="muted">${esc([x.city,x.country].filter(Boolean).join(", "))}${st.cats.length?" · "+esc(st.cats.slice(0,3).join(", ")):""}</small></div>
-    <div class="sup-k"><span><b>${st.ships.length}</b> מכולות${st.open.length?` <small class="muted">(${st.open.length} בדרך)</small>`:""}</span><span><b>${st.prods.length}</b> מוצרים</span><span><b>${M(st.landed)}</b> קניות</span>${x.phone||x.email?"":'<span class="warn" title="חסרים פרטי קשר">⚠️ אין פרטי קשר</span>'}</div></div>
-    ${on?`<div class="sup-b"><div class="grid">${[["name","שם הספק / המפעל"],["contact","איש קשר"],["phone","טלפון / וואטסאפ / WeChat"],["email","מייל"],["website","אתר / חנות Alibaba"],["city","עיר"],["country","מדינה"],["terms","תנאי תשלום (למשל 30% מקדמה)"],["lead","זמן ייצור (ימים)"]].map(([k,l])=>`<label class="f">${l}<input data-sf="${k}" value="${esc(x[k])}" ${["phone","email","website","lead"].includes(k)?'dir="ltr"':k==="name"?'dir="auto"':""}></label>`).join("")}
-      <label class="f" style="grid-column:1/-1">כתובת<input data-sf="address" dir="auto" value="${esc(x.address)}"></label>
-      <label class="f" style="grid-column:1/-1">הערות<input data-sf="notes" value="${esc(x.notes)}"></label></div>
-      ${st.ships.length?`<h3 style="margin:14px 0 6px;font-size:15px">🚢 מכולות</h3><table><tbody>${st.ships.map(s=>`<tr class="click" data-sship="${esc(s.id)}"><td><b>${esc(s.name)}</b></td><td>${esc(stName(s.status))}</td><td>${s.eta?esc(fmtDate(s.eta)):""}</td><td class="num">${M((shipCalc(s).bySup[Object.keys(shipCalc(s).bySup).find(n=>supKey(n)===supKey(x.name))]||{}).landed||0)}</td></tr>`).join("")}</tbody></table>`:""}
-      <p class="muted" style="margin:10px 0 0;font-size:13.5px">${st.goods?`סחורה: ${Object.entries(st.cur).filter(([,v])=>v).map(([c,v])=>money(Math.round(v),c==="ILS"?"₪":c)).join(" + ")} · עלות נחיתה כולל הובלה ומכס: <b>${M(st.landed)}</b>`:""}${st.orders.length?` · הזמנות: <span dir="ltr">${esc(st.orders.join(", "))}</span>`:""}</p>
-      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${st.prods.length?`<button class="btn ghost" data-sprods="${esc(x.name)}">🏷️ המוצרים שלו (${st.prods.length})</button>`:""}${x.phone?`<a class="btn ghost" href="https://wa.me/${esc(String(x.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">💬 וואטסאפ</a>`:""}${x.email?`<a class="btn ghost" href="mailto:${esc(x.email)}">📧 מייל</a>`:""}
-        <select data-skind style="max-width:170px"><option value="abroad" ${x.kind==="abroad"?"selected":""}>🌏 ספק בחו״ל</option><option value="local" ${x.kind==="local"?"selected":""}>🇮🇱 ספק בארץ</option></select>
-        ${st.ships.length||st.prods.length?"":`<button class="btn danger sm" data-sdel>מחיקה</button>`}</div></div>`:""}</div>`;}).join("")}</div>`
+  const M=v=>money(Math.round(v))||"₪0",cnt=k=>db.suppliers.filter(x=>x.kind===k).length,S=stockAll();
+  const tiles=`<div class="subnav">${tileBtn("abroad","🌏","ספקים בחו״ל",cnt("abroad"),supTab==="abroad","data-stb")}${tileBtn("local","🇮🇱","ספקים בארץ",cnt("local"),supTab==="local","data-stb")}${tileBtn("cmp","📊","השוואת מחירים","",supTab==="cmp","data-stb")}</div>`;
+  if(supTab==="cmp"){renderSupCmp(tiles);return;}
+  const L=db.suppliers.filter(x=>x.kind===supTab);
+  // money owed to suppliers (abroad / local alike)
+  const owe=[];L.forEach(x=>supStats(x).ships.forEach(s=>{const m=supMoney(x,s);if(m.left>0.5)owe.push({x,s,m});}));owe.sort((a,b)=>(a.m.due||"9").localeCompare(b.m.due||"9"));
+  const oweT=owe.reduce((t,o)=>t+o.m.leftIls,0),next=owe[0];
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>ספקים</h1><p class="sub">לוחצים על ספק כדי לראות ולערוך הכול.</p></div><button class="btn gold big-act" id="supNew">+ ספק ${supTab==="local"?"בארץ":"בחו״ל"}</button></div>${tiles}
+  ${owe.length?`<div class="cards"><div class="card pf-mid"><div class="k">💸 נשאר לשלם לספקים</div><div class="v">${M(oweT)}</div><div class="k">${owe.length} תשלומים פתוחים</div></div>
+    <div class="card"><div class="k">📅 התשלום הבא</div><div class="v" style="font-size:20px">${fmtC(next.m.left,next.m.cur)}</div><div class="k">${esc(next.x.name.split(/[ ,]/)[0])} · ${next.m.due?esc(fmtDate(next.m.due))+(daysTo(next.m.due)!==null&&daysTo(next.m.due)<=14?` <b class="${daysTo(next.m.due)<0?"bad":"warn"}">(${daysTo(next.m.due)<0?"עבר":"עוד "+daysTo(next.m.due)+" ימים"})</b>`:""):"בלי תאריך"}</div></div>
+    <div class="card"><div class="k">🚦 באיחור בייצור / משלוח</div><div class="v ${L.some(x=>supStats(x).open.some(s=>supTimeline(x,s).late))?"bad":""}">${L.reduce((t,x)=>t+supStats(x).open.filter(s=>supTimeline(x,s).late).length,0)}</div></div></div>`:""}
+  ${L.length?`<div class="sup-list">${L.map(x=>{const st=supStats(x),on=supOpen===x.id,sc=supScore(x),left=st.ships.reduce((t,s)=>t+supMoney(x,s).leftIls,0),late=st.open.some(s=>supTimeline(x,s).late);
+    return `<div class="sup ${on?"on":""}"><div class="sup-h click" data-so="${esc(x.id)}">
+    <div><b class="sup-n">${esc(x.name||"ספק חדש")} ${stars(sc)}</b><small class="muted">${esc([x.city,x.country].filter(Boolean).join(", "))}${st.cats.length?" · "+esc(st.cats.slice(0,3).join(", ")):""}</small></div>
+    <div class="sup-k"><span><b>${st.ships.length}</b> מכולות${st.open.length?` <small class="muted">(${st.open.length} בדרך)</small>`:""}</span><span><b>${st.prods.length}</b> מוצרים</span><span><b>${M(st.landed)}</b> קניות</span>${left>0.5?`<span class="warn">💸 <b>${M(left)}</b> לשלם</span>`:st.ships.length?'<span class="okc">✓ שולם</span>':""}${late?'<span class="bad">⚠️ באיחור</span>':""}${x.phone||x.email?"":'<span class="warn">⚠️ אין פרטי קשר</span>'}</div></div>
+    ${on?supBody(x,st,S):""}</div>`;}).join("")}</div>`
   :`<div class="panel" style="text-align:center;padding:30px"><div style="font-size:40px">${supTab==="local"?"🇮🇱":"🌏"}</div><b>עוד אין ${supTab==="local"?"ספקים בארץ":"ספקים בחו״ל"}</b><p class="muted">${supTab==="local"?"למשל: ספק דבש, יין, שוקולד, הדפסה, קרטונים או שליחויות. לוחצים \"+ ספק בארץ\" וממלאים שם, איש קשר וטלפון.":"ספק נוסף לבד ברגע שמזינים מכולה עם שם ספק."}</p></div>`}`;
+  bindSups();}
+function supBody(x,st,S){const M=v=>money(Math.round(v))||"₪0";
+  const pos=st.ships.map(s=>{const m=supMoney(x,s),tl=supTimeline(x,s),po=supPO(x,s);return `<div class="po">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b class="click" data-sship="${esc(s.id)}">🚢 ${esc(s.name)} <small class="muted">· ${esc(stName(s.status))}${s.eta?" · מגיעה "+esc(fmtDate(s.eta)):""}</small></b>${m.total?`<span>${fmtC(m.total,m.cur)} · שולם <b class="okc">${fmtC(m.paid,m.cur)}</b> · נשאר <b class="${m.left>0.5?"warn":"okc"}">${fmtC(m.left,m.cur)}</b>${m.left>0.5&&m.rate?` <small class="muted">(${M(m.leftIls)})</small>`:""}</span>`:""}</div>
+    ${tl.html}
+    <div class="row po-pay" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${(po.payments||[]).map((p,i)=>`<span class="pill st-wh">✓ ${fmtC(p.amt,m.cur)} · ${esc(fmtDate(p.at))}${p.note?" · "+esc(p.note):""} <a href="#" data-pdel="${esc(s.id)}:${i}" title="מחיקה">✕</a></span>`).join("")}
+      ${m.left>0.5&&!s.paid?.goods?`<label class="f" style="max-width:130px">תשלום (${esc(m.cur)})<input data-pamt="${esc(s.id)}" inputmode="decimal" dir="ltr" placeholder="${Math.round(m.left)}"></label><label class="f" style="max-width:150px">תאריך<input data-pat="${esc(s.id)}" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label class="f" style="max-width:150px">הערה<input data-pnote="${esc(s.id)}" placeholder="מקדמה / יתרה"></label><button class="btn sm" data-padd="${esc(s.id)}">+ רישום תשלום</button>
+      <label class="f" style="max-width:160px">היתרה לתשלום עד<input type="date" data-pdue="${esc(s.id)}" value="${esc(po.balanceDue||"")}"></label>`:""}</div>
+    ${s.status==="wh"?`<div class="row po-rate" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><b>⭐ איך היה?</b>${RATE_Q.map(([k,l,o])=>`<label class="f" style="max-width:150px">${l}<select data-rate="${esc(s.id)}:${k}"><option value="">—</option>${o.map(([v,t])=>`<option value="${v}" ${po.rating?.[k]===v?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div>`:""}</div>`;}).join("");
+  // reorder: his products, stock and a suggested quantity (to cover twice the minimum or what was sold, rounded to full cartons)
+  const ro=st.prods.filter(p=>p.cat!=="EQ").map(p=>{const z=S[p.sku]||{},have=(z.available||0)+(z.transit||0),need=Math.max(num(p.minStock)*2,num(z.consumed))-have,u=num(p.unitsPerCarton)||1;return {p,z,q:need>0?Math.ceil(need/u)*u:0};});
+  const docs=supDocs(x);
+  return `<div class="sup-b"><details class="pe-sec" open><summary>📇 פרטי קשר</summary><div class="grid" style="margin-top:8px">${[["name","שם הספק / המפעל"],["contact","איש קשר"],["phone","טלפון / וואטסאפ / WeChat"],["email","מייל"],["website","אתר / חנות Alibaba"],["city","עיר"],["country","מדינה"],["terms","תנאי תשלום (למשל 30% מקדמה)"],["lead","זמן ייצור (ימים)"]].map(([k,l])=>`<label class="f">${l}<input data-sf="${k}" value="${esc(x[k])}" ${["phone","email","website","lead"].includes(k)?'dir="ltr"':k==="name"?'dir="auto"':""}></label>`).join("")}
+      <label class="f" style="grid-column:1/-1">כתובת<input data-sf="address" dir="auto" value="${esc(x.address)}"></label><label class="f" style="grid-column:1/-1">הערות<input data-sf="notes" value="${esc(x.notes)}"></label></div>
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${x.phone?`<a class="btn ghost" href="https://wa.me/${esc(String(x.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">💬 וואטסאפ</a>`:""}${x.email?`<a class="btn ghost" href="mailto:${esc(x.email)}">📧 מייל</a>`:""}${x.website?`<a class="btn ghost" href="${esc(/^https?:/.test(x.website)?x.website:"https://"+x.website)}" target="_blank" rel="noopener">🌐 אתר</a>`:""}
+        <select data-skind style="max-width:170px"><option value="abroad" ${x.kind==="abroad"?"selected":""}>🌏 ספק בחו״ל</option><option value="local" ${x.kind==="local"?"selected":""}>🇮🇱 ספק בארץ</option></select>${st.ships.length||st.prods.length?"":`<button class="btn danger sm" data-sdel>מחיקה</button>`}</div></details>
+    ${pos?`<details class="pe-sec" open><summary>🚦 הזמנות, תשלומים ושלבי ייצור</summary><p class="muted" style="margin:6px 0;font-size:13px">ארבעת השלבים הראשונים מסמנים כאן בלחיצה. "בים", "בנמל" ו"במחסן" מתעדכנים לבד מהמכולה.</p>${pos}</details>`:""}
+    ${ro.length?`<details class="pe-sec"><summary>🔁 הזמנה חוזרת (${ro.length} מוצרים)</summary><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th></th><th>מוצר</th><th class="num">מחיר אחרון</th><th class="num">זמין + בדרך</th><th class="num">נמכר</th><th class="num">כמה להזמין</th></tr></thead><tbody>
+      ${ro.map((r,i)=>`<tr><td><input type="checkbox" data-roc="${i}" ${r.q?"checked":""} style="width:18px;height:18px"></td><td><b>${esc(r.p.name)}</b><br><small class="muted" dir="ltr">${esc([r.p.supplierCode,r.p.supplierName].filter(Boolean).join(" · "))}</small></td><td class="num">${num(r.p.factoryPrice)?curSym(r.p.currency||"USD")+num(r.p.factoryPrice):""}</td><td class="num">${((r.z.available||0)+(r.z.transit||0)).toLocaleString("he-IL")}</td><td class="num">${num(r.z.consumed).toLocaleString("he-IL")}</td><td class="num"><input data-roq="${i}" inputmode="numeric" dir="ltr" value="${r.q||""}" style="width:90px"></td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0">הכמות המוצעת: מספיק לפי המכירות או כפול מהמינימום, פחות מה שיש ומה שבדרך, מעוגל לקרטונים מלאים.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn gold" id="roMake">📝 טיוטת הזמנה באנגלית</button></div><div id="roOut"></div></details>`:""}
+    <details class="pe-sec"><summary>📎 מסמכים (${docs.length})</summary><div style="margin-top:8px">${docs.map((d,i)=>`<div class="row" style="gap:8px;align-items:center;margin-bottom:6px">📄 <a href="${esc(docLink(d))}" target="_blank" rel="noopener">${esc(d.name)}</a> <small class="muted">${d.ship?esc(d.ship):"הועלה לספק"}${d.kind?" · "+esc(d.kind):""}</small>${d.own?` <a href="#" data-ddel="${i-docs.filter(z=>!z.own).length}">✕</a>`:""}</div>`).join("")||'<p class="muted">אין מסמכים עדיין.</p>'}
+      <label class="btn ghost sm" style="cursor:pointer">+ העלאת מסמך<input type="file" id="supUp" multiple hidden></label></div></details>
+    ${st.prods.length?`<button class="btn ghost" data-sprods="${esc(x.name)}" style="margin-top:10px">🏷️ כל המוצרים שלו (${st.prods.length})</button>`:""}</div>`;}
+function renderSupCmp(tiles){const groups={};db.products.filter(p=>p.cat!=="EQ"&&p.supplier&&costOf(p.sku)>0).forEach(p=>{(groups[p.cat]??=[]).push(p);});
+  const G=Object.entries(groups).filter(([,L])=>new Set(L.map(p=>supKey(p.supplier))).size>1).sort((a,b)=>b[1].length-a[1].length);
+  const sup=n=>db.suppliers.find(x=>supKey(x.name)===supKey(n));
+  $("#view").innerHTML=`<h1>השוואת מחירים</h1><p class="sub">קטגוריות שמגיעות מכמה ספקים: מחיר במפעל, עלות נחיתה (כולל הובלה ומכס) וזמן ייצור. 🏆 = הזול בקטגוריה.</p>${tiles}
+  ${G.map(([c,L])=>{L.sort((a,b)=>costOf(a.sku)-costOf(b.sku));const bySup={};L.forEach(p=>{const k=p.supplier;(bySup[k]??=[]).push(p);});
+    const sums=Object.entries(bySup).map(([n,ps])=>({n,avg:ps.reduce((t,p)=>t+costOf(p.sku),0)/ps.length,cnt:ps.length})).sort((a,b)=>a.avg-b.avg);
+    return `<h2>${esc(CAT_IC[c]||"📦")} ${esc(catName(c))}</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">${sums.map((z,i)=>`<span class="pill ${i===0?"st-wh":"st-order"}">${i===0?"🏆 ":""}${esc(z.n.split(/[ ,]/)[0])} · ממוצע ${money(Math.round(z.avg*100)/100)} ליחידה · ${z.cnt} מוצרים${sup(z.n)?.lead?" · ⏱ "+esc(sup(z.n).lead):""}</span>`).join("")}</div>
+    <div class="tablewrap"><table><thead><tr><th>מוצר</th><th>ספק</th><th class="num">מחיר במפעל</th><th class="num">עלות נחיתה</th></tr></thead><tbody>${L.map((p,i)=>`<tr><td>${i===0?"🏆 ":""}<b>${esc(p.name)}</b></td><td>${esc(p.supplier.split(/[ ,]/)[0])}</td><td class="num">${num(p.factoryPrice)?curSym(p.currency||"USD")+num(p.factoryPrice):""}</td><td class="num"><b>${money(Math.round(costOf(p.sku)*100)/100)}</b></td></tr>`).join("")}</tbody></table></div>`;}).join("")||`<div class="panel muted">עדיין אין קטגוריה שמגיעה מיותר מספק אחד.</div>`}`;
+  bindSups();}
+function bindSups(){
   document.querySelectorAll("[data-stb]").forEach(b=>b.onclick=()=>{supTab=b.dataset.stb;supOpen="";renderSups();});
-  $("#supNew").onclick=()=>{const x={id:uid(),name:"",kind:supTab,country:supTab==="local"?"ישראל":""};db.suppliers.unshift(x);supOpen=x.id;touch();renderSups();setTimeout(()=>document.querySelector('[data-sf="name"]')?.focus(),50);};
+  $("#supNew")&&($("#supNew").onclick=()=>{const x={id:uid(),name:"",kind:supTab,country:supTab==="local"?"ישראל":""};db.suppliers.unshift(x);supOpen=x.id;touch();renderSups();setTimeout(()=>document.querySelector('[data-sf="name"]')?.focus(),50);});
   document.querySelectorAll("[data-so]").forEach(h=>h.onclick=()=>{supOpen=supOpen===h.dataset.so?"":h.dataset.so;renderSups();});
   const cur=db.suppliers.find(x=>x.id===supOpen);
+  document.querySelectorAll("[data-sprods]").forEach(b=>b.onclick=()=>{pq=b.dataset.sprods;pchip="";pcat="";view="prods";render();});
+  document.querySelectorAll("[data-sship]").forEach(el=>el.onclick=()=>{view="ships";sel=el.dataset.sship;render();});
+  if(!cur)return;
+  const ship=id=>db.shipments.find(s=>s.id===id);
   document.querySelectorAll("[data-sf]").forEach(el=>el.oninput=()=>{const old=cur.name;cur[el.dataset.sf]=el.value;delete cur.auto;touch();
     if(el.dataset.sf==="name"&&old&&old!==el.value){db.products.forEach(p=>{if(p.supplier===old)p.supplier=el.value;});}});
   document.querySelector("[data-skind]")?.addEventListener("change",e=>{cur.kind=e.target.value;supTab=cur.kind;touch();renderSups();});
   document.querySelector("[data-sdel]")?.addEventListener("click",async()=>{if(!await askC("למחוק את הספק?"))return;db.suppliers=db.suppliers.filter(x=>x!==cur);supOpen="";touch();renderSups();});
-  document.querySelectorAll("[data-sprods]").forEach(b=>b.onclick=()=>{pq=b.dataset.sprods;pchip="";pcat="";view="prods";render();});
-  document.querySelectorAll("[data-sship]").forEach(tr=>tr.onclick=()=>{view="ships";sel=tr.dataset.sship;render();});
+  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=async()=>{const po=supPO(cur,ship(b.dataset.sid)),k=b.dataset.stp;
+    if(po.stages[k]){if(!await askC("לבטל את הסימון של השלב הזה?"))return;delete po.stages[k];}else po.stages[k]=new Date().toISOString().slice(0,10);touch();renderSups();});
+  document.querySelectorAll("[data-padd]").forEach(b=>b.onclick=()=>{const id=b.dataset.padd,amt=num(document.querySelector(`[data-pamt="${id}"]`).value);if(!(amt>0)){toast("הקלידו סכום");return;}
+    const po=supPO(cur,ship(id));po.payments.push({amt,at:document.querySelector(`[data-pat="${id}"]`).value||new Date().toISOString().slice(0,10),note:document.querySelector(`[data-pnote="${id}"]`).value.trim().slice(0,60)});
+    if(!po.stages.deposit)po.stages.deposit=po.payments[0].at;touch();renderSups();toast("✓ התשלום נרשם");});
+  document.querySelectorAll("[data-pdel]").forEach(a=>a.onclick=async e=>{e.preventDefault();const [id,i]=a.dataset.pdel.split(":");if(!await askC("למחוק את רישום התשלום?"))return;supPO(cur,ship(id)).payments.splice(+i,1);touch();renderSups();});
+  document.querySelectorAll("[data-pdue]").forEach(el=>el.onchange=()=>{supPO(cur,ship(el.dataset.pdue)).balanceDue=el.value;touch();renderSups();});
+  document.querySelectorAll("[data-rate]").forEach(el=>el.onchange=()=>{const [id,k]=el.dataset.rate.split(":"),po=supPO(cur,ship(id));(po.rating??={})[k]=el.value;touch();});
+  $("#roMake")&&($("#roMake").onclick=()=>{const st=supStats(cur),S=stockAll(),ps=st.prods.filter(p=>p.cat!=="EQ");
+    const rows=[...document.querySelectorAll("[data-roc]")].filter(c=>c.checked).map(c=>({p:ps[+c.dataset.roc],q:num(document.querySelector(`[data-roq="${c.dataset.roc}"]`).value)})).filter(r=>r.p&&r.q>0);
+    if(!rows.length){toast("סמנו מוצר אחד לפחות עם כמות");return;}
+    const t=supReorderText(cur,rows),ph=String(cur.phone||"").replace(/\D/g,"");
+    $("#roOut").innerHTML=`<textarea rows="${rows.length+9}" style="margin-top:10px;direction:ltr;text-align:left;font-family:inherit" id="roTxt">${esc(t)}</textarea><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+      ${ph?`<a class="btn gold" id="roWa" target="_blank" rel="noopener">💬 פתיחה בוואטסאפ</a>`:""}${cur.email?`<a class="btn ghost" id="roMail">📧 פתיחה במייל</a>`:""}<button class="btn ghost" id="roCopy">📋 העתקה</button></div><p class="muted" style="font-size:12.5px">שום דבר לא נשלח לבד – אפשר לערוך את הטקסט, והשליחה בלחיצה שלך.</p>`;
+    const upd=()=>{const v=$("#roTxt").value;if($("#roWa"))$("#roWa").href=`https://wa.me/${ph}?text=${encodeURIComponent(v)}`;if($("#roMail"))$("#roMail").href=`mailto:${cur.email}?subject=${encodeURIComponent("New order – NOYA")}&body=${encodeURIComponent(v)}`;};upd();$("#roTxt").oninput=upd;
+    $("#roCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#roTxt").value);toast("✓ הועתק");}catch(e){$("#roTxt").select();}};});
+  $("#supUp")&&($("#supUp").onchange=async e=>{for(const f of e.target.files){if(f.size>4.3e6){toast(`${f.name}: גדול מדי (עד 4.3MB)`);continue;}
+    try{const j=await api("upload",{method:"POST",raw:f,headers:{"Content-Type":f.type||"application/octet-stream","x-file-name":encodeURIComponent(f.name),"x-folder":"sup-"+cur.id}});(cur.docs??=[]).push(j.doc);touch();}catch(err){toast("ההעלאה נכשלה: "+err.message);}}renderSups();});
+  document.querySelectorAll("[data-ddel]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!await askC("להסיר את המסמך מהספק?"))return;cur.docs.splice(+a.dataset.ddel,1);touch();renderSups();});
 }
 
 // ---------- 🧭 NOYA AI COMMAND CENTER: one screen for cash, sales, profit, stock, import, tasks, alerts and approvals ----------
