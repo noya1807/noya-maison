@@ -81,6 +81,7 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .cntgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}.pcard.cnt{flex-direction:row;align-items:center}.pcard.cnt .pc-img{width:84px;height:84px;flex:0 0 84px;aspect-ratio:auto;font-size:34px}.pcard.cnt .pc-b{flex:1;min-width:0}
 .pcard.cnt.counted{border-color:#2e9d52}.cnt-row{display:flex;gap:6px;align-items:center;margin:8px 0 2px}.cnt-row button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fbf6ec;font-size:22px;font-weight:700;cursor:pointer;color:var(--cocoa)}.cnt-row input{flex:1;min-width:0;height:44px;font-size:20px;font-weight:700;text-align:center}
 .sh-board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}.sh-col{background:#f3ece0;border-radius:14px;padding:8px;min-height:120px}.sh-ch{display:flex;justify-content:space-between;padding:4px 6px 8px;font-size:14px}.sh-ch span{background:#fff;border-radius:999px;padding:0 8px;font-weight:700}
+.sh-ghost{position:fixed;z-index:200;pointer-events:none;transform:rotate(2deg);box-shadow:0 14px 34px rgba(0,0,0,.25);opacity:.95}.sh-src{opacity:.35}.sh-col.sh-over{background:#ecdcb8;outline:2px dashed #c9a24f}.sh-card[data-drag]{cursor:grab;user-select:none}
 .sh-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:3px}.sh-card:hover{border-color:#c9a24f}.sh-card.late{border-color:#e3a39c;background:#fdf3f2}.sh-eta{font-weight:700;font-size:13.5px}.sh-v{font-family:var(--display);font-size:16px;margin-top:2px}.sh-empty{color:var(--soft);text-align:center;padding:10px}
 .tl-axis{position:relative;height:46px;border-bottom:2px solid var(--line);margin-bottom:8px}.tl-axis span{position:absolute;top:4px;transform:translateX(50%);font-size:12.5px;color:var(--soft);white-space:nowrap;border-inline-end:1px dashed var(--line);padding:0 4px}
 .tl-wrap{position:relative;padding-bottom:6px}.tl-today b{position:absolute;top:24px;right:4px;font-size:11px;color:#1f6d3a;background:#fff;padding:0 3px}
@@ -523,6 +524,23 @@ function shipOverview(s,c){const M=v=>money(Math.round(v))||"₪0",S=stockAll(),
     <b>💰 עלויות פתוחות (לא ספק)</b><ul class="sp-kv">${otherOpen.map(r=>`<li><span>•</span><span>${esc(r.label)}: <b>${M(r.amount)}</b>${r.due?" עד "+esc(fmtDate(r.due)):""}</span></li>`).join("")||'<li class="okc">אין</li>'}</ul>
     <small class="muted">התשלום לספק עצמו – בדף הספק ← "הזמנות ותשלומים".</small>
     ${s.containerNo||s.type?`<p style="margin:10px 0 0"><b>מכולה:</b> <span dir="ltr">${esc([s.type,s.containerNo].filter(Boolean).join(" · "))}</span></p>`:""}</div></div>`;}
+// drag a container card to another column (mouse or finger) = change its status; a plain tap opens it
+function shipDragBind(card){let st=null,ghost=null,over=null;
+  const colAt=(x,y)=>{ghost&&(ghost.style.display="none");const el=document.elementFromPoint(x,y);ghost&&(ghost.style.display="");return el?.closest?.(".sh-col");};
+  card.addEventListener("pointerdown",e=>{if(e.button!==undefined&&e.button!==0)return;st={x:e.clientX,y:e.clientY,id:card.dataset.id};card.setPointerCapture?.(e.pointerId);});
+  card.addEventListener("pointermove",e=>{if(!st)return;if(!ghost){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;const r=card.getBoundingClientRect();
+      ghost=card.cloneNode(true);ghost.className+=" sh-ghost";Object.assign(ghost.style,{width:r.width+"px",left:r.left+"px",top:r.top+"px"});st.dx=e.clientX-r.left;st.dy=e.clientY-r.top;document.body.appendChild(ghost);card.classList.add("sh-src");}
+    e.preventDefault();ghost.style.left=(e.clientX-st.dx)+"px";ghost.style.top=(e.clientY-st.dy)+"px";const c=colAt(e.clientX,e.clientY);
+    if(c!==over){over?.classList.remove("sh-over");over=c;over?.classList.add("sh-over");}});
+  const end=async e=>{if(!st)return;const moved=!!ghost,id=st.id;st=null;ghost?.remove();ghost=null;card.classList.remove("sh-src");const col=over;over?.classList.remove("sh-over");over=null;
+    if(!moved){view="ships";sel=id;shipPg="over";render();return;}
+    const s=db.shipments.find(x=>x.id===id),to=col?.dataset.col;if(!s||!to||to===s.status)return;
+    if(to==="wh"&&!await askC(`לסמן את "${s.name}" כ"במחסן"? כל המוצרים שבה ייכנסו למלאי.`))return;
+    if(s.status==="wh"&&!await askC(`להוציא את "${s.name}" מ"במחסן"? המוצרים שלה ייצאו מהמלאי.`))return;
+    const was=s.status;shipStatusChanged(s,to);s.status=to;touch();renderShips();
+    toast(`✓ ${s.name} ← ${stName(to)}`);};
+  card.addEventListener("pointerup",end);card.addEventListener("pointercancel",()=>{if(!st)return;st=null;ghost?.remove();ghost=null;card.classList.remove("sh-src");over?.classList.remove("sh-over");over=null;});
+  card.style.touchAction="none";}
 // status change: remember the date, and a phone notification
 function shipStatusChanged(s,st){(s.statusAt??={})[st]=new Date().toISOString().slice(0,10);
   const txt={prod:"נכנסה לייצור",sea:"יצאה לים 🌊",port:"הגיעה לנמל ⚓",cleared:"שוחררה מהמכס ✓",wh:"הגיעה למחסן 🏠"}[st];
@@ -544,8 +562,8 @@ function renderShips(){
   const M=v=>money(Math.round(v))||"₪0",tot=open.reduce((t,x)=>t+(shipCalc(x).ok?shipCalc(x).total:0),0);
   const tiles=`<div class="subnav">${[["board","🗺️","לוח משלוחים",open.length],["time","📅","ציר הגעות",""],["table","☰","טבלה",all.length],["calc","🧮","מחשבון יבוא",""]].map(([k,ic,l,n])=>tileBtn(k,ic,l,n,shipsMode===k,"data-shm")).join("")}</div>`;
   let body="";
-  if(shipsMode==="board"){const COL=STATUSES;body=`<div class="sh-board">${COL.map(([k,l])=>{const L=all.filter(x=>x.status===k&&(k!=="wh"||daysTo(x.eta||"2000-01-01")>-60));return `<div class="sh-col"><div class="sh-ch"><b>${esc(l)}</b><span>${L.length}</span></div>
-      ${L.map(x=>{const c=shipCalc(x),sups=shipSuppliers(x).filter(n=>n!=="מספר ספקים");return `<div class="sh-card click ${shipLate(x)?"late":""}" data-id="${esc(x.id)}"><b>${esc(x.name)}</b>
+  if(shipsMode==="board"){const COL=STATUSES;body=`<p class="muted" style="margin:0 0 8px;font-size:13px">✋ גוררים כרטיס לעמודה אחרת כדי לעדכן את המצב. לחיצה פותחת את המכולה.</p><div class="sh-board">${COL.map(([k,l])=>{const L=all.filter(x=>x.status===k&&(k!=="wh"||daysTo(x.eta||"2000-01-01")>-60));return `<div class="sh-col" data-col="${k}"><div class="sh-ch"><b>${esc(l)}</b><span>${L.length}</span></div>
+      ${L.map(x=>{const c=shipCalc(x),sups=shipSuppliers(x).filter(n=>n!=="מספר ספקים");return `<div class="sh-card click ${shipLate(x)?"late":""}" data-id="${esc(x.id)}" data-drag="1"><b>${esc(x.name)}</b>
         <small class="muted">${esc(sups.map(n=>n.split(/[ ,]/)[0]).join(" · ")||x.supplier||"")}</small>
         <div class="sh-eta ${shipLate(x)?"bad":""}">${esc(shipEtaTxt(x))}</div><small class="muted">${x.eta?"ETA "+esc(fmtDate(x.eta)):""}${x.containerNo?` · <span dir="ltr">${esc(x.containerNo)}</span>`:""}</small>
         <div class="sh-v">${c.ok?M(c.total):'<span class="warn">חסר שער</span>'}</div></div>`;}).join("")||'<div class="sh-empty">—</div>'}</div>`;}).join("")}</div>`;}
@@ -570,7 +588,8 @@ function renderShips(){
     <div class="card ${open.some(shipLate)?"pf-bad":""}"><div class="k">⚠️ באיחור</div><div class="v">${open.filter(shipLate).length}</div></div></div>`:""}${body}`;
   $("#sNew").onclick=newShip;bindShipRows();
   document.querySelectorAll("[data-shm]").forEach(b=>b.onclick=()=>{shipsMode=b.dataset.shm;try{localStorage.setItem("noya_shmode",shipsMode);}catch(e){}renderShips();});
-  document.querySelectorAll(".sh-card[data-id],.tl-row[data-id]").forEach(el=>el.onclick=()=>{view="ships";sel=el.dataset.id;shipPg="over";render();});
+  document.querySelectorAll(".tl-row[data-id]").forEach(el=>el.onclick=()=>{view="ships";sel=el.dataset.id;shipPg="over";render();});
+  document.querySelectorAll(".sh-card[data-drag]").forEach(shipDragBind);
   if($("#cxP")){const calc=()=>{const P=num($("#cxP").value),Q=num($("#cxQ").value),R=num($("#cxR").value),F=num($("#cxF").value)||1,mk=num(db.settings.markup)||3;
       if(!P){$("#cxOut").innerHTML="";return;}const land=P*R*F;
       $("#cxOut").innerHTML=`<div class="cards" style="margin:0"><div class="card"><div class="k">עלות נחיתה ליחידה</div><div class="v">${money(Math.round(land*100)/100)}</div></div>
