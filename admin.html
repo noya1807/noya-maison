@@ -337,7 +337,7 @@ $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
 const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],
   custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
-  prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
+  prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💸","תזרים ותשלומים",()=>""],["dash","📊","לוח בקרה ורווחיות",()=>""],["agents","🧑‍💼","לפי יועץ/ת",()=>""]],settings:[["settings","⚙️","הגדרות"]]};
 const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
 const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
@@ -355,7 +355,7 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,value:renderValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}}
   bindExceptions();try{navBadge();}catch(e){}
@@ -901,6 +901,23 @@ function renderValue(){
     ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.c.code]||"📦")} ${esc(r.c.name)}</td><td class="num">${M(r.n)}</td><td class="num">${r.w?M(r.w):""}</td><td class="num"><b>${M(r.n+r.w)}</b></td></tr>`).join("")}
     <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(N)}</td><td class="num">${M(W)}</td><td class="num">${M(N+W)}</td></tr></tbody></table></div>`;
   document.querySelectorAll("[data-vs]").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.vs;view="ships";render();});
+}
+// ---------- "💰 שווי במכירה": what the stock is worth if all of it sells at the price-list price ----------
+function renderSaleValue(){
+  const S=stockAll(),pr=p=>num(p.salePrice),c=p=>costOf(p.sku),qN=p=>Math.max(0,S[p.sku]?.stock||0),qW=p=>Math.max(0,S[p.sku]?.transit||0);
+  const L=db.products.filter(p=>p.cat!=="EQ"&&pr(p)>0),skip=db.products.filter(p=>p.cat!=="EQ"&&!(pr(p)>0)&&(qN(p)+qW(p))>0);
+  const sum=(f,X=L)=>X.reduce((t,p)=>t+f(p),0),M=v=>money(Math.round(v))||"₪0";
+  const sN=sum(p=>qN(p)*pr(p)),sW=sum(p=>qW(p)*pr(p)),cN=sum(p=>qN(p)*c(p)),cW=sum(p=>qW(p)*c(p)),pct=(a,b)=>a>0?Math.round((a-b)/a*100)+"%":"";
+  const clr=L.filter(p=>p.clearance),clrV=sum(p=>(qN(p)+qW(p))*pr(p),clr);
+  const byCat=db.categories.map(k=>{const X=L.filter(p=>p.cat===k.code);return {k,s:sum(p=>(qN(p)+qW(p))*pr(p),X),c:sum(p=>(qN(p)+qW(p))*c(p),X),n:sum(p=>qN(p)*pr(p),X)};}).filter(r=>r.s).sort((a,b)=>b.s-a.s);
+  $("#view").innerHTML=`<h1>שווי במכירה</h1><p class="sub">כמה יהיה שווה המלאי אם כולו יימכר לפי המחיר שבמחירון (לפני מע״מ).</p>
+  <div class="cards"><div class="card"><div class="k">📦 מה שבמחסן עכשיו</div><div class="v">${M(sN)}</div><div class="k">רווח צפוי ${M(sN-cN)} · ${pct(sN,cN)}</div></div>
+    <div class="card"><div class="k">🚢 מה שבדרך במכולות</div><div class="v">${M(sW)}</div><div class="k">רווח צפוי ${M(sW-cW)} · ${pct(sW,cW)}</div></div>
+    <div class="card pf-ok"><div class="k">💰 הכול ביחד</div><div class="v" style="font-size:28px">${M(sN+sW)}</div><div class="k"><b>רווח צפוי ${M(sN+sW-cN-cW)} · ${pct(sN+sW,cN+cW)}</b> (עלות ${M(cN+cW)})</div></div></div>
+  <div class="panel" style="padding:10px 14px;font-size:14px">ℹ️ לא כולל ציוד לעסק${skip.length?`, ו-${skip.length} מוצרים בלי מחיר משלהם (חלקי סטים ואריזות חינם)`:""}. ${clr.length?`כולל ${clr.length} מוצרים בחיסול במחיר החיסול (${M(clrV)}).`:""} המחיר בפועל יכול להיות נמוך יותר בגלל הנחות שנסגרות מול לקוחות.</div>
+  <h2>🗂️ לפי קטגוריה</h2><div class="tablewrap"><table><thead><tr><th>קטגוריה</th><th class="num">במחסן עכשיו</th><th class="num">הכול ביחד</th><th class="num">רווח צפוי</th></tr></thead><tbody>
+    ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.k.code]||"📦")} ${esc(r.k.name)}</td><td class="num">${M(r.n)}</td><td class="num"><b>${M(r.s)}</b></td><td class="num">${M(r.s-r.c)} · ${pct(r.s,r.c)}</td></tr>`).join("")}
+    <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(sN)}</td><td class="num">${M(sN+sW)}</td><td class="num">${M(sN+sW-cN-cW)} · ${pct(sN+sW,cN+cW)}</td></tr></tbody></table></div>`;
 }
 function renderStock(){
   const S=stockAll();const q=stockQ.trim().toLowerCase();
