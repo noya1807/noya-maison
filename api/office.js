@@ -477,6 +477,13 @@ export default async function handler(req, res) {
         (async () => { try { const r = await T(fetch("https://rdap.verisign.com/com/v1/domain/noyaglobal.com")); const j = await r.json(); const ex = (j.events || []).find(e => e.eventAction === "expiration")?.eventDate;
           const d = ex ? Math.round((new Date(ex) - Date.now()) / 864e5) : null; add("domain", "הדומיין noyaglobal.com", d !== null && d > 30, d !== null ? `בתוקף עוד ${d} ימים (עד ${new Date(ex).toLocaleDateString("he-IL")})` : "לא הצלחתי לבדוק", "לחדש את הדומיין ב-Wix / לבדוק חידוש אוטומטי"); } catch (e) { add("domain", "הדומיין noyaglobal.com", true, "לא הצלחתי לבדוק היום"); } })()
       ]);
+      // containers: arriving within 3 days, late, or waiting at the port more than 5 days (phone notification, once a day with this check)
+      if (cronOk || req.query.alert) { try { const { db } = await readDb(); const day = d => Math.round((new Date(d + "T00:00") - new Date(new Date().toISOString().slice(0, 10) + "T00:00")) / 864e5); const msgs = [];
+        (db?.shipments || []).filter(s => s.status !== "wh").forEach(s => { const d = s.eta ? day(s.eta) : null;
+          if (d !== null && d >= 0 && d <= 3) msgs.push(`${s.name}: מגיעה ${d === 0 ? "היום" : `בעוד ${d} ימים`}`);
+          else if (d !== null && d < 0) msgs.push(`${s.name}: באיחור של ${-d} ימים (ETA עבר)`);
+          const pAt = s.statusAt?.port; if (s.status === "port" && pAt && day(pAt) <= -5) msgs.push(`${s.name}: בנמל כבר ${-day(pAt)} ימים – דמי אחסנה!`); });
+        if (msgs.length) await ntfyPush(`🚢 ${msgs.length} עדכוני מכולות`, msgs.join(" · ")).catch(() => {}); } catch (e) {} }
       const bad = R.filter(x => !x.ok);
       if (bad.length && (cronOk || req.query.alert)) {
         await notify(`🛡️ שומר הלילה: ${bad.length} בעיות באתר`, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>שומר הלילה מצא בעיות:</b></p><ul>${bad.map(x => `<li><b>${escH(x.name)}</b> – ${escH(x.note)}${x.fix ? `<br>מה לעשות: ${escH(x.fix)}` : ""}</li>`).join("")}</ul><p>שאר הבדיקות תקינות ✓</p></div>`).catch(() => {});
@@ -728,6 +735,7 @@ export default async function handler(req, res) {
       } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }
     }
     if (a === "whstate") { const { st } = await readWh(); res.status(200).json({ ok: true, orders: st.orders || {} }); return; }
+    if (a === "ntfysend" && req.method === "POST") { const b = await readBody(req) || {}; const r = await ntfyPush(String(b.title || "נויה במתנה").slice(0, 120), String(b.text || "").slice(0, 500)); res.status(200).json(r); return; }
     if (a === "ntfytest" && req.method === "POST") { const r = await ntfyPush("🔔 בדיקה – נויה במתנה", "ההתראות על הזמנות חדשות פועלות ✓"); res.status(200).json(r); return; }
     if (a === "fetchfile" && req.method === "POST") {   // owner only: bring an iCount document (PDF) or a picture of ours into the back office, to attach it when sharing
       const b = await readBody(req) || {}; let u; try { u = new URL(String(b.url || "")); } catch (e) { res.status(400).json({ ok: false, error: "bad url" }); return; }
