@@ -1344,7 +1344,8 @@ function renderOrder(){
     ${o.dlvMode==="custom"?`<p style="margin:0">🤝 הלקוח בחר משלוח בתיאום אישי${o.dlv?.addrNote?`: ${esc(o.dlv.addrNote)}`:""}</p>`:""}
     <p style="margin:8px 0 0">מחיר המשלוח ללקוח: <b>${num(o.shipCharge)>0?`${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לפני מע״מ`:o.dlvMode==="pickup"?"ללא (איסוף)":o.shipSet?"ללא חיוב":o.dlvMode==="custom"?"עוד לא נקבע":"ללא חיוב"}</b>${o.shipSet?' <span class="muted">· נקבע ידנית</span>':""}
       ${["pending","approved"].includes(o.status)?` <button class="btn sm pe-btn" id="oShip" style="margin:0 6px">🚚 קביעת מחיר משלוח</button>`:""}</p>
-    ${o.dlvMode==="custom"&&!o.shipSet&&o.status==="pending"?`<p class="warn" style="margin:6px 0 0">⚠ צריך לקבוע מחיר משלוח לפני האישור (או לסמן "ללא חיוב").</p>`:""}
+    ${o.dlvMode==="custom"&&!o.shipSet&&["pending","approved"].includes(o.status)?(num(o.shipCharge)>0?`<p class="warn" style="margin:6px 0 0">⚠ בהזמנה הוקלד מחיר משלוח שסוכם: <b>${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לכל המשלוח לפני מע״מ</b>. לאשר או לשנות? <button class="btn sm" id="oShipOk">✓ מאשר</button> <button class="btn sm ghost" data-shipedit>שינוי</button></p>`
+      :`<p class="warn" style="margin:6px 0 0">⚠ צריך לקבוע מחיר משלוח לפני האישור (או לסמן "ללא חיוב").</p>`):""}
     ${(o.engraveFiles||[]).length?`<p style="margin:6px 0 0">קובץ לוגו: ${o.engraveFiles.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(" · ")}</p>`:""}
     ${o.cardImg?`<p style="margin:6px 0 0"><a href="${esc(o.cardImg)}" target="_blank" rel="noopener">📸 כרטיס ההזמנה (התמונה ששלח הלקוח)</a></p>`:""}
   </div>
@@ -1367,7 +1368,7 @@ function renderOrder(){
     <td class="num">${l.cost?money(Math.round(l.cost)):'<span class="warn">חסר</span>'}</td><td>${locked?"":`<button class="btn sm ghost" data-ldel="${i}">✕</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">אין שורות.</td></tr>`}
   ${(()=>{const V=1+VATR(),sn=num(o.shipCharge)/V,canEd=["pending","approved"].includes(o.status);
     const shipRow=o.dlvMode!=="pickup"||sn>0?`<tr class="ship-row"><td>🚚 משלוח – ${esc((DLV_SHORT[o.dlvMode]||o.dlvName||"").replace(/^\S+\s/,""))}</td>
-      <td>מחיר ללקוח: <b>${sn>0?money(Math.round(sn*100)/100)+(o.shipSet?.mode==="per"?` (${money(Math.round(sn/(num(o.boxes)||1)*100)/100)} למארז)`:" לכל המשלוח")+" לפני מע״מ":o.dlvMode==="custom"&&!o.shipSet?'<span class="warn">עוד לא נקבע</span>':"ללא חיוב"}</b></td>
+      <td>מחיר ללקוח: <b>${sn>0?money(Math.round(sn*100)/100)+(o.dlvMode==="custom"&&!o.shipSet?" לכל המשלוח (ממתין לאישורך)":o.shipSet?.mode==="per"?` (${money(Math.round(sn/(num(o.boxes)||1)*100)/100)} למארז)`:" לכל המשלוח")+" לפני מע״מ":o.dlvMode==="custom"&&!o.shipSet?'<span class="warn">עוד לא נקבע</span>':"ללא חיוב"}</b></td>
       <td class="num">1</td><td></td><td></td><td class="num">${num(c.fixed?.ship)?money(Math.round(num(c.fixed.ship))):"₪0"}</td>
       <td>${canEd?`<button class="btn sm ghost" data-shipedit>🚚 עריכה</button>`:""}</td></tr>`:"";
     const per=num(o.boxes)?Math.round((num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/num(o.boxes)*100)/100:0;
@@ -1415,6 +1416,7 @@ function renderOrder(){
   if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
   if($("#oShip"))$("#oShip").onclick=()=>shipEditor(o);
   document.querySelectorAll("[data-shipedit]").forEach(b=>b.onclick=()=>shipEditor(o));
+  if($("#oShipOk"))$("#oShipOk").onclick=()=>{o.shipSet={net:Math.round(num(o.shipCharge)/(1+VATR())*100)/100,mode:"tot",at:new Date().toISOString(),approved:true};touch();renderOrder();toast("✓ מחיר המשלוח אושר");};
   document.querySelectorAll("[data-priceedit]").forEach(b=>b.onclick=()=>priceEditor(o));
   if($("#oIcPriceOk"))$("#oIcPriceOk").onclick=()=>{delete o.icountPriceTodo;touch();renderOrder();toast("✓ סומן: עודכן ב-iCount");};
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
