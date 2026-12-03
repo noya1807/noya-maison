@@ -1280,6 +1280,15 @@ h1.brand{margin:0;line-height:1.2}
 .brand-opt{display:flex;align-items:center;gap:6px;margin:6px 8px 8px;padding:6px 9px;border:1px dashed #cfab6c;border-radius:10px;background:#fffaf0;font-size:13px;cursor:pointer;line-height:1.3}
 .brand-opt input{accent-color:#b08a4f;width:16px;height:16px;flex:none}
 .brand-opt b{margin-inline-start:auto;color:#8a6a33;white-space:nowrap}
+.ag-box{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#fbf6ec;border:1.5px dashed #c9a24f}.ag-h{font-weight:700;margin-bottom:6px}.ag-h small{font-weight:400;color:#7a6656}
+.ag-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.ag-row label{display:flex;flex-direction:column;font-size:13px;gap:4px;flex:1;min-width:160px}.ag-row input{font-size:20px;font-weight:700;padding:8px 10px;border-radius:10px;border:1px solid #d8c7a8}
+.ag-row button{background:none;border:1px solid #d8c7a8;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;font-size:13px}
+.ag-light{margin-top:8px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}.ag-light i{width:14px;height:14px;border-radius:50%;flex:0 0 14px;background:#9aa;box-shadow:0 0 0 3px rgba(0,0,0,.05)}
+.ag-light.ok i{background:#2e9d52;box-shadow:0 0 10px #2e9d52}.ag-light.low i{background:#d23b2f;box-shadow:0 0 10px #d23b2f}.ag-light.low{color:#a3271d}
+.ag-link{background:none;border:0;color:inherit;opacity:.7;cursor:pointer;font:inherit;font-size:12px;text-decoration:underline}
+.ag-bar{position:fixed;top:8px;left:8px;z-index:80;background:#3b2a20;color:#f3e3c3;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}.ag-bar button{background:none;border:0;color:#e7cf98;text-decoration:underline;cursor:pointer;font:inherit;margin-inline-start:6px}
+.ag-m{position:fixed;inset:0;background:rgba(30,20,12,.55);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px}.ag-m form{background:#fffaf3;border-radius:18px;padding:22px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px}
+.ag-m h3{margin:0}.ag-m select,.ag-m input{font-size:17px;padding:10px;border-radius:10px;border:1px solid #d8c7a8}.ag-m .go{background:#3b2a20;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:16px;cursor:pointer}.ag-m .x{background:none;border:0;cursor:pointer;color:#7a6656}.ag-m .err{color:#a3271d;font-size:14px;margin:0}
 .agent-row{display:block;margin:4px 0 12px}.agent-row select{display:block;width:100%;margin-top:4px}
 .qapprove{margin:14px 0 6px;padding:12px 16px;border-radius:12px;background:#2f7d4f;color:#fff;text-align:center;display:flex;flex-direction:column;gap:3px}.qapprove b{font-size:17px}.qapprove span{font-size:12.5px;opacity:.92}
 .season-bar{background:#3f271c;color:#f6e6c8;text-align:center;font-size:13.5px;line-height:1.5;padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center}
@@ -1514,6 +1523,11 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       <div class="qty-row">
         <div class="stepper big"><button id="qInc" aria-label="מארז נוסף">+</button><input id="qBoxes" type="number" min="1" value="1" inputmode="numeric" aria-label="מספר מארזים"><button id="qDec" aria-label="מארז אחד פחות">−</button></div>
         <div class="per">מחיר למארז<br><b id="perBox"></b></div>
+      </div>
+      <div class="ag-box" id="agBox" hidden>
+        <div class="ag-h">🤝 המחיר שסגרתי עם הלקוח <small id="agWho"></small></div>
+        <div class="ag-row"><label>מחיר למארז, לפני מע"מ<input id="agIn" inputmode="decimal" dir="ltr" autocomplete="off"></label><button type="button" id="agReset">חזרה למחיר הרגיל</button></div>
+        <div class="ag-light" id="agLight"></div>
       </div>
       <div class="minbar"><div id="minFill"></div></div>
       <p class="minmsg" id="minMsg"></p>
@@ -1751,7 +1765,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
   <div class="cf-row"><a href="tel:0543219070">054-3219070</a><span>·</span><a href="tel:0537784388">053-7784388</a><span>·</span><a href="tel:0533460081">053-3460081</a></div>
   <div class="cf-row"><a href="mailto:moshe@noyaglobal.com">moshe@noyaglobal.com</a><span>·</span><a href="https://noyaglobal.com" target="_blank" rel="noopener">NOYAGLOBAL.COM</a></div>
   <div class="cf-row muted">הענבר 1, ברקן · איסוף עצמי או משלוח</div>
-  <div class="cf-copy">© נויה במתנה</div>
+  <div class="cf-copy">© נויה במתנה · <button type="button" class="ag-link" id="agLoginBtn">🔑 כניסת יועצות</button></div>
 </footer>
 <a class="wa-fab" id="waFab" href="https://wa.me/972543219070?text=%D7%94%D7%99%D7%99%2C%20%D7%99%D7%A9%20%D7%9C%D7%99%20%D7%A9%D7%90%D7%9C%D7%94%20%D7%A2%D7%9C%20%D7%9E%D7%90%D7%A8%D7%96%D7%99%20%D7%94%D7%9E%D7%AA%D7%A0%D7%94" target="_blank" rel="noopener" aria-label="שאלה? כתבו לנו בוואטסאפ"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.3 19.4L3 29l6.8-1.8A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.8.8a3.2 3.2 0 0 0 2.1-1.5 2.6 2.6 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg><span class="wa-lbl">שאלה? וואטסאפ</span></a>
 <div class="modal pack-ask" id="packAsk" hidden role="dialog" aria-modal="true" aria-labelledby="paH">
@@ -1855,7 +1869,7 @@ let pack=NO_PACK, bg=BGS[0], cat="all", fresh=new Set(), lastRemoved=null, toast
 const ils=n=>"₪"+(+n||0).toLocaleString("he-IL");
 // Products without a price yet show no price; a box holding any of them is priced by quote (no ₪0 totals, no minimum check).
 const pi=n=>(+n)?ils(n):"";
-const unpriced=()=>[...cart.keys()].some(id=>byId[id]&&!byId[id].price)||(!pack.none&&!pack.price);
+const unpriced=()=>!(agOn()&&agreed>0)&&[...cart.keys()].some(id=>byId[id]&&!byId[id].price)||(!pack.none&&!pack.price);
 const money=n=>unpriced()?"בהצעת מחיר":ils(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -3505,11 +3519,11 @@ let boxes=1, orderText="", lastSend=null, orderRef="", lateKey="";   // one orde
 const $=id=>document.getElementById(id);
 // ===================== Multi box types (עובדים · הנהלה · לקוחות) =====================
 const BT_NAMES=["עובדים","הנהלה","לקוחות ושותפים","VIP","ספקים","מארז 6"];
-function btNew(name){return {name,cart:new Map(),pack:NO_PACK,manual:new Map(),boxes:1,engSel:new Set(),cardOn:false,cardSelf:false,budget:0,revealed:false,revealedKey:null,aiCurrent:null,img:"",cardUrl:""};}
-function btSnap(){if(!BTYPES)return null;const t=BTYPES[btCur];Object.assign(t,{cart,pack,manual,boxes,engSel,cardOn,cardSelf,budget,revealed,revealedKey,aiCurrent});return t;}
-function btUse(t){cart=t.cart;pack=t.pack;manual=t.manual;boxes=t.boxes;engSel=t.engSel;cardOn=t.cardOn;cardSelf=t.cardSelf;}
+function btNew(name){return {name,cart:new Map(),pack:NO_PACK,manual:new Map(),boxes:1,engSel:new Set(),cardOn:false,cardSelf:false,agreed:0,budget:0,revealed:false,revealedKey:null,aiCurrent:null,img:"",cardUrl:""};}
+function btSnap(){if(!BTYPES)return null;const t=BTYPES[btCur];Object.assign(t,{cart,pack,manual,boxes,engSel,cardOn,cardSelf,agreed,budget,revealed,revealedKey,aiCurrent});return t;}
+function btUse(t){cart=t.cart;pack=t.pack;manual=t.manual;boxes=t.boxes;engSel=t.engSel;cardOn=t.cardOn;cardSelf=t.cardSelf;agreed=+t.agreed||0;}
 // run fn as if box type i were the active one (no drawing), then put everything back
-function withBT(i,fn){if(!BTYPES||i===btCur)return fn();btSnap();const keep={cart,pack,manual,boxes,engSel,cardOn,cardSelf};btUse(BTYPES[i]);try{return fn();}finally{btUse(keep);}}
+function withBT(i,fn){if(!BTYPES||i===btCur)return fn();btSnap();const keep={cart,pack,manual,boxes,engSel,cardOn,cardSelf,agreed};btUse(BTYPES[i]);try{return fn();}finally{btUse(keep);}}
 const btFilled=()=>BTYPES?BTYPES.map((t,i)=>i).filter(i=>(i===btCur?cart:BTYPES[i].cart).size>0):[];
 function totalBoxes(){if(!BTYPES)return boxes;btSnap();const f=btFilled();return f.length?f.reduce((n,i)=>n+BTYPES[i].boxes,0):boxes;}
 function orderGoods(){if(!BTYPES)return r2(orderPer()*boxes);btSnap();return r2(btFilled().reduce((n,i)=>n+withBT(i,()=>orderPer()*boxes),0));}
@@ -3552,7 +3566,7 @@ $("modePick").addEventListener("click",e=>{const b=e.target.closest("[data-mode]
   else btDisable();});
 // ---- autosave: the box (or all box types) waits in this browser until the customer comes back ----
 var draftT=null;
-function draftData(){const one=()=>({items:[...cart],pack:pack.id,boxes,eng:[...engSel],cardOn});
+function draftData(){const one=()=>({items:[...cart],pack:pack.id,boxes,eng:[...engSel],cardOn,agreed:+agreed||0});
   if(BTYPES){btSnap();return {v:1,at:Date.now(),cur:btCur,types:BTYPES.map((t,i)=>withBT(i,()=>({name:t.name,budget:+t.budget||0,...one()})))};}
   return {v:1,at:Date.now(),one:one()};}
 function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d=draftData();const empty=d.one?!d.one.items.length:!d.types.some(t=>t.items.length);
@@ -3560,7 +3574,7 @@ function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d=dra
 function restoreDraft(){let d=null;try{d=JSON.parse(localStorage.getItem("noya_draft")||"null");}catch(e){}
   if(!d||d.v!==1||Date.now()-(+d.at||0)>45*864e5)return false;
   const fix=o=>{const items=(o.items||[]).filter(([id,q])=>byId[id]&&!byId[id].hidden&&+q>0);const t=btNew(o.name||"");t.cart=new Map(items.map(([id,q])=>[id,Math.min(99,+q)]));
-    t.pack=o.pack&&o.pack!=="none"?(PACKS.find(k=>k.id===o.pack&&!k.hidden)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&t.pack.id===id))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.budget=+o.budget||0;return t;};
+    t.pack=o.pack&&o.pack!=="none"?(PACKS.find(k=>k.id===o.pack&&!k.hidden)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&t.pack.id===id))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.budget=+o.budget||0;t.agreed=Math.max(0,+o.agreed||0);return t;};
   if(d.types&&d.types.length>1){const ts=d.types.map(fix);if(!ts.some(t=>t.cart.size))return false;BTYPES=ts;btCur=Math.min(ts.length-1,Math.max(0,+d.cur||0));btEnter(btCur);renderModePick();}
   else{const t=fix(d.one||(d.types||[])[0]||{});if(!t.cart.size)return false;btUse(t);renderPacks();update(false);}
   const n=$("resumeNote");n.hidden=false;n.innerHTML=`✓ המשכנו מהמקום שעצרתם${BTYPES?` (${BTYPES.length} סוגי מארזים)`:""} · <button type="button" id="resumeNew">התחלה מחדש</button>`;
@@ -3622,9 +3636,12 @@ function prepOrderImage(){clearTimeout(orderCardT);orderCardT=setTimeout(makeOrd
 // ---- logo engraving (optional upsell, chosen per item at order time) ----
 const engItems=()=>[...cart.keys()].filter(id=>byId[id]&&byId[id].engrave).concat(!pack.none&&pack.engrave?[pack.id]:[]);
 const engCost=()=>[...engSel].reduce((s,id)=>s+(+bOf(id)?.engravePrice||0)*engQ(id),0);
-let cardOn=false, cardSelf=false;
+let cardOn=false, cardSelf=false;var agreed=0,AG={name:""};
 const cardCost=()=>cardOn?(+CONFIG.cardPrice||0):0;
-const orderPer=()=>totals().total+engCost()+cardCost();
+const listPer=()=>totals().total+engCost()+cardCost();
+// a logged-in consultant (יועצת) can set the price per box she agreed with the customer; everything (total, quote, order) follows it
+const agOn=()=>!!(AG&&AG.name);
+const orderPer=()=>agOn()&&agreed>0?agreed:listPer();
 const needLogo=()=>engSel.size>0||(cardOn&&!cardSelf);
 const engKind=id=>bOf(id)&&bOf(id).brandKind==="sleeve"?"חבק":"חריטה";
 const engNames=()=>[...engSel].filter(id=>engQ(id)>0).map(id=>bOf(id).name+((cart.get(id)||1)>1?` × ${cart.get(id)}`:"")+` (${engKind(id)})`).join(", ");
@@ -3633,6 +3650,7 @@ function renderSumLines(){const t=totals();
     +(pack.none?`<div class="ln"><span></span><span>אריזה: ללא</span><span></span></div>`:`<div class="ln"><img src="${pack.img}" alt=""><span>אריזה: ${pack.name}</span><span>${packIsFree(pack)?"ללא חיוב ✓":packHalf(pack)?ils(packCharge())+" (50% הנחה)":pi(pack.price)}</span></div>`)
     +(engSel.size?`<div class="ln"><span>✨</span><span>מיתוג לוגו: ${esc(engNames())}</span><span>${ils(engCost())}</span></div>`:"")
     +(cardOn?`<div class="ln"><span>💌</span><span>כרטיס ברכה ממותג</span><span>${ils(cardCost())}</span></div>`:"")
+    +(agOn()&&agreed>0?`<div class="ln"><span>🤝</span><span>מחיר מיוחד שסוכם איתכם${listPer()>agreed?` (במקום ${money(listPer())})`:""}</span><span></span></div>`:"")
     +`<div class="ln tot"><span></span><span>מחיר למארז (${t.count} פריטים)</span><span>${money(orderPer())}</span></div>`;
   $("perBox").innerHTML=money(orderPer())+'<small class="vatx">לא כולל מע״מ</small>';}
 function renderEng(){
@@ -3749,7 +3767,7 @@ function renderQty(){
     :`חסרים ${ils(CONFIG.minOrder-sum)} להזמנת מינימום של ${ils(CONFIG.minOrder)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
   $("toMin")&&($("toMin").onclick=()=>{boxes=need;renderQty();});
   ["sendMail","sendWa","copyOrder"].forEach(i=>{$(i).disabled=!canSend;$(i).title=canSend?"":"ההזמנה צריכה להגיע למינימום"});
-  renderMulti();
+  renderMulti();try{renderAg();}catch(e){}
 }
 // summary: one table with every box type in the order (only in multi mode)
 function renderMulti(){const c=$("multiCard");if(!c)return;c.hidden=!BTYPES;
@@ -3815,6 +3833,41 @@ const curAgent=()=>(document.getElementById("fAgent")?.value||"").trim().slice(0
   let a="";try{a=localStorage.getItem(AGENT_KEY)||"";}catch(e){}
   if(a&&[...sel.options].some(o=>o.value===a))sel.value=a;})();
 
+// ===== consultant mode (מצב יועצת): Moshe gives each consultant a personal code; logged in, she can set the price she agreed with the customer =====
+const AG_NAME_KEY="noya_ag_name";
+function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);}catch(e){}
+  if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
+  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 מצב יועצת: ${esc(name)}<button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;}else if(b)b.remove();
+  try{renderSumLines();renderQty();}catch(e){}}
+function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!agOn())return;
+  const list=listPer(),inp=$("agIn");$("agWho").textContent="· "+AG.name+(BTYPES?` · מארז "${BTYPES[btCur].name}"`:"");
+  inp.placeholder=list?String(r2(list)):"";if(document.activeElement!==inp)inp.value=agreed>0?String(agreed):"";$("agReset").hidden=!(agreed>0);
+  const L=$("agLight"),custom=[...cart.keys()].some(id=>byId[id]&&!byId[id].price)||(!pack.none&&!pack.price);
+  // the floor: twice the cost. Catalogue prices are about three times the cost, so the floor is about 2/3 of the regular price (Moshe sees the exact profit).
+  if(!(agreed>0)){L.className="ag-light";L.innerHTML=`<i></i><span>המחיר הרגיל: ${money(list)} למארז. אפשר להקליד מחיר אחר שסגרתם.</span>`;return;}
+  const disc=list>0?Math.round((1-agreed/list)*100):0;
+  if(custom){L.className="ag-light";L.innerHTML=`<i></i><span>יש מוצר בהתאמה אישית – משה יבדוק את הרווח באישור.</span>`;return;}
+  if(agreed>=list*2/3-0.005){L.className="ag-light ok";L.innerHTML=`<i></i><span>המחיר תקין ✓${disc>0?` · הנחה של ${disc}%`:disc<0?` · ${-disc}% מעל המחירון`:""}</span>`;}
+  else{L.className="ag-light low";L.innerHTML=`<i></i><span>מתחת למינימום (הנחה של ${disc}%) – ההזמנה תגיע למשה לאישור מיוחד</span>`;}}
+$("agIn").addEventListener("input",e=>{const v=parseFloat(String(e.target.value).replace(/[^\d.]/g,""));agreed=v>0?Math.min(100000,r2(v)):0;btSnap();renderSumLines();renderQty();saveDraft();});
+$("agReset").addEventListener("click",()=>{agreed=0;btSnap();$("agIn").value="";renderSumLines();renderQty();saveDraft();});
+function agLoginOpen(){const m=document.createElement("div");m.className="ag-m";
+  m.innerHTML=`<form><h3>🔑 כניסת יועצות</h3><p style="margin:0;color:#7a6656;font-size:14px">אחרי הכניסה אפשר לקבוע את המחיר שסגרתן עם הלקוח. הכניסה נשמרת במכשיר הזה.</p>
+    <select id="agNm"><option>אפרת</option><option>ליגי</option><option>משה</option></select><input id="agPin" type="password" inputmode="numeric" placeholder="הקוד האישי" autocomplete="current-password" dir="ltr">
+    <p class="err" id="agErr" hidden></p><button class="go">כניסה</button><button type="button" class="x">ביטול</button></form>`;
+  document.body.appendChild(m);const cur=curAgent();if(["אפרת","ליגי","משה"].includes(cur))m.querySelector("#agNm").value=cur;setTimeout(()=>m.querySelector("#agPin").focus(),50);
+  m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+  m.querySelector("form").onsubmit=async e=>{e.preventDefault();const name=m.querySelector("#agNm").value,pin=m.querySelector("#agPin").value.trim(),er=m.querySelector("#agErr");if(!pin)return;
+    try{const r=await fetch("/api/office?a=aglogin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,pin})});const j=await r.json().catch(()=>({}));
+      if(!r.ok){er.textContent=j.error||"הכניסה נכשלה";er.hidden=false;return;}m.remove();agSet(j.name);showToast(`שלום ${j.name}! עכשיו אפשר לקבוע מחיר בסיכום ההזמנה 🤝`);}
+    catch(err){er.textContent="אין חיבור, נסו שוב";er.hidden=false;}};}
+async function agLogout(){try{await fetch("/api/office?a=aglogout",{method:"POST"});}catch(e){}agreed=0;if(BTYPES)BTYPES.forEach(t=>t.agreed=0);agSet("");showToast("יצאת ממצב יועצת");}
+$("agLoginBtn").addEventListener("click",agLoginOpen);
+(async()=>{if(/[?&#]yoetzet\b/.test(location.search+location.hash))setTimeout(agLoginOpen,600);
+  let n="";try{n=localStorage.getItem(AG_NAME_KEY)||"";}catch(e){}if(!n||!/^https?:/.test(location.protocol))return;
+  agSet(n);   // optimistic; checked with the server right away
+  try{const j=await (await fetch("/api/office?a=agme",{cache:"no-store"})).json();if(!j.ok){agreed=0;agSet("");}else if(j.name!==n)agSet(j.name);}catch(e){}})();
+
 // ===== personal company link (?c=code): the company's name + logo are waiting for the customer, the form is pre-filled =====
 const CLIENT_KEY="noya_client";let CLIENT=null;
 async function loadClient(){let c="";try{const q=new URLSearchParams(location.search).get("c");if(q!==null){c=q.toLowerCase().replace(/[^a-z0-9-]/g,"");if(c)localStorage.setItem(CLIENT_KEY,c);else localStorage.removeItem(CLIENT_KEY);}else c=localStorage.getItem(CLIENT_KEY)||"";}catch(e){}
@@ -3871,7 +3924,9 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
   const base=BTYPES?(()=>{const types=btFilled().map(i=>withBT(i,()=>({name:BTYPES[i].name,cardImg:BTYPES[i].cardUrl||"",...one()})));
       return {items:types.flatMap(t=>t.items),pack:null,boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
     :{...one(),cardImg:orderImg.url||""};
-  return {ref,via,agent:curAgent(),quoteRef:curQuote(),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
+  const agAny=agOn()&&(BTYPES?btFilled().some(i=>withBT(i,()=>agreed>0)):agreed>0);
+  const listGoods=BTYPES?(btSnap(),r2(btFilled().reduce((n,i)=>n+withBT(i,()=>listPer()*boxes),0))):r2(listPer()*boxes);
+  return {ref,via,agent:curAgent(),quoteRef:curQuote(),...(agAny?{agreed:{by:AG.name,listGoods,goods:orderGoods()}}:{}),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
     dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),...(shipFlat()?{flat:shipFlat()}:{}),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote"),agreed:shipAgreed()}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),

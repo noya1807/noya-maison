@@ -150,6 +150,18 @@ function whUser(req) { const t = cookieOf(req)[WH_COOKIE]; if (!t || !t.includes
   const good = crypto.createHmac("sha256", whKey()).update(body).digest("base64url");
   if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() ? { name: j.name || "מחסן", ph: j.ph || "" } : null; } catch (e) { return null; } }
+// ---------- consultants (יועצות) in the builder: a personal code per consultant (set by Moshe) lets them set the price agreed with the customer ----------
+const AG_COOKIE = "noya_ag", AG_DAYS = 60; let agFails = [], agLock = 0;
+const agKey = () => crypto.createHash("sha256").update("noya-ag-sess-v1:" + secretBase()).digest();
+const agHashOf = (name, pin) => crypto.createHash("sha256").update("noya-ag:" + String(name || "") + ":" + String(pin || "")).digest("hex");
+function agToken(name, ph) { const body = b64u(JSON.stringify({ exp: Date.now() + AG_DAYS * 864e5, name: String(name || "").slice(0, 30), ph: String(ph || "").slice(0, 12) }));
+  return body + "." + crypto.createHmac("sha256", agKey()).update(body).digest("base64url"); }
+function agCookieUser(req) { const t = cookieOf(req)[AG_COOKIE]; if (!t || !t.includes(".")) return null; const [body, sig] = t.split(".");
+  const good = crypto.createHmac("sha256", agKey()).update(body).digest("base64url");
+  if (!sig || sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+  try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() && j.name ? { name: j.name, ph: j.ph || "" } : null; } catch (e) { return null; } }
+// valid only while the consultant's code is the same one she logged in with (a new code logs her out)
+const agValid = (u, db) => !!u && !!db?.settings?.agPins?.[u.name] && String(db.settings.agPins[u.name]).slice(0, 12) === u.ph;
 const WH_STAGES = ["engrave", "packing", "ready", "shipped"];
 const whFulOf = o => o.ful || (o.engrave ? "engrave" : "packing");
 // the order's stage = the newest of the back office's stage and the warehouse's
@@ -394,6 +406,10 @@ export default async function handler(req, res) {
       if (raw.length > 40000 || !/^(NOYA|Q)-[A-Z0-9-]{4,24}$/i.test(String(o?.ref || ""))) { res.status(400).json({ error: "bad order" }); return; }
       o.receivedAt = new Date().toISOString();
       if (/^NOYA-LOADTEST/i.test(String(o.ref))) { res.status(200).json({ ok: true, test: true }); return; }
+      if (o.agreed && typeof o.agreed === "object") {   // a price agreed by a consultant counts only when she is really logged in
+        const u = agCookieUser(req); let ok = false; if (u && u.name === String(o.agreed.by || "")) { try { const { db } = await readDb(); ok = agValid(u, db); } catch (e) {} }
+        o.agreed = { by: String(o.agreed.by || "").slice(0, 30), listGoods: +o.agreed.listGoods || 0, goods: +o.agreed.goods || 0, verified: ok };
+      } else delete o.agreed;
       if (o.kind === "call") { if (!okSlot(o.slot)) { res.status(400).json({ error: "bad slot" }); return; } if (!(await takeSlot(o.slot))) { res.status(409).json({ error: "taken" }); return; } }   // load test: validated, never stored or mailed
       await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       if (o.kind === "call") await callMail(o).catch(() => {});
@@ -583,6 +599,15 @@ export default async function handler(req, res) {
       if (!db?.settings?.whPinHash || h !== db.settings.whPinHash) { whFails = whFails.filter(t => now - t < 15 * 60e3); whFails.push(now); if (whFails.length >= 8) { whLock = now + 15 * 60e3; whFails = []; } res.status(401).json({ error: "קוד שגוי" }); return; }
       res.setHeader("Set-Cookie", `${WH_COOKIE}=${whToken(name, db.settings.whPinHash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${WH_DAYS * 86400}`); res.status(200).json({ ok: true, name: String(name || "").slice(0, 30) }); return;
     }
+    if (a === "aglogin" && req.method === "POST") {
+      const now = Date.now(); if (now < agLock) { res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." }); return; }
+      const { pin, name } = await readBody(req) || {}; const { db } = await readDb(); const nm = String(name || "").slice(0, 30);
+      const want = db?.settings?.agPins?.[nm];
+      if (!want || agHashOf(nm, pin) !== want) { agFails = agFails.filter(t => now - t < 15 * 60e3); agFails.push(now); if (agFails.length >= 8) { agLock = now + 15 * 60e3; agFails = []; } await new Promise(r => setTimeout(r, 600)); res.status(401).json({ error: "קוד שגוי" }); return; }
+      res.setHeader("Set-Cookie", `${AG_COOKIE}=${agToken(nm, want)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${AG_DAYS * 86400}`); res.status(200).json({ ok: true, name: nm }); return;
+    }
+    if (a === "agme") { const u = agCookieUser(req); if (!u) { res.status(200).json({ ok: false }); return; } const { db } = await readDb(); res.status(200).json(agValid(u, db) ? { ok: true, name: u.name } : { ok: false }); return; }
+    if (a === "aglogout") { res.setHeader("Set-Cookie", `${AG_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
     if (a === "whlogout") { res.setHeader("Set-Cookie", `${WH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
     if (a === "whorders" || a === "whset" || a === "whimg") {
       const u = authed(req) ? { name: "משה", owner: true } : whUser(req); if (!u) { res.status(401).json({ error: "צריך קוד מחסן" }); return; }
