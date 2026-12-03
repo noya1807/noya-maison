@@ -1200,6 +1200,19 @@ h1.brand{margin:0;line-height:1.2}
   background:radial-gradient(circle at 35% 30%,#f3dfa8,#c9a465 55%,#9c763c);box-shadow:inset 0 0 0 1.5px rgba(255,250,240,.6)}
 .gold-rain{position:fixed;inset:0;width:100vw;height:100vh;z-index:300;pointer-events:none}
 /* packaging: free from ₪150 per box + ask once at the reveal */
+.pk-buy{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper)}
+.pk-buy summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:40px}
+.pk-buy summary::-webkit-details-marker{display:none}
+.pk-buy h3{font-size:17px;margin:0}.pk-cnt{font-size:14px;color:var(--gold-deep,#9a7a3e);font-weight:600}
+.pk-tg{border:1px solid var(--cocoa);border-radius:999px;padding:5px 14px;font-size:13px;color:var(--cocoa);white-space:nowrap}
+.pk-buy[open] .pk-tg{font-size:0}.pk-buy[open] .pk-tg::after{content:"סגירה";font-size:13px}
+.pk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px}
+.pk-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 10px}
+.pk-row.on{border-color:var(--cocoa);box-shadow:0 0 0 1px var(--cocoa)}
+.pk-row img{width:44px;height:44px;object-fit:contain;flex:0 0 auto}
+.pk-nm{flex:1;font-size:14px;line-height:1.3}.pk-nm small{display:block;color:var(--cocoa-soft);font-size:12.5px}
+.pk-add{border:1px solid var(--cocoa);background:none;color:var(--cocoa);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;min-height:36px}
+.pk-row .mini{display:flex;align-items:center;gap:4px}.pk-row .mini button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
 .pack-free{margin:4px 0 10px;padding:8px 12px;border-radius:12px;background:var(--paper);border:1px dashed var(--gold);font-size:14px;color:var(--cocoa)}
 .pack-free.ok{border-style:solid;background:linear-gradient(135deg,rgba(234,214,166,.35),rgba(255,250,243,.9))}
 .pcard .pr s.was{color:var(--cocoa-soft);font-weight:400}
@@ -1437,6 +1450,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       <p class="hint">המארז מגיע גם בלי אריזה. אריזה שתבחרו תתווסף לתמונת המארז ולמחיר.</p>
       <p class="pack-free" id="packFreeHint" hidden></p>
       <div class="grid" id="packGrid" role="radiogroup" aria-label="בחירת אריזה"></div>
+      <details class="pk-buy" id="pkBuy"><summary><h3>קונים אריזות בכמות? <span class="pk-cnt" id="pkCnt"></span></h3><span class="pk-tg">פתיחה</span></summary><p class="hint">אפשר להוסיף כמה אריזות שרוצים, עם כמות לכל אחת – כמו מוצר. הן נוספות להזמנה במחיר שלהן.</p><div class="pk-list" id="pkBuyList"></div></details>
     </div>
   </section>
 
@@ -1803,12 +1817,14 @@ function customsRegister(){const c=customsLoad();for(const k in c)if(/^x[a-z0-9]
 // a shared box link carries the custom items' names, so the team member who opens it sees them too
 function customsFromNames(names){if(!names||typeof names!=="object")return;for(const k in names)if(/^x[a-z0-9]{3,16}$/.test(k)&&!byId[k])byId[k]=mkCustom({id:k,name:names[k]});}
 const isCustom=id=>!!(byId[id]&&byId[id].custom);
-const pictured=()=>[...cart.keys()].filter(id=>!isCustom(id)).map(id=>byId[id]);   // what goes into the box picture
+const isPackItem=id=>!!(byId[id]&&byId[id].packItem);   // packaging bought by quantity, like a product
+const pictured=()=>[...cart.keys()].filter(id=>!isCustom(id)&&!isPackItem(id)).map(id=>byId[id]);   // what goes into the box picture
 function applyCatalog(c){
   catalog=JSON.parse(JSON.stringify(c));
   P.splice(0,P.length,...catalog.products.map(x=>({...x,role:x.role||"stand",surf:x.surf||.5})));
   PACKS.splice(0,PACKS.length,...catalog.packs.map(x=>({...x})));
-  Object.keys(byId).forEach(k=>delete byId[k]);P.forEach(p=>byId[p.id]=p);customsRegister();
+  Object.keys(byId).forEach(k=>delete byId[k]);P.forEach(p=>byId[p.id]=p);
+  PACKS.forEach(k=>{if(!byId[k.id])byId[k.id]={...k,cat:"packitem",packItem:true,role:"stand",surf:.5,engrave:false};});customsRegister();
   Object.assign(CONFIG,catalog.settings||{});catalog.settings=JSON.parse(JSON.stringify(CONFIG)); // keep new settings (e.g. quotes) when an older saved catalogue lacks them
 }
 applyCatalog(DEFAULT_CATALOG);
@@ -1994,6 +2010,13 @@ function renderPacks(){
 packsEl.onclick=e=>{const b=e.target.closest(".pack");if(!b)return;pack=PACKS.find(k=>k.id===b.dataset.id);renderPacks();update(true);};
 document.addEventListener("click",e=>{if(e.target.closest("[data-packs]"))goToPacks();});
 packGrid.onclick=e=>{const b=e.target.closest(".pcard");if(b)choosePack(b.dataset.id);};
+// packaging by quantity: each packaging can be added to the order several times, at its own price
+function renderPackBuy(){const el=document.getElementById("pkBuyList");if(!el)return;
+  el.innerHTML=PACKS.filter(k=>!k.hidden&&byId[k.id]).map(k=>{const q=cart.get(k.id)||0;return `<div class="pk-row${q?" on":""}" data-pk="${k.id}"><img src="${k.photo||k.img}" alt="" loading="lazy"><span class="pk-nm">${esc(k.name)}<small>${+k.price?ils(k.price)+" ליחידה":"מחיר בהצעה אישית"}</small></span>${q?`<span class="mini"><button type="button" data-a="dec" aria-label="הפחתה">−</button><output>${q}</output><button type="button" data-a="inc" aria-label="הוספה">+</button></span>`:`<button type="button" class="pk-add" data-a="inc">+ הוספה</button>`}</div>`;}).join("");
+  const n=PACKS.reduce((t,k)=>t+(cart.get(k.id)||0),0),box=document.getElementById("pkBuy");document.getElementById("pkCnt").textContent=n?`(${n} נבחרו)`:"";if(n&&box&&!box.open)box.open=true;}
+document.getElementById("pkBuyList").onclick=e=>{const b=e.target.closest("[data-a]"),r=e.target.closest("[data-pk]");if(!b||!r)return;const id=r.dataset.pk,q=cart.get(id)||0;
+  const n=b.dataset.a==="inc"?q+1:q-1;if(n>0)cart.set(id,n);else cart.delete(id);update(true);
+  if(n===1&&b.dataset.a==="inc")showToast(`נוספה אריזה: ${byId[id].name}`);};
 const bgsEl=document.getElementById("bgs");
 function renderBgs(){bgsEl.innerHTML=BGS.map(b=>`<button class="sw" title="${b.name}" aria-label="רקע ${b.name}" aria-pressed="${b===bg}" data-id="${b.id}" style="background:${b.wall?`url(${b.wall}) center/cover`:`linear-gradient(${b.w1},${b.w2})`}"></button>`).join("");}
 bgsEl.onclick=e=>{const b=e.target.closest(".sw");if(!b)return;bg=BGS.find(x=>x.id===b.dataset.id);renderBgs();applyBg();};
@@ -2297,7 +2320,7 @@ function renderTip(all){
 function rowsHTML(){
   if(!cart.size) return `<p class="hint" style="margin:4px 0">עדיין לא נבחרו מוצרים.</p>`;
   return [...cart].map(([id,q])=>{const p=byId[id];return `<div class="row" data-id="${id}">
-    <img src="${p.img}" alt=""><span>${esc(p.name)}${p.custom?`<small class="cu-sub">${p.desc?esc(p.desc)+" · ":""}מחיר בהצעה אישית · <button type="button" class="cu-edit" data-cu="${id}">עריכה</button></small>`:""}</span>
+    <img src="${p.img}" alt=""><span>${esc(p.name)}${p.packItem?`<small class="cu-sub">אריזה · ${+p.price?ils(p.price)+" ליחידה":"מחיר בהצעה אישית"}</small>`:""}${p.custom?`<small class="cu-sub">${p.desc?esc(p.desc)+" · ":""}מחיר בהצעה אישית · <button type="button" class="cu-edit" data-cu="${id}">עריכה</button></small>`:""}</span>
     <span class="mini"><button data-a="inc" aria-label="הוספה">+</button><output>${q}</output><button data-a="dec" aria-label="הפחתה">−</button></span>
     <span class="sum">${pi(p.price*q)}</span><button class="del" data-a="del" aria-label="הסרת ${esc(p.name)}">✕</button></div>`}).join("");
 }
@@ -2311,11 +2334,11 @@ function onRow(e){const ce=e.target.closest("[data-cu]");if(ce){openCustom(ce.da
 
 // packaging is free when products + engraving per box reach FREE_PACK_AT (before VAT; the greeting card is not counted)
 const FREE_PACK_AT=150;
-function itemsPer(){let items=0;for(const [id,q] of cart)items+=(+byId[id].price||0)*q;return items;}
+function itemsPer(){let items=0;for(const [id,q] of cart)if(!isPackItem(id))items+=(+byId[id].price||0)*q;return items;}
 // window bags are always free; jute bags and boxes are paid (cost × 2) until the box passes FREE_PACK_AT
 const isBag=k=>!!k&&!k.none&&/^שקית/.test(k.name);
 function packFreeGap(){const v=itemsPer()+engCost();return v>FREE_PACK_AT?0:Math.max(.01,FREE_PACK_AT-v+.01);}
-function packFree(){return cart.size>0&&itemsPer()+engCost()>FREE_PACK_AT;}
+function packFree(){return itemsPer()>0&&itemsPer()+engCost()>FREE_PACK_AT;}
 function packIsFree(k){return !!k&&!k.none&&(isBag(k)||packFree());}
 function packCharge(){return pack.none?0:packIsFree(pack)?0:(+pack.price||0);}
 function totals(){let items=0,count=0;for(const [id,q] of cart){items+=byId[id].price*q;count+=q;}return {items,count,total:items+packCharge()};}
@@ -2324,6 +2347,7 @@ function renderPackFree(){const el=document.getElementById("packFreeHint");if(!e
   el.innerHTML=gap<=0?`🎁 <b>כל האריזות עלינו!</b> במארז מעל ₪${FREE_PACK_AT} גם תיקי יוטה וקופסאות ללא חיוב`:`🎁 שקית עם חלון – תמיד ללא חיוב. עוד <b>${ils(Math.ceil(gap))}</b> למארז, ותיק יוטה או קופסה עלינו`;el.classList.toggle("ok",gap<=0);}
 let packFreeWas=null;
 function update(flash){
+  renderPackBuy();
   {const f=packFree();if(f!==packFreeWas){packFreeWas=f;renderPacks();}}renderPackFree();
   const t=totals();
   renderGrid();
@@ -3111,7 +3135,7 @@ function openPackAsk(next){
   m.hidden=false;}
 async function generateAi(force){
   if(aiBusy||pictured().length<1)return;                  // one run at a time, from the first product (custom items are not pictured)
-  if(pack.none&&!packAsked&&!revealed){packAsked=true;openPackAsk(()=>generateAi(force));return;}
+  if(pack.none&&!packAsked&&!revealed&&![...cart.keys()].some(isPackItem)){packAsked=true;openPackAsk(()=>generateAi(force));return;}
   const key=comboKey();
   if(!aiAvailable){revealed=true;editing=false;aiStale=false;revealedKey=contentKey();setVeil();playReveal();renderAiBar();return;}
   if(!force&&aiCache.has(key)){finishReveal(key,aiCache.get(key));return;}
