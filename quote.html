@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
+<title>הצעת מחיר – יועצי המארזים | נויה במתנה</title>
+<link rel="icon" href="/img/icon-64.png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7efe4;--paper:#fffaf3;--cocoa:#4a2f22;--soft:#7a5a48;--gold:#b08a4f;--gold-l:#d9bf8c;--line:#e2d3c0;--ok:#2f7d4f;--bad:#b03a2e;
+  --display:"Frank Ruhl Libre","David Libre",Georgia,serif;--body:"Assistant","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--cocoa);font-family:var(--body);font-size:16px;line-height:1.45}
+.w{width:min(760px,100%);margin:0 auto;padding:18px 14px 120px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header .b{display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:10px}
+h1{font-family:var(--display);font-weight:700;font-size:24px;margin:0;line-height:1.1;white-space:nowrap}
+h1 small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--soft)}
+h2{font-family:var(--display);font-size:20px;margin:0 0 4px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold-l);border-color:var(--gold)}
+textarea{min-height:64px;resize:vertical}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:var(--cocoa);color:var(--paper)}
+.btn.gold{background:linear-gradient(135deg,#e3c48a,#b08a4f);color:#2f1d14}
+.btn.ghost{background:#fff;color:var(--cocoa);border:1px solid var(--line)}
+.btn.sm{padding:6px 10px;font-size:14px;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--soft);font-size:14px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#efe3d3;color:var(--cocoa)}
+.pill.sp{background:#fbe8d0;color:#8c5a1e}
+.err{color:var(--bad);font-size:14px}
+.warn{background:#fff4e5;border:1px solid #f0c27a;border-radius:10px;padding:8px 10px;color:#7a4b12;font-size:14px}
+.lines{display:flex;flex-direction:column;gap:8px}
+.ln{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff}
+.ln img,.ln .ph{width:52px;height:52px;border-radius:9px;object-fit:cover;background:#f3e9dc;display:flex;align-items:center;justify-content:center;font-size:22px}
+.ln .nm{font-weight:600}
+.ln .ct{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:14px}
+.ln .ct input{width:68px;padding:5px 8px}
+.ln .pr{text-align:left;font-weight:700;white-space:nowrap}
+.ln .x{background:none;border:0;font-size:18px;cursor:pointer;color:var(--soft)}
+.find{position:relative}
+.sug{position:absolute;inset-inline:0;top:100%;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:4px;max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(74,47,34,.12)}
+.sug button{display:flex;width:100%;gap:10px;align-items:center;text-align:right;border:0;background:none;padding:8px 10px;font:inherit;cursor:pointer}
+.sug button:hover,.sug button:focus{background:#f8efe3}
+.sug img{width:38px;height:38px;border-radius:7px;object-fit:cover}
+.sug .p{margin-inline-start:auto;font-weight:700;white-space:nowrap}
+.gp{border:2px dashed var(--gold-l);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#fffdf9}
+.gp[hidden]{display:none}
+.calc{font-size:14px;background:#f6efe6;border-radius:10px;padding:8px 10px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts label{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.opts input{width:auto}
+.tot div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+.tot .g{border:0;margin-top:6px;padding:10px 12px;background:var(--cocoa);color:var(--paper);border-radius:10px;font-weight:700;font-size:17px}
+.own{background:#eef6f0;border:1px solid #b9dcc5;border-radius:10px;padding:8px 10px;font-size:14px}
+.bar{position:fixed;inset-inline:0;bottom:0;background:rgba(255,250,243,.97);border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:center}
+.bar .in{width:min(760px,100%);display:flex;gap:10px;align-items:center;justify-content:space-between}
+.bar b{font-size:18px}
+.gate{max-width:380px;margin:12vh auto 0}
+.done{display:flex;flex-direction:column;gap:10px}
+.done .btn{width:100%}
+/* the PDF (same look as the builder's quote) */
+.qdoc{position:fixed;left:-10000px;top:0;width:794px;background:#fffaf3;color:#4a2f22;font-family:var(--body);direction:rtl;padding:46px 52px;font-size:14px;line-height:1.5}
+.qdoc .qh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #b08a4f;padding-bottom:16px}
+.qdoc .qbrand{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1}
+.qdoc .qbrand small{display:block;font-family:var(--body);font-size:12.5px;font-weight:400;color:#7a5a48;margin-top:6px;max-width:360px}
+.qdoc .qmeta{text-align:left;font-size:13px;color:#7a5a48}
+.qdoc .qmeta b{display:block;font-family:var(--display);font-size:26px;color:#4a2f22;margin-bottom:4px}
+.qdoc .qto{margin:18px 0 6px;font-size:14.5px}
+.qdoc table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}
+.qdoc th{text-align:right;background:#efe3d3;padding:8px 10px;font-weight:700}
+.qdoc td{padding:7px 10px;border-bottom:1px solid #e2d3c0;vertical-align:middle}
+.qdoc td.n,.qdoc th.n{text-align:left;white-space:nowrap}
+.qdoc td .d{display:block;font-size:12px;color:#7a5a48}
+.qdoc td img{width:46px;height:46px;border-radius:8px;object-fit:cover;float:right;margin-left:10px}
+.qdoc tr.sub td{font-weight:700;background:#f8efe3}
+.qdoc .qtot{margin:22px 0 0 auto;width:340px;font-size:14.5px}
+.qdoc .qtot div{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #e2d3c0}
+.qdoc .qtot .g{border:0;margin-top:6px;padding:10px 12px;background:#4a2f22;color:#fffaf3;border-radius:10px;font-size:17px;font-weight:700}
+.qdoc .qmsg{margin-top:18px;padding:10px 14px;background:#f8efe3;border-radius:10px;font-size:13.5px;white-space:pre-wrap}
+.qdoc .qnotes{margin-top:20px;font-size:12.5px;color:#7a5a48}
+.qdoc .qnotes div{margin-bottom:3px}
+.qdoc .qok{margin-top:16px;padding:10px 14px;border:2px solid #b08a4f;border-radius:12px;font-size:14px}
+.qdoc .qfoot{margin-top:26px;padding-top:12px;border-top:1px solid #e2d3c0;display:flex;justify-content:space-between;font-size:12.5px;color:#7a5a48}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--cocoa);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:90vw}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- consultant code -->
+<div class="w gate" id="gate" hidden>
+  <div class="card" style="text-align:center">
+    <img src="/img/icon-192.png" alt="" style="width:64px;height:64px;border-radius:14px;margin:0 auto">
+    <h1>הצעות מחיר<small>ליועצי המארזים של נויה במתנה</small></h1>
+    <form id="gateForm" class="row" style="flex-direction:column;align-items:stretch">
+      <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="קוד יועצים" dir="ltr" style="text-align:center;font-size:20px">
+      <button class="btn gold">כניסה</button>
+      <div class="err" id="gateErr" hidden></div>
+    </form>
+    <p class="muted" style="margin:0">את הקוד מקבלים ממשה. הכניסה נשמרת במכשיר ל-30 יום.</p>
+  </div>
+</div>
+
+<div class="w" id="app" hidden>
+  <header>
+    <div class="b"><img src="/img/icon-192.png" alt=""><h1>הצעת מחיר<small>נויה במתנה · יועצי מארזים</small></h1></div>
+    <div class="row"><span class="pill" id="ownerPill" hidden>👑 מצב מנהל: רואים עלות ורווח</span><button class="btn sm ghost" id="reset" title="ניקוי הטופס להצעה חדשה">הצעה חדשה</button></div>
+  </header>
+
+  <div class="card">
+    <h2>מי מוציא/ה את ההצעה</h2>
+    <label class="f">יועץ/ת מארזים *<select id="agent"><option value="">בחרו…</option><option>משה</option><option>אפרת</option><option>ליגי</option></select></label>
+  </div>
+
+  <div class="card">
+    <h2>הלקוח</h2>
+    <div class="grid">
+      <label class="f">שם החברה / הארגון *<input id="org" autocomplete="organization"></label>
+      <label class="f">איש קשר *<input id="name" autocomplete="name"></label>
+      <label class="f">טלפון *<input id="phone" inputmode="tel" dir="ltr" autocomplete="tel"></label>
+      <label class="f">מייל<input id="email" type="email" dir="ltr" autocomplete="email"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>מה בהצעה</h2>
+    <label class="f">מספר מארזים (או יחידות, כשמציעים מוצר בודד) *<input id="boxes" inputmode="numeric" dir="ltr" value="1"></label>
+    <div class="lines" id="lines"></div>
+    <div class="find">
+      <input id="q" placeholder="🔎 הוספת מוצר מהקטלוג – הקלידו שם" autocomplete="off">
+      <div class="sug" id="sug" hidden></div>
+    </div>
+    <button class="btn ghost" id="gpOpen">✦ הוספת מוצר כללי – שלא קיים במערכת</button>
+    <div class="gp" id="gp" hidden>
+      <b>✦ מוצר כללי</b>
+      <label class="f">שם המוצר *<input id="gpName" placeholder="למשל: מטריה ממותגת אוטומטית"></label>
+      <label class="f">תיאור קצר (יופיע בהצעה)<input id="gpDesc" placeholder="מידות, צבע, חומר…"></label>
+      <div class="grid" id="gpCostRow" hidden>
+        <label class="f">עלות ליחידה ₪ (מפעל + משלוח ויבוא)<input id="gpCost" inputmode="decimal" dir="ltr"></label>
+        <label class="f">מכפיל<input id="gpMul" inputmode="decimal" dir="ltr" value="3"></label>
+      </div>
+      <label class="f">מחיר מכירה ליחידה ₪, לפני מע״מ *<input id="gpPrice" inputmode="decimal" dir="ltr"></label>
+      <div class="calc" id="gpCalc" hidden></div>
+      <label class="opts"><label><input type="checkbox" id="gpBrand"> אפשר מיתוג לוגו (+₪7 ליחידה)</label></label>
+      <label class="f">תמונה (לא חובה)<input id="gpImg" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="err" id="gpErr" hidden></div>
+      <div class="row"><button class="btn" id="gpAdd">הוספה להצעה</button><button class="btn ghost" id="gpCancel">ביטול</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>אריזה, כרטיס ואספקה</h2>
+    <label class="f">אריזה<select id="pack"><option value="">ללא אריזה</option></select></label>
+    <div class="muted" id="packHint"></div>
+    <div class="opts"><label><input type="checkbox" id="card"> כרטיס ברכה ממותג 10×15 <span class="muted" id="cardP"></span></label></div>
+    <div class="opts" id="dlv">
+      <b style="font-size:15px">אספקה</b>
+      <label><input type="radio" name="dlv" value="pickup" checked> איסוף עצמי <span class="muted" id="pickupAddr"></span></label>
+      <label><input type="radio" name="dlv" value="ship"> משלוח לכתובת אחת <span class="muted" id="shipP"></span></label>
+      <label><input type="radio" name="dlv" value="indiv"> משלוח פרטני לכל מקבל <span class="muted" id="indivP"></span></label>
+      <label><input type="radio" name="dlv" value="vip"> משלוח VIP לכל מקבל <span class="muted" id="vipP"></span></label>
+    </div>
+    <label class="f">הערה ללקוח (תופיע בהצעה)<textarea id="note" placeholder="למשל: זמן אספקה משוער 3 שבועות מאישור ההזמנה"></textarea></label>
+    <label class="f">תוקף ההצעה (ימים)<input id="days" inputmode="numeric" dir="ltr" value="7" style="max-width:120px"></label>
+  </div>
+
+  <div class="card">
+    <h2>סיכום</h2>
+    <div class="tot" id="tot"></div>
+    <div class="warn" id="minWarn" hidden></div>
+    <div class="own" id="own" hidden></div>
+  </div>
+
+  <div class="card done" id="done" hidden>
+    <h2>✓ ההצעה <span id="doneRef"></span> מוכנה</h2>
+    <p class="muted" style="margin:0">הקובץ ירד למכשיר, והעתק כבר נמצא אצל משה בממשק הניהול ← הזמנות ← הצעות מחיר.</p>
+    <button class="btn gold" id="sWa">💬 שליחה ללקוח בוואטסאפ</button>
+    <button class="btn ghost" id="sShare" hidden>📎 שיתוף הקובץ עצמו</button>
+    <button class="btn ghost" id="sMail">✉️ שליחה במייל</button>
+    <button class="btn ghost" id="sPdf">⬇️ הורדת ה-PDF שוב</button>
+  </div>
+</div>
+
+<div class="bar" id="bar" hidden><div class="in"><span>סה״כ לפני מע״מ: <b id="barT">₪0</b></span><button class="btn gold" id="make">הפקת הצעת מחיר (PDF)</button></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(n)?n:0;};
+const r2=n=>Math.round((+n||0)*100)/100;
+const ils=n=>"₪"+(+n||0).toLocaleString("he-IL",{minimumFractionDigits:0,maximumFractionDigits:2});
+const ils2=n=>"₪"+(+n||0).toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2});
+const VAT=0.18,FREE_PACK_AT=150,BRAND=7,DRAFT="noya_cquote",AGENT_KEY="noya_agent";
+let CAT={products:[],packs:[],settings:{}},OWNER=false,lines=[],last=null;
+function toast(t,ms){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||3200);}
+async function api(a,opt={}){const r=await fetch("/api/office?a="+a,{method:opt.method||"GET",credentials:"same-origin",cache:"no-store",headers:opt.body?{"Content-Type":"application/json"}:{},body:opt.body?JSON.stringify(opt.body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||("שגיאה "+r.status)),{status:r.status});return j;}
+
+// ---------- entry ----------
+async function start(){
+  try{const me=await api("consultme");OWNER=!!me.owner;CAT=await api("consultcat");}
+  catch(e){$("gate").hidden=false;$("code").focus();return;}
+  $("gate").hidden=true;$("app").hidden=false;$("bar").hidden=false;$("ownerPill").hidden=!OWNER;$("gpCostRow").hidden=!OWNER;
+  if(OWNER&&CAT.markup)$("gpMul").value=CAT.markup;
+  const S=CAT.settings;$("pickupAddr").textContent=S.pickupAddress?`· ${S.pickupAddress} · ללא עלות`:"· ללא עלות";
+  $("shipP").textContent=`· ${ils(S.shipPerBox)} למארז`;$("indivP").textContent=`· ${ils(S.indivPerBox)} למארז`;$("vipP").textContent=`· ${ils(S.vipPerBox)} למארז`;$("cardP").textContent=`· ${ils(S.cardPrice)} למארז`;
+  $("pack").innerHTML=`<option value="">ללא אריזה</option>`+CAT.packs.map(k=>`<option value="${esc(k.id)}">${esc(k.name)} · ${ils(k.price)}</option>`).join("");
+  load();try{const a=localStorage.getItem(AGENT_KEY);if(a&&!$("agent").value&&[...$("agent").options].some(o=>o.value===a))$("agent").value=a;}catch(e){}
+  render();}
+$("gateForm").onsubmit=async e=>{e.preventDefault();$("gateErr").hidden=true;
+  try{await api("consult",{method:"POST",body:{code:$("code").value}});$("code").value="";start();}
+  catch(err){$("gateErr").textContent=err.message;$("gateErr").hidden=false;}};
+
+// ---------- draft (survives a refresh on the phone) ----------
+const FIELDS=["agent","org","name","phone","email","boxes","pack","note","days"];
+function save(){try{localStorage.setItem(DRAFT,JSON.stringify({f:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),card:$("card").checked,dlv:dlvMode(),lines}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(DRAFT)||"null");if(!d)return;FIELDS.forEach(k=>{if(d.f?.[k]!==undefined&&$(k))$(k).value=d.f[k];});
+  $("card").checked=!!d.card;const r=document.querySelector(`input[name=dlv][value="${d.dlv}"]`);if(r)r.checked=true;lines=Array.isArray(d.lines)?d.lines:[];}catch(e){}}
+$("reset").onclick=()=>{if(!confirm("לנקות את הטופס ולהתחיל הצעה חדשה?"))return;const a=$("agent").value;try{localStorage.removeItem(DRAFT);}catch(e){}
+  lines=[];FIELDS.forEach(k=>{if(k!=="agent")$(k).value="";});$("boxes").value="1";$("days").value="7";$("card").checked=false;document.querySelector("input[name=dlv][value=pickup]").checked=true;$("agent").value=a;$("done").hidden=true;last=null;render();};
+
+// ---------- calculation (all before VAT) ----------
+const dlvMode=()=>document.querySelector("input[name=dlv]:checked")?.value||"pickup";
+const DLV_NAME={pickup:"איסוף עצמי",ship:"משלוח לכתובת אחת",indiv:"משלוח פרטני לכל מקבל",vip:"משלוח VIP לכל מקבל"};
+const dlvRate=()=>({pickup:0,ship:CAT.settings.shipPerBox,indiv:CAT.settings.indivPerBox,vip:CAT.settings.vipPerBox})[dlvMode()]||0;
+const boxesN=()=>Math.max(1,Math.round(num($("boxes").value))||1);
+const packSel=()=>CAT.packs.find(k=>k.id===$("pack").value)||null;
+const isBag=k=>!!k&&/^שקית/.test(k.name);
+function calc(){
+  const items=lines.reduce((t,l)=>t+l.price*l.qty,0),brand=lines.reduce((t,l)=>t+(l.brand?(l.brandPrice||BRAND)*l.qty:0),0);
+  const k=packSel(),packFree=!!k&&(isBag(k)||items+brand>FREE_PACK_AT),packC=k&&!packFree?+k.price||0:0;
+  const card=$("card").checked?+CAT.settings.cardPrice||0:0;
+  const per=r2(items+brand+packC+card),b=boxesN(),goods=r2(per*b),ship=r2(dlvRate()*b),net=r2(goods+ship),vat=r2(net*VAT);
+  return {items,brand,pack:k,packFree,packC,card,per,b,goods,ship,net,vat,total:r2(net+vat)};}
+
+// ---------- drawing ----------
+function render(){renderLines();renderTotals();}
+function renderLines(){
+  $("lines").innerHTML=lines.length?lines.map((l,i)=>`<div class="ln" data-i="${i}">
+      ${l.photo?`<img src="${esc(l.photo)}" alt="">`:`<div class="ph">${l.custom?"✦":"🎁"}</div>`}
+      <div><div class="nm">${l.custom?`<span class="pill sp">✦ מוצר כללי</span> `:""}${esc(l.name)}</div>${l.desc?`<div class="muted">${esc(l.desc)}</div>`:""}
+        <div class="ct">כמות במארז <input data-k="qty" inputmode="numeric" dir="ltr" value="${l.qty}"> · ${ils(l.price)} ליחידה
+        ${l.canBrand?`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-k="brand" style="width:auto" ${l.brand?"checked":""}> ${l.brandKind==="sleeve"?"חבק":"מיתוג"} לוגו +${ils(l.brandPrice||BRAND)}</label>`:""}
+        ${OWNER&&l.custom?`<span class="muted">עלות ${l.cost?ils2(l.cost):"—"}</span>`:""}</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><button class="x" data-k="del" aria-label="הסרה">✕</button><span class="pr">${ils(r2(l.price*l.qty))}</span></div></div>`).join("")
+    :`<p class="muted" style="margin:0">עוד לא נבחרו מוצרים. אפשר לשלב מוצרים מהקטלוג עם מוצר כללי.</p>`;}
+function renderTotals(){const c=calc();
+  const k=c.pack;$("packHint").textContent=!k?"":c.packFree?(isBag(k)?"שקית עם חלון – תמיד ללא חיוב ✓":`ללא חיוב – המארז מעל ₪${FREE_PACK_AT} ✓`):`בתשלום · ללא חיוב במארז מעל ₪${FREE_PACK_AT}`;
+  $("tot").innerHTML=`<div><span>מחיר למארז</span><span>${ils2(c.per)}</span></div>
+    <div><span>${c.b.toLocaleString("he-IL")} מארזים × ${ils2(c.per)}</span><span>${ils2(c.goods)}</span></div>
+    ${dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:`<div><span>${DLV_NAME[dlvMode()]}: ${c.b} × ${ils(dlvRate())}</span><span>${ils2(c.ship)}</span></div>`}
+    <div><span>סה״כ לפני מע״מ</span><span>${ils2(c.net)}</span></div><div><span>מע״מ 18%</span><span>${ils2(c.vat)}</span></div>
+    <div class="g"><span>סה״כ כולל מע״מ</span><span>${ils2(c.total)}</span></div>`;
+  const min=+CAT.settings.minOrder||0;$("minWarn").hidden=!(lines.length&&min&&c.goods<min);$("minWarn").textContent=`שימו לב: המוצרים בהצעה ${ils(c.goods)}, מתחת למינימום ההזמנה ${ils(min)} (לפני מע״מ).`;
+  if(OWNER){const cu=lines.filter(l=>l.custom);const known=cu.filter(l=>l.cost>0);
+    $("own").hidden=!cu.length;
+    if(cu.length){const sale=known.reduce((t,l)=>t+l.price*l.qty,0)*c.b,cost=known.reduce((t,l)=>t+l.cost*l.qty,0)*c.b;
+      $("own").innerHTML=`👑 רק אתה רואה: במוצרים הכלליים ${known.length?`מכירה ${ils(r2(sale))} · עלות ${ils(r2(cost))} · <b>רווח גולמי ${ils(r2(sale-cost))}</b> (${sale?Math.round((sale-cost)/sale*100):0}%)`:"לא הוזנה עלות"}${known.length<cu.length?` · ל-${cu.length-known.length} מוצרים אין עלות`:""}. העלות נשמרת בהזמנה בממשק, ליועצות היא לא מוצגת.`;}}
+  $("barT").textContent=ils2(c.net);save();}
+$("lines").addEventListener("input",e=>{const el=e.target.closest("[data-k]");if(!el||el.dataset.k!=="qty")return;const l=lines[+el.closest(".ln").dataset.i];l.qty=Math.max(0,Math.round(num(el.value)));
+  el.closest(".ln").querySelector(".pr").textContent=ils(r2(l.price*l.qty));renderTotals();});
+$("lines").addEventListener("change",e=>{const el=e.target.closest("[data-k]");if(!el)return;const l=lines[+el.closest(".ln").dataset.i];
+  if(el.dataset.k==="qty"){if(!l.qty)l.qty=1;render();}if(el.dataset.k==="brand"){l.brand=el.checked;render();}});
+$("lines").addEventListener("click",e=>{const el=e.target.closest("[data-k=del]");if(!el)return;lines.splice(+el.closest(".ln").dataset.i,1);render();});
+["boxes","pack","card"].forEach(id=>$(id).addEventListener(id==="boxes"?"input":"change",renderTotals));
+document.querySelectorAll("input[name=dlv]").forEach(r=>r.addEventListener("change",renderTotals));
+["org","name","phone","email","note","days"].forEach(id=>$(id).addEventListener("input",save));
+$("agent").onchange=()=>{try{$("agent").value?localStorage.setItem(AGENT_KEY,$("agent").value):0;}catch(e){}save();};
+
+// ---------- catalogue search ----------
+const photoUrl=p=>!p?"":/^https?:/i.test(p)?p:"/"+String(p).replace(/^\//,"");
+const norm=s=>String(s||"").toLowerCase().replace(/["'״׳]/g,"");
+$("q").addEventListener("input",()=>{const q=norm($("q").value.trim());if(!q){$("sug").hidden=true;return;}
+  const words=q.split(/\s+/),hits=CAT.products.filter(p=>words.every(w=>norm(p.name+" "+p.desc).includes(w))).slice(0,30);
+  $("sug").innerHTML=hits.length?hits.map(p=>`<button type="button" data-id="${esc(p.id)}">${p.photo?`<img src="${esc(photoUrl(p.photo))}" alt="" onerror="this.style.visibility='hidden'">`:""}<span>${esc(p.name)}</span><span class="p">${ils(p.price)}</span></button>`).join("")
+    :`<div class="muted" style="padding:10px">לא נמצא בקטלוג. אפשר להוסיף אותו כ"מוצר כללי" ✦</div>`;$("sug").hidden=false;});
+$("sug").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const p=CAT.products.find(x=>x.id===b.dataset.id);if(!p)return;
+  const ex=lines.find(l=>l.id===p.id);if(ex)ex.qty++;else lines.push({id:p.id,name:p.name,desc:"",price:p.price,qty:1,photo:photoUrl(p.photo),canBrand:p.engrave,brandPrice:p.engravePrice||BRAND,brandKind:p.brandKind,brand:false});
+  $("q").value="";$("sug").hidden=true;render();toast(`נוסף: ${p.name}`);});
+document.addEventListener("click",e=>{if(!e.target.closest(".find"))$("sug").hidden=true;});
+
+// ---------- general product ----------
+let gpPhoto="";
+$("gpOpen").onclick=()=>{$("gp").hidden=false;$("gpOpen").hidden=true;$("gpName").focus();};
+function gpClose(){$("gp").hidden=true;$("gpOpen").hidden=false;["gpName","gpDesc","gpCost","gpPrice","gpImg"].forEach(id=>$(id).value="");$("gpBrand").checked=false;$("gpCalc").hidden=true;$("gpErr").hidden=true;gpPhoto="";gpPriceTouched=false;}
+$("gpCancel").onclick=gpClose;
+let gpPriceTouched=false;$("gpPrice").addEventListener("input",()=>{gpPriceTouched=!!$("gpPrice").value;gpCalc();});
+function gpCalc(){if(!OWNER)return;const cost=num($("gpCost").value),mul=num($("gpMul").value)||3;
+  if(cost&&!gpPriceTouched)$("gpPrice").value=r2(cost*mul);const price=num($("gpPrice").value);
+  $("gpCalc").hidden=!(cost&&price);if(cost&&price)$("gpCalc").innerHTML=`עלות ${ils2(cost)} × ${mul} = <b>${ils2(price)}</b> ליחידה · רווח גולמי ${ils2(r2(price-cost))} ליחידה (${Math.round((price-cost)/price*100)}%)`;}
+["gpCost","gpMul"].forEach(id=>$(id).addEventListener("input",()=>{gpPriceTouched=false;gpCalc();}));
+$("gpImg").onchange=async()=>{const f=$("gpImg").files[0];gpPhoto="";if(!f)return;
+  try{const small=await shrink(f);const r=await fetch("/api/logo",{method:"POST",headers:{"Content-Type":"image/jpeg","x-file-name":encodeURIComponent("general-product.jpg")},body:small});
+    const j=await r.json();if(r.ok&&j.url){gpPhoto=j.url;toast("התמונה עלתה ✓");}else throw 0;}catch(e){toast("העלאת התמונה נכשלה – אפשר להמשיך בלי תמונה");}};
+function shrink(file){return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):bad(),"image/jpeg",.85);URL.revokeObjectURL(im.src);};im.onerror=bad;im.src=URL.createObjectURL(file);});}
+$("gpAdd").onclick=()=>{const name=$("gpName").value.trim(),price=r2(num($("gpPrice").value));const er=$("gpErr");
+  if(!name){er.textContent="נא לכתוב את שם המוצר";er.hidden=false;return;}if(!(price>0)){er.textContent="נא לכתוב מחיר מכירה ליחידה";er.hidden=false;return;}
+  lines.push({id:"x:"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),custom:true,name,desc:$("gpDesc").value.trim(),price,qty:1,photo:gpPhoto,
+    canBrand:$("gpBrand").checked,brandPrice:BRAND,brand:false,cost:OWNER?r2(num($("gpCost").value)):0});
+  gpClose();render();toast("המוצר הכללי נוסף להצעה ✓");};
+
+// ---------- the PDF ----------
+function loadScript(src){return new Promise((ok,bad)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("load"));document.head.appendChild(s);});}
+async function asData(src){if(!src)return "";try{const b=await (await fetch(src,{mode:"cors"})).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r("");f.readAsDataURL(b);});}catch(e){return "";}}
+function quoteHTML(q,c,imgs){
+  const rows=lines.map((l,i)=>`<tr><td>${imgs[i]?`<img src="${imgs[i]}" alt="">`:""}${esc(l.name)}${l.desc?`<span class="d">${esc(l.desc)}</span>`:""}</td><td class="n">${l.qty}</td><td class="n">${ils2(l.price)}</td><td class="n">${ils2(r2(l.price*l.qty))}</td></tr>`);
+  const br=lines.filter(l=>l.brand);if(br.length)rows.push(`<tr><td>מיתוג לוגו: ${esc(br.map(l=>l.name).join(", "))}</td><td></td><td></td><td class="n">${ils2(c.brand)}</td></tr>`);
+  if(c.pack)rows.push(`<tr><td>אריזה: ${esc(c.pack.name)}</td><td class="n">1</td><td class="n">${ils2(c.pack.price)}</td><td class="n">${c.packFree?"ללא חיוב":ils2(c.packC)}</td></tr>`);
+  if(c.card)rows.push(`<tr><td>כרטיס ברכה ממותג 10×15</td><td class="n">1</td><td class="n">${ils2(c.card)}</td><td class="n">${ils2(c.card)}</td></tr>`);
+  rows.push(`<tr class="sub"><td colspan="3">מחיר ${c.b>1?"למארז":"ליחידה"}</td><td class="n">${ils2(c.per)}</td></tr>`);
+  const who=[q.name,q.phone,q.email].filter(Boolean).join(" · ");
+  return `<div class="qh"><div class="qbrand">נויה במתנה<small>עולם של מתנות לארגונים ולעסקים. מארזי חג, מתנות לעובדים, ללקוחות ולשותפים עסקיים, בהתאמה אישית.</small></div>
+    <div class="qmeta"><b>הצעת מחיר</b>מס' ${q.ref}<br>תאריך: ${q.date}<br>בתוקף עד: ${q.until}${q.agent?`<br>יועץ/ת מארזים: ${esc(q.agent)}`:""}</div></div>
+    <div class="qto"><b>לכבוד:</b> ${esc(q.org)}${who?`<br><b>איש קשר:</b> ${esc(who)}`:""}</div>
+    <table><thead><tr><th>פריט</th><th class="n">כמות</th><th class="n">מחיר</th><th class="n">סה"כ</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <div class="qtot"><div><span>${c.b.toLocaleString("he-IL")} × ${ils2(c.per)}</span><span>${ils2(c.goods)}</span></div>
+      ${dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:`<div><span>${DLV_NAME[dlvMode()]}: ${c.b} × ${ils(dlvRate())}</span><span>${ils2(c.ship)}</span></div>`}
+      <div><span>סה"כ לפני מע"מ</span><span>${ils2(c.net)}</span></div><div><span>מע"מ 18%</span><span>${ils2(c.vat)}</span></div>
+      <div class="g"><span>סה"כ לתשלום כולל מע"מ</span><span>${ils2(c.total)}</span></div></div>
+    ${q.note?`<div class="qmsg">${esc(q.note)}</div>`:""}
+    <div class="qok"><b>✅ מאשרים את ההצעה?</b> השיבו לנו בוואטסאפ 054-3219070 או במייל ${esc("moshe@noyaglobal.com")} עם מספר ההצעה ${q.ref}</div>
+    <div class="qnotes"><div>• המחירים בטבלה לפני מע"מ. ההצעה כפופה לאישור סופי של יועץ/ת המארזים של נויה במתנה.</div>
+      <div>• מינימום הזמנה: ${ils(CAT.settings.minOrder||0)}.</div><div>• ההצעה בתוקף ל-${q.days} ימים, בכפוף למלאי.</div></div>
+    <div class="qfoot"><span>054-3219070 · 053-7784388 · 053-3460081</span><span>moshe@noyaglobal.com · NOYAGLOBAL.COM</span></div>`;}
+function check(){const need=[["agent","נא לבחור יועץ/ת מארזים"],["org","נא למלא את שם החברה"],["name","נא למלא איש קשר"]];
+  for(const [id,m] of need)if(!$(id).value.trim()){toast(m);$(id).focus();return false;}
+  if(!/^(\+?972|0)\d{8,9}$/.test($("phone").value.replace(/[^\d+]/g,""))){toast("נא למלא מספר טלפון תקין");$("phone").focus();return false;}
+  if($("email").value.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value.trim())){toast("כתובת המייל לא תקינה");$("email").focus();return false;}
+  if(!lines.some(l=>l.qty>0)){toast("נא להוסיף לפחות מוצר אחד");return false;}return true;}
+$("make").onclick=async()=>{if(!check())return;lines=lines.filter(l=>l.qty>0);render();
+  const btn=$("make"),was=btn.textContent;btn.disabled=true;btn.textContent="מכינים את ההצעה…";let box;
+  try{await Promise.all([loadScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"),loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js")]);
+    const d=new Date(),days=Math.max(1,Math.round(num($("days").value))||7),u=new Date(d.getTime()+days*864e5),f=x=>x.toLocaleDateString("he-IL");
+    const q={ref:"Q-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase(),
+      date:f(d),until:f(u),days,agent:$("agent").value,org:$("org").value.trim(),name:$("name").value.trim(),phone:$("phone").value.trim(),email:$("email").value.trim(),note:$("note").value.trim()};
+    const c=calc(),imgs=await Promise.all(lines.map(l=>asData(l.photo)));
+    box=document.createElement("div");box.className="qdoc";box.innerHTML=quoteHTML(q,c,imgs);document.body.appendChild(box);
+    await document.fonts?.ready;await Promise.all([...box.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+    const cv=await html2canvas(box,{scale:2,backgroundColor:"#fffaf3",useCORS:true,logging:false});
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:"mm",format:"a4"}),W=210,H=297,per=Math.floor(cv.width*H/W);
+    for(let y=0,pg=0;y<cv.height;y+=per,pg++){const h=Math.min(per,cv.height-y),cc=document.createElement("canvas");cc.width=cv.width;cc.height=h;const g=cc.getContext("2d");
+      g.fillStyle="#fffaf3";g.fillRect(0,0,cc.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);if(pg)pdf.addPage();pdf.addImage(cc.toDataURL("image/jpeg",.9),"JPEG",0,0,W,h*W/cv.width);}
+    q.file=`הצעת-מחיר-נויה-במתנה-${q.ref}.pdf`;q.pdf=pdf;q.blob=pdf.output("blob");pdf.save(q.file);q.url="";last=q;
+    // the PDF gets a link (for WhatsApp / e-mail), then a copy goes to Moshe's back office
+    try{const r=await fetch("/api/logo",{method:"POST",headers:{"Content-Type":"application/pdf","x-file-name":encodeURIComponent(q.file)},body:q.blob});const j=await r.json();if(r.ok&&j.url)q.url=j.url;}catch(e){}
+    await sendCopy(q,c);
+    $("doneRef").textContent=q.ref;$("done").hidden=false;
+    try{const file=new File([q.blob],q.file,{type:"application/pdf"});q.fileObj=file;$("sShare").hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){$("sShare").hidden=true;}
+    $("done").scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(e){toast("הפקת ההצעה נכשלה, נסו שוב: "+(e.message||e),6000);}
+  finally{box&&box.remove();btn.disabled=false;btn.textContent=was;}};
+async function sendCopy(q,c){
+  const text=[`הצעת מחיר ${q.ref} – הוצאה ע״י ${q.agent} (עמוד הצעות היועצים)`,`בתוקף עד ${q.until}`,"",`${q.org} · ${q.name} · ${q.phone}${q.email?` · ${q.email}`:""}`,"",
+    ...lines.map(l=>`${l.custom?"✦ מוצר כללי: ":""}${l.name}${l.desc?` (${l.desc})`:""} × ${l.qty} · ${ils2(l.price)} ליחידה${l.brand?" · עם מיתוג לוגו":""}`),
+    c.pack?`אריזה: ${c.pack.name}${c.packFree?" (ללא חיוב)":""}`:null,c.card?"כרטיס ברכה ממותג":null,"",
+    `${c.b} × ${ils2(c.per)} = ${ils2(c.goods)}`,`אספקה: ${DLV_NAME[dlvMode()]}${c.ship?` ${ils2(c.ship)}`:""}`,`סה״כ לפני מע״מ ${ils2(c.net)} · כולל מע״מ ${ils2(c.total)}`,
+    q.note?`\nהערה ללקוח: ${q.note}`:null,q.url?`\nקובץ: ${q.url}`:null].filter(x=>x!==null).join("\n");
+  const body={kind:"quote",via:"consult",ref:q.ref,agent:q.agent,customer:{name:q.name,phone:q.phone,email:q.email,org:q.org},
+    items:lines.map(l=>[l.id,(l.custom?"✦ ":"")+l.name+(l.desc?` – ${l.desc}`:""),l.qty,l.price,...(l.custom&&OWNER&&l.cost?[l.cost]:[])]),
+    pack:c.pack?{id:c.pack.id,name:c.pack.name,price:c.packC,listPrice:+c.pack.price||0,free:c.packFree}:null,boxes:c.b,perBox:c.per,engrave:r2(c.brand),card:c.card,
+    dlv:{mode:dlvMode(),name:DLV_NAME[dlvMode()],rate:dlvRate(),total:r2(c.ship*(1+VAT))},total:c.total,totalNet:c.net,notes:[q.note?`הערה ללקוח: ${q.note}`:"",q.url?`קובץ ההצעה: ${q.url}`:""].filter(Boolean).join("\n"),link:"",text};
+  try{const r=await fetch("/api/office?a=inbox",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw 0;}
+  catch(e){toast("ההצעה ירדה, אבל ההעתק למשה לא נשלח. שלחו לו את הקובץ בוואטסאפ.",7000);}}
+const waText=q=>`שלום ${q.name}, מצורפת הצעת המחיר של נויה במתנה (${q.ref}) עבור ${q.org}, בתוקף עד ${q.until}.${q.url?`\n${q.url}`:""}\nלאישור – פשוט השיבו כאן 🙂\n${q.agent}, יועץ/ת מארזים · נויה במתנה`;
+const waNum=p=>{const d=String(p).replace(/\D/g,"");return d.startsWith("972")?d:"972"+d.replace(/^0/,"");};
+$("sWa").onclick=()=>{if(!last)return;window.open(`https://wa.me/${waNum(last.phone)}?text=${encodeURIComponent(waText(last))}`,"_blank");};
+$("sMail").onclick=()=>{if(!last)return;location.href=`mailto:${encodeURIComponent(last.email||"")}?subject=${encodeURIComponent(`הצעת מחיר ${last.ref} – נויה במתנה`)}&body=${encodeURIComponent(waText(last))}`;};
+$("sShare").onclick=async()=>{if(!last?.fileObj)return;try{await navigator.share({files:[last.fileObj],title:`הצעת מחיר ${last.ref}`,text:`הצעת מחיר ${last.ref} – נויה במתנה`});}catch(e){}};
+$("sPdf").onclick=()=>{if(last?.pdf)last.pdf.save(last.file);};
+
+start();
+</script>
+</body>
+</html>
