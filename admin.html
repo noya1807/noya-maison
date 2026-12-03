@@ -1013,7 +1013,7 @@ function payItems(B,horizon=90){const t=todayIso(),end=addDi(t,horizon),out=[];
   db.shipments.forEach(s=>shipPayments(s).open.filter(r=>r.k!=="goods"&&r.amount>0).forEach(r=>out.push({kind:"ship",ic:"🚢",label:`${s.name} · ${r.label}`,amount:r.amount,due:r.due,s,k:r.k})));
   (db.expenses||[]).forEach(e=>B.expenseDates(e,t,end).forEach(d=>{if((e.paidDates||[]).includes(d))return;out.push({kind:"exp",ic:"🏦",label:e.name||"הוצאה",amount:num(e.amount),due:d,e});}));
   return out.sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));}
-function inItems(B){const t=todayIso();const R=B.receivables(db,t).map(r=>({...r,kind:"order"}));
+function inItems(B){const t=todayIso();const R=B.receivables(db,t).map(r=>{const o=db.orders.find(x=>x.id===r.id);if(o?.expectOff)return null;const amount=o&&o.expectAmt!==undefined&&o.expectAmt!==""?num(o.expectAmt):r.amount;return {...r,amount,kind:"order"};}).filter(r=>r&&r.amount>0);
   (db.incomes||[]).filter(x=>!x.off&&num(x.amount)>0).forEach(x=>R.push({kind:"inc",id:x.id,who:x.name||"הכנסה צפויה",amount:num(x.amount),due:x.date||t,late:(x.date||t)<t}));return R;}
 async function renderMoney(){const B=await bizLib(),t=todayIso(),IN=inItems(B),OUT=payItems(B,90),weeks=[];
   for(let d=t;d<=addDi(t,89);d=addDi(d,7))weeks.push({from:d,to:addDi(d,6),in:0,out:0});
@@ -1025,7 +1025,7 @@ async function renderMoney(){const B=await bizLib(),t=todayIso(),IN=inItems(B),O
   const mx=Math.max(1,...weeks.map(w=>Math.max(w.in,w.out))),H=120;
   $("#view").innerHTML=`<h1>כסף</h1><p class="sub">מה ייכנס, מה ייצא, ומה יהיה בבנק ב-90 הימים הקרובים. סכומים כולל מע״מ.</p>
   <div class="cards"><div class="card"><div class="k">🏦 בבנק היום</div><div class="v">${cs?MM(start):'<span class="muted" style="font-size:16px">לא הוזן</span>'}</div><div class="k">${cs?`נכון ל-${esc(fmtDate(cs.date))} · `:""}<a href="#" id="mStart">${cs?"עדכון":"להזנה"}</a></div></div>
-    <div class="card"><div class="k">📥 צפוי להיכנס</div><div class="v okc">${MM(totIn)}</div><div class="k">${lateIn?`<b class="bad">${MM(lateIn)} באיחור</b>`:""}</div></div>
+    <div class="card click" data-mgo="recv" title="לחיצה לעדכון"><div class="k">📥 צפוי להיכנס</div><div class="v okc">${MM(totIn)}</div><div class="k">${lateIn?`<b class="bad">${MM(lateIn)} באיחור</b> · `:""}<a href="#">✏️ עדכון</a></div></div>
     <div class="card"><div class="k">📤 צפוי לצאת (90 יום)</div><div class="v bad">${MM(totOut)}</div><div class="k">${noDate.length?`+ ${noDate.length} בלי תאריך`:""}</div></div>
     <div class="card ${low&&low.bal<0?"pf-bad":"pf-ok"}"><div class="k">${low&&low.bal<0?"⚠️ הנקודה הכי נמוכה":"📉 הנקודה הכי נמוכה"}</div><div class="v">${MM(low?.bal||0)}</div><div class="k">${low?"בשבוע של "+esc(fmtDate(low.from)):""}${cs?"":" · בלי יתרת בנק זה רק ההפרש"}</div></div></div>
   ${unk?`<div class="panel" style="padding:10px 14px;border-color:#e8c79a;background:#fff8ec">❔ ב-${unk} הזמנות מספקים לא סומן מצב תשלום – הן לא נספרות ב"צפוי לצאת". <a href="#" id="mGoSup">לספקים ←</a></div>`:""}
@@ -1038,22 +1038,36 @@ async function renderMoney(){const B=await bizLib(),t=todayIso(),IN=inItems(B),O
   $("#mGoSup")&&($("#mGoSup").onclick=e=>{e.preventDefault();view="sups";sel=null;render();});
   document.querySelectorAll("[data-mgo]").forEach(a=>a.onclick=e=>{e.preventDefault();view=a.dataset.mgo;render();});}
 // ---- 📥 who owes me ----
-async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;
-  const L=db.orders.filter(o=>o.status==="approved"&&!o.paid?.full).map(o=>{const left=Math.max(0,num(o.gross)-num(o.paid?.sum)),base=(o.approvedAt||o.createdAt||"").slice(0,10),due=(o.payDue||"").slice(0,10)||addDi(base,terms),age=-daysTo(base);
-    const inv=(o.icountDocs||(o.icount?[o.icount]:[])).find(d=>!["order","offer","delcert"].includes(d.doctype));return {o,left,due,age,late:due<t,inv};}).filter(r=>r.left>0).sort((a,b)=>b.age-a.age);
-  const inc=(db.incomes||[]).filter(x=>!x.off&&num(x.amount)>0),bk=[[0,30,"עד 30 יום"],[30,60,"30–60 יום"],[60,1e9,"60 יום ומעלה"]];
-  const sumB=([a,b])=>L.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.left,0);
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>גבייה – מי חייב לי</h1><p class="sub">הזמנות מאושרות שלא שולמו במלואן (לפי הקבלות ב-iCount). תנאי תשלום: ${terms} יום.</p></div><button class="btn gold big-act" id="rChk">💰 בדיקת תשלומים ב-iCount</button></div>
-  <div class="cards"><div class="card"><div class="k">סה״כ חייבים לי</div><div class="v">${MM(L.reduce((x,r)=>x+r.left,0)+inc.reduce((x,i)=>x+num(i.amount),0))}</div><div class="k">${L.length} הזמנות${inc.length?` + ${inc.length} הכנסות ידניות`:""}</div></div>
+async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;db.incomes??=[];
+  const L=db.orders.filter(o=>o.status==="approved"&&!o.paid?.full).map(o=>{const owed=Math.max(0,num(o.gross)-num(o.paid?.sum)),base=(o.approvedAt||o.createdAt||"").slice(0,10),due=(o.payDue||"").slice(0,10)||addDi(base,terms),age=-daysTo(base);
+    const exp=o.expectAmt!==undefined&&o.expectAmt!==""?num(o.expectAmt):owed;const inv=(o.icountDocs||(o.icount?[o.icount]:[])).find(d=>!["order","offer","delcert"].includes(d.doctype));return {o,owed,left:o.expectOff?0:exp,due,age,late:due<t,inv};}).filter(r=>r.owed>0).sort((a,b)=>a.due.localeCompare(b.due));
+  const inc=db.incomes,bk=[[0,30,"עד 30 יום"],[30,60,"30–60 יום"],[60,1e9,"60 יום ומעלה"]];
+  const sumB=([a,b])=>L.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.left,0),totInc=inc.filter(x=>!x.off).reduce((a,x)=>a+num(x.amount),0);
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>גבייה – צפוי להיכנס</h1><p class="sub">כל מה שנכתב כאן נכנס לתזרים. אפשר לשנות לכל הזמנה <b>מתי</b> הכסף צפוי ו<b>כמה</b>, ולהוסיף הכנסות שלא דרך המערכת.</p></div><button class="btn gold big-act" id="rChk">💰 בדיקת תשלומים ב-iCount</button></div>
+  <div class="cards"><div class="card pf-ok"><div class="k">📥 סה״כ צפוי להיכנס</div><div class="v">${MM(L.reduce((x,r)=>x+r.left,0)+totInc)}</div><div class="k">${L.length} הזמנות + ${inc.filter(x=>!x.off).length} הכנסות נוספות</div></div>
     ${bk.map((b,i)=>`<div class="card ${i===2&&sumB(b)?"pf-bad":i===1&&sumB(b)?"pf-mid":""}"><div class="k">${b[2]} מהאישור</div><div class="v">${MM(sumB(b))}</div></div>`).join("")}</div>
-  <div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">נשאר לגבות</th><th>מאז</th><th>חשבונית</th><th></th></tr></thead><tbody>
-  ${L.map(r=>{const c=r.o.customer||{},ph=String(c.phone||"").replace(/\D/g,"").replace(/^0/,"972");return `<tr><td><b>${esc(c.org||c.name||"")}</b>${c.org&&c.name?`<br><small class="muted">${esc(c.name)}</small>`:""}</td><td><a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a></td>
-    <td class="num"><b>${MM(r.left)}</b>${r.o.paid?.sum?`<br><small class="muted">שולם ${MM(r.o.paid.sum)}</small>`:""}</td><td class="${r.age>=60?"bad":r.age>=30?"warn":""}">${r.age} ימים${r.late?' · <b class="bad">עבר מועד</b>':""}</td>
-    <td>${r.inv?`🧾 ${esc(r.inv.docnum||"")}`:'<span class="warn">אין עדיין</span>'}</td><td style="white-space:nowrap">${ph?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${c.name||""}, תודה שבחרתם בנויה במתנה 🎁\nרצינו להזכיר בעדינות את התשלום עבור הזמנה ${r.o.ref||""} בסך ${money(Math.round(r.left))} (כולל מע״מ).\nאם כבר שולם – תודה רבה, ואפשר להתעלם מההודעה 🙏`)}">💬 תזכורת</a>`:""}</td></tr>`;}).join("")||'<tr><td colspan="6" class="muted">אף אחד לא חייב ✓</td></tr>'}</tbody></table></div>
-  ${inc.length?`<h2>הכנסות צפויות שהוזנו ידנית</h2><div class="tablewrap"><table><tbody>${inc.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(fmtDate(x.date||t))}</td><td class="num"><b>${MM(num(x.amount))}</b></td></tr>`).join("")}</tbody></table></div><p class="muted" style="font-size:13px">עריכה: כסף ← 🏦 הוצאות קבועות.</p>`:""}
+  <h2>🎁 הזמנות שלא שולמו</h2><div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">חייבים</th><th>צפוי להיכנס (₪)</th><th>מתי</th><th>חשבונית</th><th></th></tr></thead><tbody>
+  ${L.map((r,i)=>{const c=r.o.customer||{},ph=String(c.phone||"").replace(/\D/g,"").replace(/^0/,"972");return `<tr style="${r.o.expectOff?"opacity:.5":""}"><td><b>${esc(c.org||c.name||"")}</b><br><small class="muted">${r.age} ימים מהאישור${r.late&&!r.o.expectOff?' · <b class="bad">עבר מועד</b>':""}</small></td><td><a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a></td>
+    <td class="num">${MM(r.owed)}${r.o.paid?.sum?`<br><small class="muted">שולם ${MM(r.o.paid.sum)}</small>`:""}</td>
+    <td><input data-ra="${i}" inputmode="decimal" dir="ltr" value="${r.o.expectAmt!==undefined&&r.o.expectAmt!==""?esc(r.o.expectAmt):""}" placeholder="${Math.round(r.owed)}" style="width:110px" ${r.o.expectOff?"disabled":""}></td>
+    <td><input type="date" data-rd="${i}" value="${esc(r.due)}" style="width:150px" ${r.o.expectOff?"disabled":""}></td>
+    <td>${r.inv?`🧾 ${esc(r.inv.docnum||"")}`:'<span class="warn">אין</span>'}</td>
+    <td style="white-space:nowrap">${ph&&!r.o.expectOff?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${c.name||""}, תודה שבחרתם בנויה במתנה 🎁\nרצינו להזכיר בעדינות את התשלום עבור הזמנה ${r.o.ref||""} בסך ${money(Math.round(r.left))} (כולל מע״מ).\nאם כבר שולם – תודה רבה, ואפשר להתעלם מההודעה 🙏`)}">💬 תזכורת</a> `:""}<button class="btn sm ghost" data-roff="${i}" title="${r.o.expectOff?"להחזיר לתזרים":"לא לספור בתזרים (למשל: במחלוקת)"}">${r.o.expectOff?"↩ להחזיר":"🚫 לא לספור"}</button></td></tr>`;}).join("")||'<tr><td colspan="7" class="muted">אף הזמנה לא ממתינה לתשלום ✓</td></tr>'}</tbody></table></div>
+  <p class="muted" style="font-size:12.5px;margin:6px 0 0">שדה "צפוי להיכנס" ריק = כל מה שחייבים. משנים רק אם יודעים שייכנס פחות (הנחה, תשלומים) או בתאריך אחר.</p>
+  <h2>📥 הכנסות נוספות צפויות</h2><p class="sub" style="margin-top:-6px">חשבוניות ישנות, הזמנות טלפוניות, הזמנות עונה שסגרת בעל-פה… כשנכנס – מוחקים.</p>
+  <div class="tablewrap"><table><thead><tr><th>מאיפה / על מה</th><th>סכום (₪, כולל מע״מ)</th><th>מתי</th><th></th></tr></thead><tbody>
+  ${inc.map((x,i)=>`<tr data-ii="${i}" style="${x.off?"opacity:.5":""}"><td><input data-i="name" value="${esc(x.name)}" placeholder="לדוגמה: עיריית הרצליה – מארזי פסח"></td><td><input data-i="amount" inputmode="decimal" dir="ltr" value="${esc(x.amount)}" style="max-width:130px"></td><td><input data-i="date" type="date" value="${esc(x.date)}"></td><td style="white-space:nowrap"><button class="btn sm ghost" data-iok="${i}">✓ נכנס</button> <button class="btn sm ghost" data-irm="${i}">✕</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">אין. לחצו "+ הכנסה צפויה".</td></tr>'}</tbody></table></div>
+  <button class="btn gold" id="rInc" style="margin-top:8px">+ הכנסה צפויה</button>
   <p class="muted" style="font-size:12.5px">💬 התזכורת נפתחת בוואטסאפ לעריכה – שום דבר לא נשלח לבד.</p>`;
   $("#rChk").onclick=async()=>{await checkPayments(true);reView();};
-  document.querySelectorAll("[data-ro]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.ro;render();});}
+  document.querySelectorAll("[data-ro]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.ro;render();});
+  document.querySelectorAll("[data-ra]").forEach(el=>el.onchange=()=>{const o=L[+el.dataset.ra].o,v=el.value.trim();if(v==="")delete o.expectAmt;else o.expectAmt=num(v);logAct(o,`📥 צפוי להיכנס: ${v===""?"כל הסכום":money(num(v))}`);touch();reView();});
+  document.querySelectorAll("[data-rd]").forEach(el=>el.onchange=()=>{const o=L[+el.dataset.rd].o;if(el.value)o.payDue=el.value;else delete o.payDue;logAct(o,`📅 תשלום צפוי ב-${el.value?fmtDate(el.value):"ברירת מחדל"}`);touch();reView();});
+  document.querySelectorAll("[data-roff]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.roff].o;if(o.expectOff)delete o.expectOff;else o.expectOff=true;touch();reView();});
+  document.querySelectorAll("[data-i]").forEach(el=>el.onchange=()=>{const x=db.incomes[+el.closest("tr").dataset.ii],k=el.dataset.i;x[k]=k==="amount"?num(el.value):el.value;touch();if(k!=="name")reView();});
+  document.querySelectorAll("[data-irm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את השורה?"))return;db.incomes.splice(+b.dataset.irm,1);touch();reView();});
+  document.querySelectorAll("[data-iok]").forEach(b=>b.onclick=async()=>{const x=db.incomes[+b.dataset.iok];if(!await askC(`"${x.name||"ההכנסה"}" נכנסה? היא תוסר מהרשימה.`))return;db.incomes.splice(+b.dataset.iok,1);touch();reView();toast("✓ הוסר – הכסף כבר בבנק");});
+  $("#rInc").onclick=()=>{db.incomes.push({id:uid(),name:"",amount:0,date:addDi(t,30)});touch();reView();setTimeout(()=>{const r=document.querySelectorAll('[data-i="name"]');r[r.length-1]?.focus();},150);};}
 // ---- 📤 what I owe ----
 async function renderPay(){const B=await bizLib(),t=todayIso(),L=payItems(B,90),unk=(db.suppliers||[]).reduce((a,x)=>a+supStats(x).ships.filter(s=>supMoney(x,s).state==="unknown").length,0);
   const late=L.filter(r=>r.due&&r.due<t),soon=L.filter(r=>r.due&&r.due>=t&&daysTo(r.due)<=14);
