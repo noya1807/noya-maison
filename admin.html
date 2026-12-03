@@ -33,6 +33,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .subnav button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
 @media (max-width:760px){.subnav{grid-template-columns:1fr 1fr;gap:8px}.subnav button{min-height:74px;padding:12px;column-gap:8px}.subnav button i{font-size:24px}.subnav button span{font-size:14.5px}.subnav button b{font-size:20px}}
 .fu-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #efe4d2;flex-wrap:wrap}.fu-row:last-child{border-bottom:0}.fu-row .who{flex:1;min-width:200px}.fu-row small{color:var(--soft)}
+.back-btn{background:var(--cocoa);color:#fff;border:0;border-radius:999px;padding:8px 18px;font-weight:700;font-size:15px;cursor:pointer}.back-btn:hover{opacity:.9}
 .gsearch{position:relative;flex:1 1 260px;max-width:420px}.gsearch input{width:100%;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px}
 #gRes{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fffdf9;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.15);max-height:420px;overflow:auto;z-index:50}
 #gRes .gr{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0e6d6}#gRes .gr:hover,#gRes .gr.on{background:#f6ecdb}#gRes .gr small{color:var(--soft)}#gRes .gh{padding:6px 12px;font-size:12px;color:var(--soft);background:#faf4ea}
@@ -146,6 +147,7 @@ td input,td select{padding:4px 6px}
 </aside>
 <header>
   <div class="brand">נויה במתנה<small>ניהול פנימי</small></div>
+  <button class="btn back-btn" id="navBack" hidden title="חזרה למסך הקודם (Alt+←)">→ חזרה</button>
   <div class="gsearch"><input id="gQ" type="search" placeholder="🔎 חיפוש: לקוח, טלפון, הזמנה, חשבונית…  (Ctrl+K)" autocomplete="off"><div id="gRes" hidden></div></div>
   <button class="btn sm ghost" id="whoBtn" title="מי עובד על המחשב הזה (נרשם ביומן הפעולות)"></button>
   <span id="saveState"></span>
@@ -316,6 +318,8 @@ $("#gRes").addEventListener("mousedown",e=>{const g=e.target.closest("[data-go]"
 $("#gQ").addEventListener("blur",()=>setTimeout(()=>{$("#gRes").hidden=true;},150));
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל")){e.preventDefault();$("#gQ").focus();$("#gQ").select();}});
 $("#whoBtn").onclick=pickWho;drawWho();
+$("#navBack").onclick=()=>{if(NAV_STACK.length>=2)history.back();};
+document.addEventListener("keydown",e=>{if(e.altKey&&e.key==="ArrowLeft"&&NAV_STACK.length>=2){e.preventDefault();history.back();}});
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
 // 5 main tabs; related screens sit as small tabs under them
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
@@ -325,7 +329,19 @@ const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוו
   cash:[["cash","💸","תזרים ותשלומים",()=>""],["dash","📊","לוח בקרה ורווחיות",()=>""],["agents","🧑‍💼","לפי יועץ/ת",()=>""]],settings:[["settings","⚙️","הגדרות"]]};
 const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
 const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
+// ---------- "→ חזרה": every screen you open is remembered; the button (and the phone / browser back) returns to the previous one ----------
+const NAV_STACK=[];let navRestoring=false;
+const navState=()=>({view,sel,selOrder,ordFilter:typeof ordFilter!=="undefined"?ordFilter:"pending"});
+const navKey=st=>[st.view,st.sel||"",st.selOrder||"",st.view==="orders"&&!st.selOrder?st.ordFilter:""].join("|");
+function navPush(){if(navRestoring)return;const st=navState(),k=navKey(st),last=NAV_STACK[NAV_STACK.length-1];
+  if(last&&last.k===k)return;NAV_STACK.push({k,st});if(NAV_STACK.length>60)NAV_STACK.shift();
+  try{history.pushState({noyaNav:NAV_STACK.length},"");}catch(e){}drawBack();}
+function drawBack(){const b=document.getElementById("navBack");if(b)b.hidden=NAV_STACK.length<2;}
+function navBack(){if(NAV_STACK.length<2)return;NAV_STACK.pop();const {st}=NAV_STACK[NAV_STACK.length-1];
+  navRestoring=true;try{view=st.view;sel=st.sel;selOrder=st.selOrder;if(st.ordFilter)ordFilter=st.ordFilter;document.getElementById("peM")?.remove();render();}finally{navRestoring=false;}drawBack();}
+window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
+  setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
   ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
@@ -1117,6 +1133,7 @@ function renderLinks(){
   document.querySelectorAll("[data-lkd]").forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.lkd];if(!await askC(`למחוק את הקישור של ${x.name}? מי שיפתח אותו יראה את הבונה הרגיל.`))return;L.splice(+b.dataset.lkd,1);touch();await pushClients();renderLinks();});
 }
 function renderOrders(){
+  setTimeout(navPush,0);
   const inWork=o=>o.status==="approved"&&fulOf(o)!=="shipped",isDone=o=>o.status==="approved"&&fulOf(o)==="shipped";
   const byF=k=>db.orders.filter(o=>k==="all"?true:k==="work"?inWork(o):k==="done"?isDone(o):k==="unpaid"?(o.status==="approved"&&!o.paid?.full):o.status===k);
   const work=ordFilter==="work",pend=ordFilter==="pending",bulk=work||pend;
@@ -1590,6 +1607,7 @@ function docShare(o,d){
     toast(files.length?"הקבצים ירדו למחשב – צרפו אותם בהודעה":"אין קבצים לצרף",7000);};}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
+  setTimeout(navPush,0);
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
   const prodOpts=db.products.map(p=>`<option value="${esc(p.sku)}">${esc(p.name)}</option>`).join("");
   $("#view").innerHTML=`<button class="back" id="oBack">→ כל ההזמנות</button>
