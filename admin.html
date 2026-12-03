@@ -77,6 +77,7 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .sup-list{display:flex;flex-direction:column;gap:10px}.sup{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sup.on{border-color:#c9a24f}
 .sup-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}.sup-h>div:first-child{display:flex;flex-direction:column;gap:2px}.sup-n{font-size:16px}
 .sup-k{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}.sup-k b{font-family:var(--display);font-size:17px}.sup-b{padding:4px 16px 16px;border-top:1px dashed var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.seg button{border:0;background:#fff;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;color:var(--cocoa);cursor:pointer}.seg button+button{border-inline-start:1px solid var(--line)}.seg button.on{background:var(--cocoa);color:#fff}
 .po{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}.sup-tl{display:flex;align-items:flex-start;gap:4px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
 .sup-tl .stp{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;font:inherit;color:var(--soft);min-width:66px;padding:0;cursor:default}.sup-tl .stp.own{cursor:pointer}
 .sup-tl .stp i{font-style:normal;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1ebe0;font-size:16px;border:2px solid #e7dccb}
@@ -1886,8 +1887,11 @@ function supStats(x){const k=supKey(x.name),ships=db.shipments.filter(s=>shipSup
 const supPO=(x,s)=>{x.po??={};return x.po[s.id]??={payments:[],stages:{}};};
 function supMoney(x,s){const c=shipCalc(s),k=supKey(x.name),by={};c.lines.filter(l=>supKey(l.supplier||s.supplier)===k).forEach(l=>{by[l.cur]=(by[l.cur]||0)+l.orig;});
   const cur=Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||"USD",total=by[cur]||0,po=supPO(x,s),r=rateOf(s,cur)||0;
-  const paid=s.paid?.goods?total:Math.min(total,(po.payments||[]).reduce((t,p)=>t+num(p.amt),0)),left=Math.max(0,total-paid);
-  return {cur,total,paid,left,rate:r,leftIls:left*r,paidIls:paid*r,due:po.balanceDue||s.due?.goods||s.eta||""};}
+  // payment state set by Moshe: paid / part paid (what is left) / not paid; nothing set yet = unknown, not counted as debt
+  const pays=(po.payments||[]).reduce((t,p)=>t+num(p.amt),0);
+  const state=s.paid?.goods||po.pay==="paid"?"paid":po.pay==="partial"?"partial":po.pay==="unpaid"?"unpaid":pays>0?"partial":"unknown";
+  const left=state==="paid"?0:state==="partial"?(po.pay==="partial"?Math.max(0,num(po.leftAmt)):Math.max(0,total-pays)):state==="unpaid"?total:0,paid=state==="unknown"?0:total-left;
+  return {cur,total,paid,left,state,rate:r,leftIls:left*r,paidIls:paid*r,due:po.balanceDue||s.due?.goods||s.eta||""};}
 const curSym=c=>c==="ILS"?"₪":c==="USD"?"$":c==="EUR"?"€":c+" ";
 const fmtC=(v,c)=>curSym(c)+Math.round(v).toLocaleString("he-IL");
 const SUP_STEPS=[["deposit","💰","מקדמה"],["prod","🏭","בייצור"],["ready","📦","מוכן"],["loaded","🚢","הועמס"],["sea","🌊","בים"],["port","⚓","בנמל"],["wh","🏠","במחסן"]];
@@ -1916,25 +1920,27 @@ function renderSups(){supSync();
   const L=db.suppliers.filter(x=>x.kind===supTab);
   // money owed to suppliers (abroad / local alike)
   const owe=[];L.forEach(x=>supStats(x).ships.forEach(s=>{const m=supMoney(x,s);if(m.left>0.5)owe.push({x,s,m});}));owe.sort((a,b)=>(a.m.due||"9").localeCompare(b.m.due||"9"));
-  const oweT=owe.reduce((t,o)=>t+o.m.leftIls,0),next=owe[0];
+  const oweT=owe.reduce((t,o)=>t+o.m.leftIls,0),next=owe[0],unk=L.reduce((t,x)=>t+supStats(x).ships.filter(s=>supMoney(x,s).state==="unknown").length,0);
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>ספקים</h1><p class="sub">לוחצים על ספק כדי לראות ולערוך הכול.</p></div><button class="btn gold big-act" id="supNew">+ ספק ${supTab==="local"?"בארץ":"בחו״ל"}</button></div>${tiles}
+  ${unk?`<div class="panel" style="padding:10px 14px;border-color:#e8c79a;background:#fff8ec">❔ ב-<b>${unk}</b> הזמנות עוד לא סימנת מצב תשלום. פותחים ספק ולוחצים "✓ שולם הכול", "חלק שולם" או "לא שולם".</div>`:""}
   ${owe.length?`<div class="cards"><div class="card pf-mid"><div class="k">💸 נשאר לשלם לספקים</div><div class="v">${M(oweT)}</div><div class="k">${owe.length} תשלומים פתוחים</div></div>
     <div class="card"><div class="k">📅 התשלום הבא</div><div class="v" style="font-size:20px">${fmtC(next.m.left,next.m.cur)}</div><div class="k">${esc(next.x.name.split(/[ ,]/)[0])} · ${next.m.due?esc(fmtDate(next.m.due))+(daysTo(next.m.due)!==null&&daysTo(next.m.due)<=14?` <b class="${daysTo(next.m.due)<0?"bad":"warn"}">(${daysTo(next.m.due)<0?"עבר":"עוד "+daysTo(next.m.due)+" ימים"})</b>`:""):"בלי תאריך"}</div></div>
     <div class="card"><div class="k">🚦 באיחור בייצור / משלוח</div><div class="v ${L.some(x=>supStats(x).open.some(s=>supTimeline(x,s).late))?"bad":""}">${L.reduce((t,x)=>t+supStats(x).open.filter(s=>supTimeline(x,s).late).length,0)}</div></div></div>`:""}
   ${L.length?`<div class="sup-list">${L.map(x=>{const st=supStats(x),on=supOpen===x.id,sc=supScore(x),left=st.ships.reduce((t,s)=>t+supMoney(x,s).leftIls,0),late=st.open.some(s=>supTimeline(x,s).late);
     return `<div class="sup ${on?"on":""}"><div class="sup-h click" data-so="${esc(x.id)}">
     <div><b class="sup-n">${esc(x.name||"ספק חדש")} ${stars(sc)}</b><small class="muted">${esc([x.city,x.country].filter(Boolean).join(", "))}${st.cats.length?" · "+esc(st.cats.slice(0,3).join(", ")):""}</small></div>
-    <div class="sup-k"><span><b>${st.ships.length}</b> מכולות${st.open.length?` <small class="muted">(${st.open.length} בדרך)</small>`:""}</span><span><b>${st.prods.length}</b> מוצרים</span><span><b>${M(st.landed)}</b> קניות</span>${left>0.5?`<span class="warn">💸 <b>${M(left)}</b> לשלם</span>`:st.ships.length?'<span class="okc">✓ שולם</span>':""}${late?'<span class="bad">⚠️ באיחור</span>':""}${x.phone||x.email?"":'<span class="warn">⚠️ אין פרטי קשר</span>'}</div></div>
+    <div class="sup-k"><span><b>${st.ships.length}</b> מכולות${st.open.length?` <small class="muted">(${st.open.length} בדרך)</small>`:""}</span><span><b>${st.prods.length}</b> מוצרים</span><span><b>${M(st.landed)}</b> קניות</span>${left>0.5?`<span class="warn">💸 <b>${M(left)}</b> לשלם</span>`:st.ships.some(s=>supMoney(x,s).state==="unknown")?'<span class="muted">❔ מצב תשלום לא עודכן</span>':st.ships.length?'<span class="okc">✓ שולם</span>':""}${late?'<span class="bad">⚠️ באיחור</span>':""}${x.phone||x.email?"":'<span class="warn">⚠️ אין פרטי קשר</span>'}</div></div>
     ${on?supBody(x,st,S):""}</div>`;}).join("")}</div>`
   :`<div class="panel" style="text-align:center;padding:30px"><div style="font-size:40px">${supTab==="local"?"🇮🇱":"🌏"}</div><b>עוד אין ${supTab==="local"?"ספקים בארץ":"ספקים בחו״ל"}</b><p class="muted">${supTab==="local"?"למשל: ספק דבש, יין, שוקולד, הדפסה, קרטונים או שליחויות. לוחצים \"+ ספק בארץ\" וממלאים שם, איש קשר וטלפון.":"ספק נוסף לבד ברגע שמזינים מכולה עם שם ספק."}</p></div>`}`;
   bindSups();}
 function supBody(x,st,S){const M=v=>money(Math.round(v))||"₪0";
   const pos=st.ships.map(s=>{const m=supMoney(x,s),tl=supTimeline(x,s),po=supPO(x,s);return `<div class="po">
-    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b class="click" data-sship="${esc(s.id)}">🚢 ${esc(s.name)} <small class="muted">· ${esc(stName(s.status))}${s.eta?" · מגיעה "+esc(fmtDate(s.eta)):""}</small></b>${m.total?`<span>${fmtC(m.total,m.cur)} · שולם <b class="okc">${fmtC(m.paid,m.cur)}</b> · נשאר <b class="${m.left>0.5?"warn":"okc"}">${fmtC(m.left,m.cur)}</b>${m.left>0.5&&m.rate?` <small class="muted">(${M(m.leftIls)})</small>`:""}</span>`:""}</div>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b class="click" data-sship="${esc(s.id)}">🚢 ${esc(s.name)} <small class="muted">· ${esc(stName(s.status))}${s.eta?" · מגיעה "+esc(fmtDate(s.eta)):""}</small></b>${m.total?`<span>${fmtC(m.total,m.cur)}${m.state==="unknown"?' · <span class="muted">❔ מצב תשלום לא עודכן</span>':m.state==="paid"?' · <b class="okc">✓ שולם הכול</b>':` · נשאר <b class="warn">${fmtC(m.left,m.cur)}</b>${m.rate?` <small class="muted">(${M(m.leftIls)})</small>`:""}`}</span>`:""}</div>
     ${tl.html}
-    <div class="row po-pay" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${(po.payments||[]).map((p,i)=>`<span class="pill st-wh">✓ ${fmtC(p.amt,m.cur)} · ${esc(fmtDate(p.at))}${p.note?" · "+esc(p.note):""} <a href="#" data-pdel="${esc(s.id)}:${i}" title="מחיקה">✕</a></span>`).join("")}
-      ${m.left>0.5&&!s.paid?.goods?`<label class="f" style="max-width:130px">תשלום (${esc(m.cur)})<input data-pamt="${esc(s.id)}" inputmode="decimal" dir="ltr" placeholder="${Math.round(m.left)}"></label><label class="f" style="max-width:150px">תאריך<input data-pat="${esc(s.id)}" type="date" value="${new Date().toISOString().slice(0,10)}"></label><label class="f" style="max-width:150px">הערה<input data-pnote="${esc(s.id)}" placeholder="מקדמה / יתרה"></label><button class="btn sm" data-padd="${esc(s.id)}">+ רישום תשלום</button>
-      <label class="f" style="max-width:160px">היתרה לתשלום עד<input type="date" data-pdue="${esc(s.id)}" value="${esc(po.balanceDue||"")}"></label>`:""}</div>
+    ${m.total?`<div class="row po-pay" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><b style="align-self:center">💸 מצב תשלום:</b>
+      <span class="seg">${[["paid","✓ שולם הכול"],["partial","חלק שולם"],["unpaid","לא שולם"]].map(([k,l])=>`<button class="${m.state===k?"on":""}" data-pst="${esc(s.id)}:${k}">${l}</button>`).join("")}</span>
+      ${m.state==="partial"||m.state==="unpaid"?`${m.state==="partial"?`<label class="f" style="max-width:150px">כמה נשאר לשלם (${esc(m.cur)})<input data-pleft="${esc(s.id)}" inputmode="decimal" dir="ltr" value="${po.pay==="partial"?esc(po.leftAmt??""):Math.round(m.left)}"></label>`:""}
+      <label class="f" style="max-width:160px">לשלם עד<input type="date" data-pdue="${esc(s.id)}" value="${esc(po.balanceDue||"")}"></label>`:""}</div>`:""}
     ${s.status==="wh"?`<div class="row po-rate" style="gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><b>⭐ איך היה?</b>${RATE_Q.map(([k,l,o])=>`<label class="f" style="max-width:150px">${l}<select data-rate="${esc(s.id)}:${k}"><option value="">—</option>${o.map(([v,t])=>`<option value="${v}" ${po.rating?.[k]===v?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div>`:""}</div>`;}).join("");
   // reorder: his products, stock and a suggested quantity (to cover twice the minimum or what was sold, rounded to full cartons)
   const ro=st.prods.filter(p=>p.cat!=="EQ").map(p=>{const z=S[p.sku]||{},have=(z.available||0)+(z.transit||0),need=Math.max(num(p.minStock)*2,num(z.consumed))-have,u=num(p.unitsPerCarton)||1;return {p,z,q:need>0?Math.ceil(need/u)*u:0};});
@@ -1975,6 +1981,9 @@ function bindSups(){
   document.querySelector("[data-sdel]")?.addEventListener("click",async()=>{if(!await askC("למחוק את הספק?"))return;db.suppliers=db.suppliers.filter(x=>x!==cur);supOpen="";touch();renderSups();});
   document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=async()=>{const po=supPO(cur,ship(b.dataset.sid)),k=b.dataset.stp;
     if(po.stages[k]){if(!await askC("לבטל את הסימון של השלב הזה?"))return;delete po.stages[k];}else po.stages[k]=new Date().toISOString().slice(0,10);touch();renderSups();});
+  document.querySelectorAll("[data-pst]").forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.pst.split(":"),s0=ship(id),po=supPO(cur,s0);
+    if(k==="paid"&&s0.paid)delete po.leftAmt;if(k!=="paid"&&s0.paid?.goods){s0.paid.goods=false;}po.pay=k;if(k==="partial"&&po.leftAmt===undefined)po.leftAmt=Math.round(supMoney(cur,s0).total/2);touch();renderSups();});
+  document.querySelectorAll("[data-pleft]").forEach(el=>el.onchange=()=>{supPO(cur,ship(el.dataset.pleft)).leftAmt=num(el.value);touch();renderSups();});
   document.querySelectorAll("[data-padd]").forEach(b=>b.onclick=()=>{const id=b.dataset.padd,amt=num(document.querySelector(`[data-pamt="${id}"]`).value);if(!(amt>0)){toast("הקלידו סכום");return;}
     const po=supPO(cur,ship(id));po.payments.push({amt,at:document.querySelector(`[data-pat="${id}"]`).value||new Date().toISOString().slice(0,10),note:document.querySelector(`[data-pnote="${id}"]`).value.trim().slice(0,60)});
     if(!po.stages.deposit)po.stages.deposit=po.payments[0].at;touch();renderSups();toast("✓ התשלום נרשם");});
