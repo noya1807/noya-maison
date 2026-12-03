@@ -259,6 +259,15 @@ const jackMail = (w, test) => notify((test ? "בדיקה: " : "") + "🎰 יצא
    <p>הלקוח ראה את ההודעה שנויה במתנה תעביר <b>21 ארוחות חמות</b> למיזם "האור של אורי".</p>
    <p>זמן: ${new Date(w.at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}</p>
    <p>אחרי שהעברת את התרומה: ממשק הניהול ← הזמנות ← "✓ העברנו את התרומה". רק אז המונה באתר עולה ב-21.</p></div>`);
+// phone push on every new order (ntfy.sh – free app; the topic name is set in the back office settings, empty = off)
+async function ntfyPush(title, body, topic) {
+  try { if (!topic) { const { db } = await readDb(); topic = db?.settings?.ntfyTopic; }
+    topic = String(topic || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60); if (!topic) return { ok: false, error: "אין ערוץ" };
+    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: String(title).slice(0, 200), message: String(body).slice(0, 1000), tags: ["gift"], priority: 4, click: "https://build.noyaglobal.com/admin" }) });
+    return { ok: r.ok, error: r.ok ? "" : "status " + r.status };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; } }
+function orderPush(o) { const c = o.customer || {}, n = Math.max(1, +o.boxes || 1), goods = Math.round((+o.perBox || 0) * n), q = o.kind === "quote";
+  return ntfyPush(`${q ? "📝 הצעת מחיר" : "🎁 הזמנה חדשה"} · ${c.org || c.name || "לקוח"}`, `${o.ref} · ${n} מארזים${goods ? ` · ₪${goods.toLocaleString("he-IL")} לפני מע״מ` : ""}${o.agent ? ` · ${String(o.agent).slice(0, 40)}` : ""}`); }
 // e-mail to the owner on every new order / quote from the builder (same Resend key as the 777 alert)
 const mailedRefs = new Set();
 const escH = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -354,7 +363,7 @@ export default async function handler(req, res) {
       if (o.kind === "call") { if (!okSlot(o.slot)) { res.status(400).json({ error: "bad slot" }); return; } if (!(await takeSlot(o.slot))) { res.status(409).json({ error: "taken" }); return; } }   // load test: validated, never stored or mailed
       await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       if (o.kind === "call") await callMail(o).catch(() => {});
-      else if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); }
+      else if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); await orderPush(o).catch(() => {}); }
       res.status(200).json({ ok: true }); return;
     }
     if (a === "showcase" && req.method === "GET") {   // public, read by every builder visit
@@ -595,6 +604,7 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true, doctype, docnum: d.docnum || d.doc_number || "", url: d.pdf_link || d.doc_url || "", client_id: clientId }); return;
       } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }
     }
+    if (a === "ntfytest" && req.method === "POST") { const r = await ntfyPush("🔔 בדיקה – נויה במתנה", "ההתראות על הזמנות חדשות פועלות ✓"); res.status(200).json(r); return; }
     if (a === "fetchfile" && req.method === "POST") {   // owner only: bring an iCount document (PDF) or a picture of ours into the back office, to attach it when sharing
       const b = await readBody(req) || {}; let u; try { u = new URL(String(b.url || "")); } catch (e) { res.status(400).json({ ok: false, error: "bad url" }); return; }
       if (u.protocol !== "https:" || !/(^|\.)(icount\.co\.il|public\.blob\.vercel-storage\.com)$/i.test(u.hostname)) { res.status(400).json({ ok: false, error: "host not allowed" }); return; }
