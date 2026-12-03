@@ -887,10 +887,13 @@ function renderStock(){
   const list=[...db.products].filter(p=>!q||[p.sku,p.name].some(v=>String(v||"").toLowerCase().includes(q))).sort((a,b)=>a.sku.localeCompare(b.sku));
   const low=db.products.filter(p=>num(p.minStock)>0&&(S[p.sku]?.available||0)<num(p.minStock));
   const value=db.products.reduce((t,p)=>t+Math.max(0,S[p.sku]?.stock||0)*costOf(p.sku),0);
+  // stock value once every container entered in the system has arrived (what is in stock + what is on the way, at cost)
+  const transitV=db.products.reduce((t,p)=>t+Math.max(0,S[p.sku]?.transit||0)*costOf(p.sku),0),openShips=db.shipments.filter(s=>s.status!=="wh"&&(s.items||[]).length).length;
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>מלאי</h1><p class="sub">המלאי מתעדכן לבד: מכולה שסומנה "במחסן" מוסיפה, הזמנה שאושרה מורידה. כאן אפשר לתקן ולספור.</p></div>
     <div class="row">${stockMode==="count"?`<button class="btn ghost" id="cCancel">ביטול</button><button class="btn" id="cSave">שמירת הספירה</button>`:`<button class="btn ghost" id="sCount">ספירת מלאי</button>`}</div></div>
   <div class="cards"><div class="card"><div class="k">מוצרים במלאי</div><div class="v">${db.products.filter(p=>(S[p.sku]?.stock||0)>0).length}</div></div>
-    <div class="card"><div class="k">שווי המלאי (לפי עלות)</div><div class="v">${money(Math.round(value))||"₪0"}</div></div>
+    <div class="card"><div class="k">שווי המלאי (לפי עלות)</div><div class="v">${money(Math.round(value))||"₪0"}</div><div class="k">מה שיש במחסן עכשיו</div></div>
+    <div class="card pf-ok"><div class="k">🚢 שווי אחרי שכל המכולות יגיעו</div><div class="v">${money(Math.round(value+transitV))||"₪0"}</div><div class="k">${transitV?`+${money(Math.round(transitV))} בדרך ב-${openShips} מכולות`:"אין מכולות בדרך"}</div></div>
     <div class="card"><div class="k">מתחת למינימום</div><div class="v ${low.length?"bad":""}">${low.length}</div></div></div>
   ${stockMode==="count"?`<p class="warn">מצב ספירה: הקלידו כמה ספרתם בפועל. שדה ריק = לא נספר. בשמירה המערכת רושמת את ההפרש כתיקון מלאי.</p>`:""}
   <div class="row" style="margin-bottom:10px"><input id="stQ" placeholder="חיפוש לפי שם או מק״ט" value="${esc(stockQ)}" style="max-width:320px"></div>
