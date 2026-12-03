@@ -27,6 +27,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .btn.ghost{background:transparent;color:var(--cocoa)}.btn.sm{padding:4px 11px;font-size:13px}.btn.gold{background:var(--gold);border-color:var(--gold)}
 .btn.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 14px}.subnav button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;color:var(--soft);cursor:pointer}.subnav button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
+.fu-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #efe4d2;flex-wrap:wrap}.fu-row:last-child{border-bottom:0}.fu-row .who{flex:1;min-width:200px}.fu-row small{color:var(--soft)}
 .gsearch{position:relative;flex:1 1 260px;max-width:420px}.gsearch input{width:100%;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px}
 #gRes{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fffdf9;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.15);max-height:420px;overflow:auto;z-index:50}
 #gRes .gr{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0e6d6}#gRes .gr:hover,#gRes .gr.on{background:#f6ecdb}#gRes .gr small{color:var(--soft)}#gRes .gh{padding:6px 12px;font-size:12px;color:var(--soft);background:#faf4ea}
@@ -117,14 +119,10 @@ td input,td select{padding:4px 6px}
 <header>
   <div class="brand">נויה במתנה<small>ניהול פנימי</small></div>
   <nav id="nav">
-    <button data-v="cc">🧭 מרכז שליטה</button>
-    <button data-v="dash" class="on">לוח בקרה</button>
-    <button data-v="ships">מכולות ויבוא</button>
-    <button data-v="cash">תזרים</button>
+    <button data-v="today" class="on">🏠 היום</button>
     <button data-v="orders">הזמנות</button>
-    <button data-v="prods">מוצרים</button>
-    <button data-v="stock">מלאי</button>
-    <button data-v="sups">ספקים</button>
+    <button data-v="prods">מוצרים ומלאי</button>
+    <button data-v="ships">יבוא וספקים</button>
     <button data-v="settings">הגדרות</button>
   </nav>
   <div class="gsearch"><input id="gQ" type="search" placeholder="🔎 חיפוש: לקוח, טלפון, הזמנה, חשבונית…  (Ctrl+K)" autocomplete="off"><div id="gRes" hidden></div></div>
@@ -157,7 +155,7 @@ const DEFAULT_CATS=[["DB","דבש"],["WN","יין ואלכוהול"],["CH","שו
 const DEFAULT_SETTINGS={packT1:3,packT2:4,packT3:5,costCarton:1,markup:3,costFiller:0,costLabor:0,costCard:0,costEngrave:0,shipOne:0,shipIndiv:0,shipVip:0,minMargin:30,vatRate:18};
 const emptyDb=()=>({v:1,products:[],shipments:[],suppliers:[],orders:[],stockAdj:[],settings:{...DEFAULT_SETTINGS},categories:DEFAULT_CATS.map(c=>({...c})),seq:{}});
 
-let db=null,rev="",dirty=false,saving=false,view="dash",sel=null,selOrder=null;
+let db=null,rev="",dirty=false,saving=false,view="today",sel=null,selOrder=null;
 
 // in-page confirmation (native confirm() dialogs are blocked in some browsers / in-app panes)
 function askC(msg){return new Promise(res=>{let m=document.getElementById("askM");if(!m){m=document.createElement("div");m.id="askM";m.innerHTML=`<div class="askb"><div class="askt"></div><div class="row" style="justify-content:flex-start;gap:8px;margin-top:14px"><button class="btn gold" data-a="1">אישור</button><button class="btn ghost" data-a="0">ביטול</button></div></div>`;document.body.appendChild(m);}
@@ -298,9 +296,14 @@ $("#gQ").addEventListener("blur",()=>setTimeout(()=>{$("#gRes").hidden=true;},15
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ל")){e.preventDefault();$("#gQ").focus();$("#gQ").select();}});
 $("#whoBtn").onclick=pickWho;drawWho();
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
+// 5 main tabs; related screens sit as small tabs under them
+const NAV_GROUPS={today:[["today","🏠 היום"],["dash","📊 לוח בקרה"],["cc","🧭 צוות ה-AI"]],orders:[["orders","הזמנות"],["agents","🧑‍💼 לפי יועץ/ת"],["links","🔗 קישורים אישיים"]],prods:[["prods","מוצרים"],["stock","מלאי"]],ships:[["ships","מכולות ויבוא"],["sups","ספקים"],["cash","תזרים"]],settings:[["settings","הגדרות"]]};
+const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
 function render(){
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(["agents","links"].includes(view)?"orders":view)));
-  ({cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
+  ({today:renderToday,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,l])=>`<button class="${k===view?"on":""}" data-sv="${k}">${l}</button>`).join("");
+    $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}}
   bindExceptions();try{navBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
   window.scrollTo(0,0);
@@ -1334,6 +1337,49 @@ function shipEditor(o){
       if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
     touch();close();renderOrder();toast(n?`✓ מחיר המשלוח נקבע: ${money(Math.round(n))} לפני מע״מ`:"✓ המשלוח ללא חיוב");};
   syncMode();(mode()==="per"?$("#shPer"):$("#shTot")).focus();}
+// ---------- follow-ups: who to nudge today, with a ready WhatsApp message (nothing is sent without a click) ----------
+function followups(){const now=Date.now(),D=864e5,out=[],first=o=>String(o.customer?.name||"").trim().split(" ")[0],sig=o=>o.agent&&["משה","אפרת","ליגי"].includes(o.agent)?`${o.agent}, נויה במתנה`:"צוות נויה במתנה";
+  const snoozed=(o,k)=>o.fu?.[k]&&now-new Date(o.fu[k]).getTime()<7*D;
+  db.orders.forEach(o=>{const age=Math.floor((now-new Date(o.createdAt).getTime())/D),hi=`שלום${first(o)?" "+first(o):""},`;
+    if(o.status==="quote"&&age>=3&&!snoozed(o,"quote"))out.push({o,k:"quote",icon:"📝",why:`הצעת מחיר בלי תשובה ${age} ימים`,msg:`${hi}\nרציתי לבדוק אם יש שאלות לגבי הצעת המחיר ${o.ref} למארזי השי 🎁\nנשמח לעזור, להתאים או לעדכן לפי מה שתצטרכו.\n${sig(o)}`});
+    if(o.status==="lead"&&age>=1&&!snoozed(o,"lead"))out.push({o,k:"lead",icon:"💾",why:`שמר מארז בבונה לפני ${age} ימים ועוד לא הזמין`,msg:`${hi}\nראינו ששמרתם מארז בבונה של נויה במתנה 🎁\nרוצים שנעזור להשלים את ההזמנה או להתאים אותו?${o.link?`\n${o.link}`:""}\n${sig(o)}`});
+    if(o.status==="approved"&&["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length&&fulOf(o)!=="shipped"&&!snoozed(o,"addr")){const d=ordDays(o);if(d===null||d<=10)out.push({o,k:"addr",icon:"📎",why:`חסר קובץ כתובות${d!==null?` · יוצא בעוד ${d} ימים`:""}`,msg:`${hi}\nלהזמנת המארזים ${o.ref} עדיין חסר קובץ הכתובות של המקבלים 📎\n${lateLink(o)?`אפשר להעלות אותו כאן: ${lateLink(o)}\n`:""}כדי שנספיק לשלוח בזמן, נשמח לקבל אותו בהקדם 🙏\n${sig(o)}`});}
+    const inv=(o.icountDocs||[]).filter(d=>["invoice","deal"].includes(d.doctype)).slice(-1)[0];
+    if(o.status==="approved"&&inv&&!o.paid?.full&&!snoozed(o,"pay")){const da=Math.floor((now-new Date(inv.at||o.approvedAt).getTime())/D);const terms=num(db.settings.payTermsDays)||30;
+      if(da>=terms)out.push({o,k:"pay",icon:"💰",why:`${IC_TYPES[inv.doctype]} ${inv.docnum} פתוחה ${da} ימים`,msg:`${hi}\nתזכורת ידידותית: ${IC_TYPES[inv.doctype]} ${inv.docnum} עבור הזמנת המארזים ${o.ref} עדיין פתוחה (${money(Math.round(num(o.gross)))} כולל מע״מ).\nנשמח לעדכון לגבי התשלום 🙏${inv.url?`\n${inv.url}`:""}\n${sig(o)}`});}});
+  return out.sort((a,b)=>({pay:0,addr:1,quote:2,lead:3})[a.k]-({pay:0,addr:1,quote:2,lead:3})[b.k]);}
+function followupsHTML(L){return L.length?L.map((f,i)=>`<div class="fu-row"><span style="font-size:22px">${f.icon}</span><div class="who"><b class="cust-link" data-fuc="${i}">${esc(f.o.customer?.org||f.o.customer?.name||f.o.ref)}</b> <span class="muted">· ${esc(f.o.ref||"")}</span><br><small>${esc(f.why)}${f.o.agent?` · 🧑‍💼 ${esc(f.o.agent)}`:""}</small></div>
+    ${waPhone(f.o.customer?.phone)?`<button class="btn sm gold" data-fuwa="${i}">💬 הודעה מוכנה</button>`:`<span class="muted" style="font-size:13px">אין טלפון</span>`}<button class="btn sm ghost" data-fuok="${i}" title="נעלם ל-7 ימים">✓ טופל</button><button class="btn sm ghost" data-fuo="${i}">פתיחה</button></div>`).join(""):`<p class="muted" style="margin:0">אין מעקבים להיום 🎉</p>`;}
+function bindFollowups(L){
+  document.querySelectorAll("[data-fuwa]").forEach(b=>b.onclick=()=>{const f=L[+b.dataset.fuwa];let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+    m.innerHTML=`<div class="pe-box"><b style="font-size:18px">💬 ${esc(f.o.customer?.org||f.o.customer?.name||"")}</b><p class="muted" style="margin:4px 0 8px">${esc(f.why)} · אפשר לערוך לפני השליחה</p><textarea id="fuTx" rows="7" style="width:100%;font:inherit;font-size:14px">${esc(f.msg)}</textarea>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" id="fuNo">ביטול</button><button class="btn gold" id="fuGo">💬 פתיחה בוואטסאפ</button></div></div>`;
+    document.body.appendChild(m);$("#fuNo").onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();};
+    $("#fuGo").onclick=()=>{window.open(`https://wa.me/${waPhone(f.o.customer?.phone)}?text=${encodeURIComponent($("#fuTx").value)}`,"_blank","noopener");(f.o.fu??={})[f.k]=new Date().toISOString();logAct(f.o,`💬 מעקב בוואטסאפ: ${f.why}`);touch();m.remove();render();};});
+  document.querySelectorAll("[data-fuok]").forEach(b=>b.onclick=()=>{const f=L[+b.dataset.fuok];(f.o.fu??={})[f.k]=new Date().toISOString();logAct(f.o,`✓ מעקב סומן כטופל: ${f.why}`);touch();render();toast("✓ ייעלם ל-7 ימים");});
+  document.querySelectorAll("[data-fuo]").forEach(b=>b.onclick=()=>openOrder(L[+b.dataset.fuo].o.id));
+  document.querySelectorAll("[data-fuc]").forEach(b=>b.onclick=()=>customerCard(L[+b.dataset.fuc].o));}
+// ---------- 🏠 "היום": one screen with what needs you now ----------
+function renderToday(){
+  const now=new Date(),D=864e5,appr=db.orders.filter(o=>o.status==="approved"),pend=db.orders.filter(o=>o.status==="pending");
+  const work=appr.filter(o=>fulOf(o)!=="shipped"),out=work.filter(o=>{const d=ordDays(o);return fulOf(o)==="ready"||(d!==null&&d<=1);}).sort((a,b)=>(ordDays(a)??99)-(ordDays(b)??99));
+  const unpaid=appr.filter(o=>(o.icountDocs||[]).some(d=>["invoice","deal"].includes(d.doctype))&&!o.paid?.full),unpaidSum=unpaid.reduce((t,o)=>t+Math.max(0,num(o.gross)-num(o.paid?.sum)),0);
+  const week=appr.filter(o=>now-new Date(o.approvedAt||o.createdAt)<7*D),wNet=week.reduce((t,o)=>t+num(orderCalc(o).net),0),wProfit=week.reduce((t,o)=>t+num(orderCalc(o).profit),0);
+  const L=followups(),hr=now.getHours(),hi=hr<12?"בוקר טוב":hr<17?"צהריים טובים":"ערב טוב";
+  $("#view").innerHTML=`<h1>${hi}${whoAmI()?" "+esc(whoAmI()):""} 👋</h1><p class="sub">${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · מה שצריך אותך היום, במקום אחד</p>
+    <div class="cards">
+      <div class="card click" data-tgo="pending"><div class="k">⏳ ממתינות לאישור</div><div class="v">${pend.length}</div><div class="k">${money(Math.round(pend.reduce((t,o)=>t+num(o.gross),0)))}</div></div>
+      <div class="card click" data-tgo="work"><div class="k">📦 בעבודה</div><div class="v">${work.length}</div><div class="k">${work.reduce((t,o)=>t+num(o.boxes),0).toLocaleString("he-IL")} מארזים</div></div>
+      <div class="card"><div class="k">🚚 יוצא היום / מחר</div><div class="v">${out.length}</div><div class="k">${out.filter(o=>fulOf(o)==="ready").length} מוכנות</div></div>
+      <div class="card click" data-tgo="unpaid"><div class="k">💰 לא שולמו</div><div class="v">${unpaid.length}</div><div class="k">${money(Math.round(unpaidSum))}</div></div>
+    </div>
+    ${exceptionsPanel()}
+    <h2>📞 מעקבים להיום <span class="muted" style="font-size:15px">(${L.length})</span></h2><div class="panel" style="padding:4px 6px">${followupsHTML(L)}</div>
+    <h2>🚚 יוצא היום ומחר</h2>${out.length?`<div class="tablewrap"><table><thead><tr><th>לקוח</th><th>מס׳</th><th class="num">מארזים</th><th>אספקה</th><th>מתי</th><th>שלב</th></tr></thead><tbody>${out.map(o=>`<tr class="click" data-oid="${esc(o.id)}"><td><b>${esc(o.customer?.org||o.customer?.name||"")}</b></td><td class="sku">${esc(o.ref||"")}</td><td class="num">${esc(o.boxes)}</td><td>${esc(DLV_SHORT[o.dlvMode]||"")}</td><td>${urgPill(o)||"—"}</td><td><span class="pill ${fulLabel(o)[1]}">${fulLabel(o)[0]}</span></td></tr>`).join("")}</tbody></table></div>`:'<div class="panel muted">אין משלוחים להיום ומחר.</div>'}
+    <h2>📊 השבוע</h2><div class="cards"><div class="card"><div class="k">הזמנות שאושרו (7 ימים)</div><div class="v">${week.length}</div></div><div class="card"><div class="k">מכירות לפני מע״מ</div><div class="v">${money(Math.round(wNet))}</div></div><div class="card"><div class="k">רווח גולמי</div><div class="v">${money(Math.round(wProfit))}</div><div class="k">${wNet?Math.round(wProfit/wNet*100):0}%</div></div></div>`;
+  document.querySelectorAll("[data-tgo]").forEach(c=>c.onclick=()=>{ordFilter=c.dataset.tgo;view="orders";selOrder=null;render();});
+  document.querySelectorAll("[data-oid]").forEach(tr=>tr.onclick=()=>openOrder(tr.dataset.oid));
+  bindFollowups(L);}
 // ---------- who works on this computer (for the activity log) ----------
 function whoAmI(){try{return localStorage.getItem("noya_admin_who")||"";}catch(e){return "";}}
 function drawWho(){const b=$("#whoBtn");if(b)b.textContent=whoAmI()?`👤 ${whoAmI()}`:"👤 מי אני?";}
