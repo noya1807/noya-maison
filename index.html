@@ -449,6 +449,12 @@ fieldset.dlv.bad .dlv-opts .dlv-opt{border-color:#c0392b}
 .ahead{display:grid;grid-template-columns:64px minmax(140px,1.2fr) minmax(140px,1.4fr) 80px 70px 120px 190px auto;gap:8px;font-size:12px;color:var(--cocoa-soft);padding:0 10px 4px}
 .adm-form{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;max-width:520px}
 .adm-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--cocoa-soft)}
+.card.custom-card{border:2px dashed var(--gold,#b08a4f);background:#fffdf8;cursor:pointer}
+.custom-card .ph{background:#f7efe4}.custom-card .ph img{object-fit:contain;padding:14%}
+.custom-card .custom-go{color:var(--gold,#b08a4f);font-weight:700}
+.cu-sub{display:block;font-size:12px;color:var(--soft,#7a5a48);font-weight:400}
+.cu-edit{border:0;background:none;padding:0;color:var(--gold,#b08a4f);text-decoration:underline;cursor:pointer;font:inherit}
+#cuDesc{font:inherit;width:100%}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(40,25,18,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-in{background:var(--paper);border-radius:18px;padding:18px;width:min(640px,100%);max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .modal-in.narrow{width:min(380px,100%)}
@@ -1652,6 +1658,16 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
     <div class="send"><button class="ghost" id="addCancel">ביטול</button><button class="go" id="addOk">הוספה לקטלוג</button></div>
   </div>
 </div>
+<div class="modal" id="cuModal" hidden role="dialog" aria-modal="true" aria-labelledby="cuH">
+  <div class="modal-in narrow">
+    <h3 id="cuH">✦ פריט בהתאמה אישית</h3>
+    <p class="note" style="margin:4px 0 8px">ספרו לנו מה תרצו להוסיף למארז, גם אם הוא לא מופיע בקטלוג. נאתר את המוצר ונשלח לכם הצעת מחיר אישית.</p>
+    <label>מה תרצו? *<input id="cuWhat" maxlength="80" placeholder="למשל: בקבוק יין, מחברת ממותגת, מטריה"></label>
+    <label><span>פרטים <span class="opt">(לא חובה)</span></span><textarea id="cuDesc" maxlength="300" rows="3" placeholder="צבע, מידה, תקציב משוער, קישור לדוגמה…"></textarea></label>
+    <p class="err" id="cuErr" hidden></p>
+    <div class="send" style="margin-top:6px"><button type="button" class="ghost" id="cuCancel">ביטול</button><button type="button" class="go" id="cuSave">הוספה למארז</button></div>
+  </div>
+</div>
 <div class="modal" id="leadModal" hidden role="dialog" aria-modal="true" aria-labelledby="leadH">
   <div class="modal-in narrow">
     <div id="leadForm">
@@ -1777,11 +1793,22 @@ const PFIELDS=["id","name","desc","price","h","ar","cat","img","role","surf","ri
 const pick=(o,f)=>Object.fromEntries(f.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
 const DEFAULT_CATALOG=JSON.parse(JSON.stringify({v:1,products:P.map(p=>pick(p,PFIELDS)),packs:PACKS,settings:CONFIG}));
 let catalog=DEFAULT_CATALOG;
+// ---- "פריט בהתאמה אישית": the customer describes a product that is not in the catalogue. It lives only in byId (not in P),
+// has no price (so the box becomes "בהצעת מחיר" and Moshe prices it in the back office) and is never drawn in the box picture.
+function customImg(){return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3c48a"/><stop offset="1" stop-color="#b08a4f"/></linearGradient></defs><rect width="200" height="200" rx="28" fill="#f7efe4"/><rect x="10" y="10" width="180" height="180" rx="22" fill="none" stroke="url(#g)" stroke-width="3" stroke-dasharray="9 7"/><path d="M100 46 L112 88 L154 100 L112 112 L100 154 L88 112 L46 100 L88 88 Z" fill="url(#g)"/></svg>');}
+function mkCustom(d){const nm=String(d.name||"").replace(/^✦\s*/,"").slice(0,80);return {id:d.id,name:"✦ "+nm,what:nm,desc:String(d.desc||"").slice(0,300),price:0,custom:true,cat:"custom",img:customImg(),photo:"",h:10,ar:1,role:"stand",surf:.5,hidden:false,engrave:false};}
+function customsLoad(){try{const c=JSON.parse(localStorage.getItem("noya_customs")||"{}");return c&&typeof c==="object"?c:{};}catch(e){return {};}}
+function customsSave(){try{const c={};Object.values(byId).forEach(p=>{if(p&&p.custom)c[p.id]={id:p.id,name:p.what,desc:p.desc};});localStorage.setItem("noya_customs",JSON.stringify(c));}catch(e){}}
+function customsRegister(){const c=customsLoad();for(const k in c)if(/^x[a-z0-9]{3,16}$/.test(k))byId[k]=mkCustom({...c[k],id:k});}
+// a shared box link carries the custom items' names, so the team member who opens it sees them too
+function customsFromNames(names){if(!names||typeof names!=="object")return;for(const k in names)if(/^x[a-z0-9]{3,16}$/.test(k)&&!byId[k])byId[k]=mkCustom({id:k,name:names[k]});}
+const isCustom=id=>!!(byId[id]&&byId[id].custom);
+const pictured=()=>[...cart.keys()].filter(id=>!isCustom(id)).map(id=>byId[id]);   // what goes into the box picture
 function applyCatalog(c){
   catalog=JSON.parse(JSON.stringify(c));
   P.splice(0,P.length,...catalog.products.map(x=>({...x,role:x.role||"stand",surf:x.surf||.5})));
   PACKS.splice(0,PACKS.length,...catalog.packs.map(x=>({...x})));
-  Object.keys(byId).forEach(k=>delete byId[k]);P.forEach(p=>byId[p.id]=p);
+  Object.keys(byId).forEach(k=>delete byId[k]);P.forEach(p=>byId[p.id]=p);customsRegister();
   Object.assign(CONFIG,catalog.settings||{});catalog.settings=JSON.parse(JSON.stringify(CONFIG)); // keep new settings (e.g. quotes) when an older saved catalogue lacks them
 }
 applyCatalog(DEFAULT_CATALOG);
@@ -1866,20 +1893,39 @@ function renderGrid(){
            :`<button class="addc" data-a="inc" aria-label="הוספת ${esc(p.name)} למארז">+</button>`}</div>
       <div class="nm">${esc(p.name)}</div>${p.engrave?`<div class="brand-tag">✨ ניתן למיתוג לוגו (${brandKindOf(p)})</div>`:""}${p.desc?`<div class="ds">${esc(p.desc)}</div>`:""}${stockLine(p)}${p.price?(p.was>p.price?`<div class="pr sale"><s>${ils(p.was)}</s> ${ils(p.price)} <span class="off">-${Math.round((1-p.price/p.was)*100)}%</span>${p.saleNote?`<small>${esc(p.saleNote)}</small>`:""}</div>`:`<div class="pr">${ils(p.price)}</div>`):""}
       ${q&&p.engrave?`<label class="brand-opt"><input type="checkbox" data-brand="${p.id}"${engSel.has(p.id)?" checked":""}> הוסיפו לוגו ב${brandKindOf(p)} <b>+${ils(+p.engravePrice||0)}</b></label>`:""}
-    </article>`}).join("");
+    </article>`}).join("")
+    // always last: a product the customer describes and Moshe prices personally
+    +`<article class="card custom-card" data-custom role="button" tabindex="0" aria-label="הוספת פריט בהתאמה אישית">
+      <div class="ph"><img src="${customImg()}" alt=""></div>
+      <div class="nm">פריט בהתאמה אישית</div><div class="ds">לא מצאתם את מה שחיפשתם? ספרו לנו מה תרצו במארז, ונכין עבורכם הצעת מחיר אישית.</div>
+      <div class="pr custom-go">＋ תארו את הפריט</div></article>`;
 }
 document.getElementById("sortSel").onchange=e=>{sortBy=e.target.value;renderGrid();};
 {const bi=document.getElementById("budIn");if(budget>0)bi.value=budget;
   bi.oninput=()=>{budget=Math.max(0,+bi.value||0);try{budget?localStorage.setItem("noya_budget",budget):localStorage.removeItem("noya_budget");}catch(e){}renderGrid();};}
-gridEl.onclick=e=>{const card=e.target.closest(".card");if(!card)return;const id=card.dataset.id,b=e.target.closest("button[data-a]");
+gridEl.onclick=e=>{if(e.target.closest("[data-custom]")){openCustom();return;}const card=e.target.closest(".card");if(!card)return;const id=card.dataset.id,b=e.target.closest("button[data-a]");
   if(b){if(b.dataset.a==="inc"){if(!cart.has(id))flyToBox(card.querySelector(".ph img"));add(id);}else dec(id);return;}
   if(e.target.closest("[data-qv]"))openQv(id);};
 gridEl.addEventListener("change",e=>{const c=e.target.closest("[data-brand]");if(!c)return;const id=c.dataset.brand;
   c.checked?engSel.add(id):engSel.delete(id);
   if(c.checked)showToast(`נוסף מיתוג לוגו (${brandKindOf(byId[id])}). את הלוגו מעלים בשלב הסיכום ✨`);
   update(true);try{renderEng();renderSumLines();renderQty();}catch(err){}});
-gridEl.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-qv]")){e.preventDefault();openQv(e.target.closest(".card").dataset.id);}};
+gridEl.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-custom]")){e.preventDefault();openCustom();return;}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-qv]")){e.preventDefault();openQv(e.target.closest(".card").dataset.id);}};
 // 7: the picture "jumps" into the box so the customer feels the add
+const cuEl=id=>document.getElementById(id);
+function openCustom(id){const p=id&&byId[id];cuEl("cuWhat").value=p?p.what:"";cuEl("cuDesc").value=p?p.desc:"";cuEl("cuErr").hidden=true;cuEl("cuModal").dataset.edit=p?id:"";
+  cuEl("cuSave").textContent=p?"עדכון":"הוספה למארז";cuEl("cuModal").hidden=false;setTimeout(()=>cuEl("cuWhat").focus(),50);}
+function saveCustom(){const what=cuEl("cuWhat").value.trim(),desc=cuEl("cuDesc").value.trim();
+  if(what.length<2){cuEl("cuErr").textContent="כתבו בכמה מילים איזה פריט תרצו";cuEl("cuErr").hidden=false;return;}
+  const ed=cuEl("cuModal").dataset.edit;
+  if(!ed&&Object.values(byId).filter(p=>p&&p.custom&&cart.has(p.id)).length>=6){cuEl("cuErr").textContent="אפשר עד 6 פריטים בהתאמה אישית במארז";cuEl("cuErr").hidden=false;return;}
+  const id=ed||("x"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+  byId[id]=mkCustom({id,name:what,desc});customsSave();cuEl("cuModal").hidden=true;
+  if(ed){update(true);showToast("הפריט עודכן ✓");}else{add(id);showToast("✦ הפריט נוסף למארז. המחיר יגיע אליכם בהצעת מחיר אישית");}
+  try{renderSumLines();}catch(e){}}
+cuEl("cuSave").onclick=saveCustom;cuEl("cuCancel").onclick=()=>{cuEl("cuModal").hidden=true;};
+cuEl("cuModal").onclick=e=>{if(e.target.id==="cuModal")cuEl("cuModal").hidden=true;};
+cuEl("cuWhat").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();saveCustom();}};
 function flyToBox(img){
   if(!img||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const sc=document.getElementById("scene").getBoundingClientRect(),inView=sc.bottom>60&&sc.top<innerHeight-60;
@@ -2074,7 +2120,7 @@ function evaluate(els,R,side,pkW){
 // ---- 4. compose: search, then fit to the frame and build the draw list ----
 let targets=[], drawn=[], anim={}, manual=new Map();
 function compose(){
-  const all=[...cart.keys()].map(id=>byId[id]), side=variant%2?1:-1, pkW=pack.h*pack.ar;
+  const all=pictured(), side=variant%2?1:-1, pkW=pack.h*pack.ar;
   const R=roles(all), r=rng(977+variant*7919+all.length*131+all.reduce((t,p)=>t+(+p.id),0));
   let best=null;
   for(let t=0;t<320;t++){const els=arrange(R,side,pkW,r),sc=evaluate(els,R,side,pkW);if(!best||sc<best.sc)best={els,sc};}
@@ -2139,7 +2185,7 @@ function recompose(animate){
   Object.keys(anim).forEach(k=>{if(!seen.has(k)){const a=anim[k];a.from={...a.cur};a.to={...a.cur,alpha:0,dead:true};}});
   fresh.clear();t0=now;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
   document.getElementById("emptyMsg").hidden=cart.size>0;
-  renderTip([...cart.keys()].map(id=>byId[id]));
+  renderTip(pictured());
 }
 function frame(now){
   const t=Math.min(1,(now-t0)/520),e=ease(t);
@@ -2251,7 +2297,7 @@ function renderTip(all){
 function rowsHTML(){
   if(!cart.size) return `<p class="hint" style="margin:4px 0">עדיין לא נבחרו מוצרים.</p>`;
   return [...cart].map(([id,q])=>{const p=byId[id];return `<div class="row" data-id="${id}">
-    <img src="${p.img}" alt=""><span>${esc(p.name)}</span>
+    <img src="${p.img}" alt=""><span>${esc(p.name)}${p.custom?`<small class="cu-sub">${p.desc?esc(p.desc)+" · ":""}מחיר בהצעה אישית · <button type="button" class="cu-edit" data-cu="${id}">עריכה</button></small>`:""}</span>
     <span class="mini"><button data-a="inc" aria-label="הוספה">+</button><output>${q}</output><button data-a="dec" aria-label="הפחתה">−</button></span>
     <span class="sum">${pi(p.price*q)}</span><button class="del" data-a="del" aria-label="הסרת ${esc(p.name)}">✕</button></div>`}).join("");
 }
@@ -2259,7 +2305,7 @@ function totalsHTML(t){return `<span>אריזה: ${packLabel()} <button class="c
   <span>מוצרים (${t.count} פריטים)</span><span>${money(t.items)}</span>
   ${brandCost()?`<span>✨ מיתוג לוגו</span><span>${ils(brandCost())}</span>`:""}
   <span class="lbl">מחיר למארז</span><span class="big" id="bigP">${money(t.total+brandCost())}<small class="vatx">לא כולל מע״מ</small></span>`;}
-function onRow(e){const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest(".row").dataset.id;
+function onRow(e){const ce=e.target.closest("[data-cu]");if(ce){openCustom(ce.dataset.cu);return;}const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest(".row").dataset.id;
   ({inc:()=>add(id),dec:()=>dec(id),del:()=>remove(id)})[b.dataset.a]();}
 ["list","list2"].forEach(i=>document.getElementById(i).onclick=onRow);
 
@@ -3064,7 +3110,7 @@ function openPackAsk(next){
   m.onclick=e=>{if(e.target===m){close();}};
   m.hidden=false;}
 async function generateAi(force){
-  if(aiBusy||cart.size<1)return;                       // one run at a time, from the first product
+  if(aiBusy||pictured().length<1)return;                  // one run at a time, from the first product (custom items are not pictured)
   if(pack.none&&!packAsked&&!revealed){packAsked=true;openPackAsk(()=>generateAi(force));return;}
   const key=comboKey();
   if(!aiAvailable){revealed=true;editing=false;aiStale=false;revealedKey=contentKey();setVeil();playReveal();renderAiBar();return;}
@@ -3078,14 +3124,14 @@ async function generateAi(force){
   try{
     // layout sketch = what the live designer drew (products only, no UI)
     const sketch=cv.toDataURL("image/jpeg",.85);
-    const all=[...cart.keys()].map(id=>byId[id]),R=roles(all);
+    const all=pictured(),R=roles(all);
     const hero=R.focal?(R.focal.kind==="tray"?R.focal.riders[0]:R.focal.hero):null;
     // up to 3 products show their own retail box behind them (the biggest/priciest first) — fuller, more premium set
-    const boxed=new Set([...cart.keys()].filter(id=>byId[id].box));   // every product sold in its own box is shown with that box
+    const boxed=new Set([...cart.keys()].filter(id=>byId[id].box&&!isCustom(id)));   // every product sold in its own box is shown with that box
     const SURF=new Set(["p34","p35","p36","p36a","p37","p38","p75","p75a","p82","p83","p59","p69","p115","p116","p124"]);   // boards, trays, plates, placemats
     const REED=new Set(["p105","p106","p108","p109","p110","p111"]);   // reed diffusers (stand on a tray in the AI photo)
     const BOWL=new Set(["p118","p123","p125"]);   // decorative bowls (may hold 1–2 small items)
-    const items=[...cart].map(([id,q])=>{const p=byId[id];return {id,name:p.name,qty:q,heightCm:p.h,widthCm:Math.round((p.h*(p.ar||1))*10)/10,box:boxed.has(id),kind:p.cat==="holder"?"candleholder":SURF.has(id)?"surface":REED.has(id)?"diffuser":BOWL.has(id)?"bowl":p.cat==="candle"?"candle":"",parts:PARTS[id]||null,dims:DIMS[id]||"",flowers:FLOWERS[id]||"",candles:CANDLES[id]||"",
+    const items=[...cart].filter(([id])=>!isCustom(id)).map(([id,q])=>{const p=byId[id];return {id,name:p.name,qty:q,heightCm:p.h,widthCm:Math.round((p.h*(p.ar||1))*10)/10,box:boxed.has(id),kind:p.cat==="holder"?"candleholder":SURF.has(id)?"surface":REED.has(id)?"diffuser":BOWL.has(id)?"bowl":p.cat==="candle"?"candle":"",parts:PARTS[id]||null,dims:DIMS[id]||"",flowers:FLOWERS[id]||"",candles:CANDLES[id]||"",
       role:p===hero?"hero":p.role==="plat"?"tray":p.role==="lean"?"leaning":(byId[id].lie||byId[id].role==="lie")?"lying":R.planes.back.includes(p)?"back":R.planes.front.includes(p)?"front":"middle"};});
     aiCtrl=new AbortController();const to=setTimeout(()=>aiCtrl.abort(),150000);
     const r=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:aiCtrl.signal,
@@ -3538,7 +3584,7 @@ const needLogo=()=>engSel.size>0||(cardOn&&!cardSelf);
 const engKind=id=>bOf(id)&&bOf(id).brandKind==="sleeve"?"חבק":"חריטה";
 const engNames=()=>[...engSel].filter(id=>engQ(id)>0).map(id=>bOf(id).name+((cart.get(id)||1)>1?` × ${cart.get(id)}`:"")+` (${engKind(id)})`).join(", ");
 function renderSumLines(){const t=totals();
-  $("sumLines").innerHTML=[...cart].map(([id,q])=>{const p=byId[id];return `<div class="ln"><img src="${p.img}" alt=""><span>${esc(p.name)}${q>1?` × ${q}`:""}</span><span>${pi(p.price*q)}</span></div>`}).join("")
+  $("sumLines").innerHTML=[...cart].map(([id,q])=>{const p=byId[id];return `<div class="ln"><img src="${p.img}" alt=""><span>${esc(p.name)}${q>1?` × ${q}`:""}${p.custom&&p.desc?`<small class="cu-sub">${esc(p.desc)}</small>`:""}</span><span>${p.custom?"בהצעה":pi(p.price*q)}</span></div>`}).join("")
     +(pack.none?`<div class="ln"><span></span><span>אריזה: ללא</span><span></span></div>`:`<div class="ln"><img src="${pack.img}" alt=""><span>אריזה: ${pack.name}</span><span>${packIsFree(pack)?"ללא חיוב ✓":pi(pack.price)}</span></div>`)
     +(engSel.size?`<div class="ln"><span>✨</span><span>מיתוג לוגו: ${esc(engNames())}</span><span>${ils(engCost())}</span></div>`:"")
     +(cardOn?`<div class="ln"><span>💌</span><span>כרטיס ברכה ממותג</span><span>${ils(cardCost())}</span></div>`:"")
@@ -3767,7 +3813,7 @@ async function openMap(){let m=$("ilMapModal");if(!m){m=document.createElement("
   m.querySelectorAll(".il-dot").forEach(c=>{c.addEventListener("mouseenter",e=>show(c,e));c.addEventListener("click",e=>{e.stopPropagation();show(c,e);});c.addEventListener("mouseleave",()=>{tip.hidden=true;c.classList.remove("on");});});
   $("ilTop").innerHTML=list.slice(0,8).map(([n])=>`<li>${esc(n)}</li>`).join("");}
 function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
-  const one=()=>({items:[...cart].map(([id,q])=>[id,byId[id].name,q,+byId[id].price||0]),pack:pack.none?null:{id:pack.id,name:pack.name,price:packCharge(),listPrice:+pack.price||0,free:packIsFree(pack)},boxes,perBox:orderPer(),engrave:engCost(),card:cardCost()});
+  const one=()=>({items:[...cart].map(([id,q])=>[id,byId[id].name+(byId[id].custom&&byId[id].desc?" – "+byId[id].desc:""),q,+byId[id].price||0]),pack:pack.none?null:{id:pack.id,name:pack.name,price:packCharge(),listPrice:+pack.price||0,free:packIsFree(pack)},boxes,perBox:orderPer(),engrave:engCost(),card:cardCost()});
   const base=BTYPES?(()=>{const types=btFilled().map(i=>withBT(i,()=>({name:BTYPES[i].name,cardImg:BTYPES[i].cardUrl||"",...one()})));
       return {items:types.flatMap(t=>t.items),pack:null,boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
     :{...one(),cardImg:orderImg.url||""};
@@ -4015,7 +4061,7 @@ async function loadSharedBox(){
   history.replaceState(null,"",location.pathname+location.hash);
   try{
     const r=await fetch(SHARE_ENDPOINT+"?box="+id);const j=await r.json().catch(()=>({}));if(!r.ok||!j.box)throw new Error("not found");
-    const b=j.box;
+    const b=j.box;customsFromNames(b.names);(Array.isArray(b.types)?b.types:[]).forEach(x=>customsFromNames(x&&x.names));customsSave();
     if(Array.isArray(b.types)&&b.types.length>1){   // a whole multi-type order was shared for approval
       const ts=b.types.map(x=>{const t=btNew(String(x.name||"מארז").slice(0,18)),it=(x.items||[]).filter(([pid,q])=>byId[pid]&&!byId[pid].hidden&&+q>0);t.cart=new Map(it.map(([pid,q])=>[pid,Math.min(99,+q)]));
         t.pack=x.pack&&x.pack!=="none"?(PACKS.find(k=>k.id===x.pack)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,Math.round(+x.boxes||1)));return t;}).filter(t=>t.cart.size);
