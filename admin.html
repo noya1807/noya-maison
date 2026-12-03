@@ -1952,7 +1952,7 @@ function bindAgPins(){document.querySelectorAll("[data-agsave]").forEach(b=>b.on
     (db.settings.agPins??={})[n]=h;inp.value="";touch();await save$();toast(`✓ הקוד של ${n} נשמר`);renderSettings();});
   document.querySelectorAll("[data-agdel]").forEach(b=>b.onclick=async()=>{const n=b.dataset.agdel;if(!await askC(`לבטל את הקוד של ${n}? היא תנותק מהבונה.`))return;delete db.settings.agPins[n];touch();await save$();toast("הקוד בוטל");renderSettings();});}
 function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindAgPins,0);setTimeout(bindNtfy,0);setTimeout(bindWatch,0);setTimeout(bindWh,0);
-  $("#view").innerHTML=`<h1>הגדרות</h1><p class="sub">קטגוריות, גיבוי ויציאה.</p>
+  $("#view").innerHTML=`<h1>הגדרות</h1><p class="sub">בוחרים נושא – רואים רק אותו.</p>
   <h2>🎉 השעון לחג (פס בראש הבונה)</h2><div class="panel">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="seOn" ${db.settings.season?.on?"checked":""} style="width:18px;height:18px"> להציג את הפס בבונה</label>
     <div class="grid" style="margin-top:8px"><label class="f">שם החג<input id="seName" value="${esc(db.settings.season?.name||"פסח")}"></label><label class="f">תאריך החג<input id="seDate" type="date" value="${esc(db.settings.season?.date||"")}"></label>
@@ -2002,7 +2002,31 @@ function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindAgPins,0);se
   $("#bkFile").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.products)||!Array.isArray(d.shipments))throw new Error("קובץ לא תקין");
     if(!await askC("השחזור יחליף את כל הנתונים הנוכחיים. להמשיך?"))return;db=d;touch();toast("שוחזר");render();}catch(err){toast("השחזור נכשל: "+err.message);}};
   $("#logout").onclick=async()=>{await save();await api("logout",{method:"POST"}).catch(()=>{});location.reload();};
+  setTabsArrange();
 }
+// ---------- settings: big tiles (one subject at a time) + a simple "what's set up" check on top ----------
+let setTab="";
+const SET_GROUPS=[["team","👥","צוות וגישה","קודים ליועצות ולמחסן",["יועצות","מחסן"]],["alerts","🔔","התראות ועדכונים","טלפון ומיילים ללקוחות",["התראות","עדכונים"]],
+  ["builder","🎨","הבונה","שעון לחג ומפת משלוחים",["השעון","מפת"]],["costs","💰","עלויות וקטגוריות","עלויות קבועות ומק״טים",["עלויות","קטגוריות"]],
+  ["icount","🧾","iCount","חשבוניות וסנכרון מוצרים",["iCount"]],["safe","🛡️","בטיחות וגיבוי","שומר לילה, גיבוי ויציאה",["שומר","גיבוי","חשבון"]]];
+function setChecks(){const st=db.settings,ag=Object.keys(st.agPins||{}).length;
+  return [["team",!!st.whPinHash,"קוד לעמדת המחסן",st.whPinHash?"מוגדר":"עוד לא הוגדר"],["team",ag>=3,"קודים ליועצות",`${ag} מתוך 3 (אפרת, ליגי, משה)`],
+    ["alerts",!!st.ntfyTopic,"התראות לטלפון על הזמנה חדשה",st.ntfyTopic?"פעיל":"כבוי"],
+    ["costs",["packT1","packT2","packT3","costCarton"].some(k=>num(st[k])>0),"עלויות קבועות למארז",["packT1","packT2","packT3","costCarton"].some(k=>num(st[k])>0)?"מולאו":"חסר – הרווח יוצג גבוה מהאמת"],
+    ["builder",true,"שעון לחג בבונה",st.season?.on?`מוצג: ${st.season?.name||""}`:"כבוי"]];}
+function setTabsArrange(){const v=$("#view");if(!v)return;const kids=[...v.children];let cur=null;const secs={};
+  kids.forEach(el=>{if(el.tagName==="H2"){const t=el.textContent;const g=(SET_GROUPS.find(G=>G[4].some(w=>t.includes(w)))||SET_GROUPS[5])[0];cur=document.createElement("div");cur.dataset.sec=g;el.before(cur);cur.appendChild(el);(secs[g]??=[]).push(cur);}
+    else if(cur&&el!==cur)cur.appendChild(el);});
+  const ch=setChecks(),miss=g=>ch.filter(c=>c[0]===g&&!c[1]).length;
+  const tiles=document.createElement("div");tiles.className="subnav";
+  tiles.innerHTML=`${tileBtn("",  "✅","מצב ההגדרות",ch.filter(c=>!c[1]).length?`${ch.filter(c=>!c[1]).length} להשלים`:"הכל מוכן",!setTab,"data-stab")}`+SET_GROUPS.map(([k,ic,l])=>tileBtn(k,ic,l,miss(k)?`${miss(k)} להשלים`:"",setTab===k,"data-stab")).join("");
+  const sub=v.querySelector(".sub");sub.after(tiles);
+  const over=document.createElement("div");over.dataset.sec="";
+  over.innerHTML=`<div class="panel"><b style="font-size:17px">מה מוגדר ומה חסר</b><ul class="chk" style="margin-top:10px">${ch.map(([g,ok,l,n])=>`<li class="${ok?"":"w"}"><span>${ok?"✅":"⚠️"}</span><b>${esc(l)}</b><span style="flex:1">${esc(n)}</span><button class="btn sm ${ok?"ghost":"gold"}" data-stab="${g}">${ok?"פתיחה":"להגדרה ←"}</button></li>`).join("")}</ul>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">כל נושא נמצא באריח משלו למעלה. שינויים נשמרים לבד.</p></div>`;
+  tiles.after(over);
+  const show=()=>{v.querySelectorAll("[data-sec]").forEach(d=>d.hidden=d.dataset.sec!==setTab);v.querySelectorAll(".subnav [data-stab]").forEach(b=>b.classList.toggle("on",b.dataset.stab===setTab));};
+  v.querySelectorAll("[data-stab]").forEach(b=>b.addEventListener("click",()=>{setTab=b.dataset.stab;show();window.scrollTo({top:0,behavior:"smooth"});}));show();}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")$("#modal").hidden=true;});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal").hidden=true;});
 </script>
