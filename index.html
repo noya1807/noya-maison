@@ -1434,9 +1434,9 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
     <div class="grid" id="grid"></div>
     <div class="pack-sec" id="packSec">
       <h2>רוצים להוסיף אריזה? <span class="opt">(לא חובה)</span></h2>
-      <p class="hint">המארז מגיע גם בלי אריזה. אריזה שתבחרו תתווסף לתמונת המארז ולמחיר.</p>
+      <p class="hint">המארז מגיע גם בלי אריזה. אריזה שתבחרו תתווסף לתמונת המארז ולמחיר. אפשר לבחור כמה אריזות, ולכל אחת כמות למארז.</p>
       <p class="pack-free" id="packFreeHint" hidden></p>
-      <div class="grid" id="packGrid" role="radiogroup" aria-label="בחירת אריזה"></div>
+      <div class="grid" id="packGrid" role="group" aria-label="בחירת אריזה (אפשר לבחור כמה)"></div>
     </div>
   </section>
 
@@ -1826,12 +1826,27 @@ const SETS=[
 let cart=new Map(); // every visitor starts from an empty box and designs their own
 // "no packaging" is the default: packaging is an optional add-on. h/ar only keep the product scale steady; it is never drawn or charged.
 const NO_PACK={id:"none",name:"ללא אריזה",price:0,h:40,ar:.72,img:"",none:true};
-const packLabel=()=>pack.none?"ללא":pack.name;
-let pack=NO_PACK, bg=BGS[0], cat="all", fresh=new Set(), lastRemoved=null, toastT;
+// Several packagings can go in one box (e.g. a bag and a box on sale). pack = the PRIMARY one (the first chosen):
+// it is the one drawn in the box picture and sent to the AI designer. packQ = its quantity per box;
+// extraPacks = the others, id → quantity per box (never holds pack.id; empty while pack is NO_PACK).
+let pack=NO_PACK, packQ=1, extraPacks=new Map(), bg=BGS[0], cat="all", fresh=new Set(), lastRemoved=null, toastT;
+const clampQ=q=>Math.max(1,Math.min(99,Math.round(+q||1)));
+// every chosen packaging, the primary first: [[packObject, qtyPerBox], …]
+const packList=()=>pack.none?[]:[[pack,packQ],...[...extraPacks].map(([id,q])=>[PACKS.find(k=>k.id===id),q]).filter(([k])=>k)];
+const packSel=()=>packList().map(([k,q])=>[k.id,q]);   // plain [[id,qty],…] for drafts, links and undo
+const packQtyOf=id=>pack.none?0:pack.id===id?packQ:(extraPacks.get(id)||0);
+// [[id,qty]…] (or plain ids, or an old single id) → {pack,packQ,extraPacks}; ok filters which packagings may be used
+function packsFrom(sel,ok){const seen=new Set(),l=[];
+  (Array.isArray(sel)?sel:[sel]).forEach(x=>{const [id,q]=Array.isArray(x)?x:[x,1];const k=PACKS.find(k=>k.id===String(id));if(k&&!seen.has(k.id)&&(!ok||ok(k))){seen.add(k.id);l.push([k,clampQ(q)]);}});
+  return {pack:l[0]?l[0][0]:NO_PACK,packQ:l[0]?l[0][1]:1,extraPacks:new Map(l.slice(1).map(([k,q])=>[k.id,q]))};}
+function setPacks(sel,ok){const r=packsFrom(sel,ok);pack=r.pack;packQ=r.packQ;extraPacks=r.extraPacks;}
+const packLabel=()=>pack.none?"ללא":packList().map(([k,q])=>k.name+(q>1?` × ${q}`:"")).join(" + ");
+// part of the AI-picture / reveal keys: exactly the old pack.id while only one packaging (×1) is chosen
+const packKey=()=>pack.id+(packQ>1?"x"+packQ:"")+[...extraPacks].map(([id,q])=>"+"+id+(q>1?"x"+q:"")).join("");
 const ils=n=>"₪"+(+n||0).toLocaleString("he-IL");
 // Products without a price yet show no price; a box holding any of them is priced by quote (no ₪0 totals, no minimum check).
 const pi=n=>(+n)?ils(n):"";
-const unpriced=()=>[...cart.keys()].some(id=>byId[id]&&!byId[id].price)||(!pack.none&&!pack.price);
+const unpriced=()=>[...cart.keys()].some(id=>byId[id]&&!byId[id].price)||packList().some(([k])=>!k.price);
 const money=n=>unpriced()?"בהצעת מחיר":ils(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -1851,7 +1866,7 @@ function stockLine(p){if(!(p.stock>0))return "";const n=x=>(+x||0).toLocaleStrin
   return `<div class="stk">📦 במלאי: ${n(have)} יח'</div><div class="stk stk-in">🚚 בדרך: ${n(inc)} יח' · צפוי ${etaTxt(p.eta)}</div>`;}
 // order larger than stock → a note for Noya in the order message and back office (the customer is not warned in the builder)
 function stockAlerts(){return [...cart].map(([id,q])=>{const p=byId[id];if(!p||!(p.stock>0))return null;const need=q*boxes;
-  return need>p.stock?`⚠️ חריגה מהמלאי: ${p.name} – הוזמנו ${need.toLocaleString("he-IL")}, במלאי ${p.stock.toLocaleString("he-IL")} (חסרות ${(need-p.stock).toLocaleString("he-IL")}${p.eta?`, מלאי צפוי ${etaTxt(p.eta)}`:""})`:null;}).filter(Boolean).concat(!pack.none&&pack.stock>0&&boxes>pack.stock?[`⚠️ חריגה מהמלאי: אריזה ${pack.name} – הוזמנו ${boxes.toLocaleString("he-IL")}, במלאי ${pack.stock.toLocaleString("he-IL")} (חסרות ${(boxes-pack.stock).toLocaleString("he-IL")})`]:[]);}
+  return need>p.stock?`⚠️ חריגה מהמלאי: ${p.name} – הוזמנו ${need.toLocaleString("he-IL")}, במלאי ${p.stock.toLocaleString("he-IL")} (חסרות ${(need-p.stock).toLocaleString("he-IL")}${p.eta?`, מלאי צפוי ${etaTxt(p.eta)}`:""})`:null;}).filter(Boolean).concat(packList().map(([k,q])=>{const need=q*boxes;return k.stock>0&&need>k.stock?`⚠️ חריגה מהמלאי: אריזה ${k.name} – הוזמנו ${need.toLocaleString("he-IL")}, במלאי ${k.stock.toLocaleString("he-IL")} (חסרות ${(need-k.stock).toLocaleString("he-IL")})`:null;}).filter(Boolean));}
 let sortBy="",budget=0;
 try{budget=+localStorage.getItem("noya_budget")||0;}catch(e){}
 function renderBudget(){
@@ -1865,9 +1880,9 @@ function renderBudget(){
 // The active type always lives in the usual globals (cart, pack, boxes…); the others wait in BTYPES.
 let BTYPES=null, btCur=0;
 let engSel=new Set(), engFiles=[];   // logo branding picks (engraving / sleeve) – chosen on the card or at the summary
-// a logo can also go on the chosen bag (a pack with "engrave"): one logo per box
+// a logo can also go on a chosen bag (a pack with "engrave"): one logo per bag in the box
 const bOf=id=>byId[id]||PACKS.find(k=>k.id===id);
-const engQ=id=>cart.get(id)||(!pack.none&&pack.id===id?1:0);
+const engQ=id=>cart.get(id)||packQtyOf(id);
 function brandCost(){let c=0;for(const id of engSel)c+=(+bOf(id)?.engravePrice||0)*engQ(id);return c;}
 const brandKindOf=p=>p&&p.brandKind==="sleeve"?"חבק":"חריטה";
 function renderGrid(){
@@ -1977,23 +1992,32 @@ function dec(id){const q=cart.get(id);if(!q)return;if(q===1)remove(id);else{cart
 function remove(id){undoSet=null;lastRemoved=[id,cart.get(id)];cart.delete(id);update(true);showToast(`${byId[id].name} הוסר מהמארז`,true);}
 function showToast(m,undo){const t=document.getElementById("toast");document.getElementById("toastMsg").textContent=m;document.getElementById("undo").hidden=!undo;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),5000);}
 let aiSilent=false;
-document.getElementById("undo").onclick=()=>{if(aiBusy&&aiCtrl){aiSilent=true;try{aiCtrl.abort();}catch(e){}}if(undoSet){cart=undoSet[0];pack=undoSet[1];undoSet=null;renderPacks();update(true);}else if(lastRemoved){cart.set(...lastRemoved);fresh.add(lastRemoved[0]);lastRemoved=null;update(true);}document.getElementById("toast").classList.remove("show");};
-document.getElementById("clear").onclick=()=>{if(!cart.size&&pack.none)return;cart.clear();pack=NO_PACK;packAsked=false;renderPacks();update(true);};   // empties products and packaging
+document.getElementById("undo").onclick=()=>{if(aiBusy&&aiCtrl){aiSilent=true;try{aiCtrl.abort();}catch(e){}}if(undoSet){cart=undoSet[0];setPacks(undoSet[1]);undoSet=null;renderPacks();update(true);}else if(lastRemoved){cart.set(...lastRemoved);fresh.add(lastRemoved[0]);lastRemoved=null;update(true);}document.getElementById("toast").classList.remove("show");};
+document.getElementById("clear").onclick=()=>{if(!cart.size&&pack.none)return;cart.clear();setPacks([]);packAsked=false;renderPacks();update(true);};   // empties products and packaging
 
 // ---- Packaging & backgrounds ----
 const packsEl=document.getElementById("packs");
 const packGrid=document.getElementById("packGrid");
-function choosePack(id){const k=id==="none"?NO_PACK:PACKS.find(x=>x.id===id);if(!k||k===pack)return;pack=k;renderPacks();update(true);
-  if(matchMedia("(max-width:980px)").matches)showToast(k.none?"המארז בלי אריזה":`נוספה אריזה: ${k.name}`);}
+// each packaging is toggled on/off on its own ("ללא אריזה" clears them all); the first one chosen stays the primary
+function choosePack(id){
+  if(id==="none"){if(pack.none)return;setPacks([]);renderPacks();update(true);if(matchMedia("(max-width:980px)").matches)showToast("המארז בלי אריזה");return;}
+  const k=PACKS.find(x=>x.id===id);if(!k)return;const on=packQtyOf(id)>0;
+  setPacks(on?packSel().filter(([x])=>x!==id):[...packSel(),[id,1]]);renderPacks();update(true);
+  if(matchMedia("(max-width:980px)").matches)showToast(on?`הוסרה אריזה: ${k.name}`:`נוספה אריזה: ${k.name}`);}
+// quantity of one chosen packaging per box (0 removes it)
+function packStep(id,d){const q=packQtyOf(id)+d;if(q>99)return;
+  setPacks(q<1?packSel().filter(([x])=>x!==id):packSel().map(([x,n])=>[x,x===id?q:n]));renderPacks();update(true);}
 function goToPacks(){document.getElementById("sheet").classList.remove("open");document.getElementById("scrim").classList.remove("open");
   document.getElementById("packSec").scrollIntoView({behavior:"smooth",block:"start"});}
 function renderPacks(){
-  [...engSel].forEach(id=>{if(!byId[id]&&(pack.none||id!==pack.id))engSel.delete(id);});
-  packGrid.innerHTML=`<button class="card pcard" role="radio" aria-checked="${pack.none}" data-id="none">${pack.none?`<span class="tick">נבחר ✓</span>`:""}<div class="ph nopack"><span>ללא אריזה</span></div><div class="nm">ללא אריזה</div><div class="pr"></div><span class="pick">${pack.none?"נבחר":"בחירה"}</span></button>`+PACKS.filter(k=>!k.hidden).slice().sort((a,b)=>isBag(b)-isBag(a)).map(k=>`<button class="card pcard" role="radio" aria-checked="${k===pack}" data-id="${k.id}">${k===pack?`<span class="tick">נבחרה ✓</span>`:""}<div class="ph${k.photo?" photo":""}"><img src="${k.photo||k.img}" alt="" loading="lazy"></div><div class="nm">${k.name}</div>${(k.desc||"").match(/[\d.]+×[\d.]+(?:×[\d.]+)? ס״מ/)?`<div class="pk-dim">מידות: <bdi dir="ltr">${k.desc.match(/[\d.]+×[\d.]+(?:×[\d.]+)?/)[0]}</bdi> ס״מ</div>`:""}${k.engrave?`<div class="pk-logo">✨ אפשר לוגו על השקית +₪${+k.engravePrice||0}</div>`:""}${stockLine(k)}<div class="pr">${packIsFree(k)?`<s class="was">${pi(k.price)}</s> <b class="free">ללא חיוב ✓</b>`:pi(k.price)}</div><span class="pick">${k===pack?"האריזה שלכם":"בחירה"}</span></button>`).join("");
-  packsEl.innerHTML=PACKS.filter(k=>!k.hidden).map(k=>`<button class="pack" aria-pressed="${k===pack}" data-id="${k.id}"><img src="${k.img}" alt=""><span><b>${k.name}</b>${pi(k.price)}</span></button>`).join("");}
-packsEl.onclick=e=>{const b=e.target.closest(".pack");if(!b)return;pack=PACKS.find(k=>k.id===b.dataset.id);renderPacks();update(true);};
+  [...engSel].forEach(id=>{if(!byId[id]&&!packQtyOf(id))engSel.delete(id);});
+  const pl=new Map(packLines().map(l=>[l.k.id,l]));
+  packGrid.innerHTML=`<div class="card pcard" role="checkbox" tabindex="0" aria-checked="${pack.none}" data-id="none">${pack.none?`<span class="tick">נבחר ✓</span>`:""}<div class="ph nopack"><span>ללא אריזה</span></div><div class="nm">ללא אריזה</div><div class="pr"></div><span class="pick">${pack.none?"נבחר":"בחירה"}</span></div>`+PACKS.filter(k=>!k.hidden).slice().sort((a,b)=>isBag(b)-isBag(a)).map(k=>{const l=pl.get(k.id),q=l?l.q:0;return `<div class="card pcard" role="checkbox" tabindex="0" aria-checked="${!!q}" aria-label="${esc(k.name)}" data-id="${k.id}">${q?`<span class="tick">נבחרה ✓</span>`:""}<div class="ph${k.photo?" photo":""}"><img src="${k.photo||k.img}" alt="" loading="lazy">${q?`<div class="qty" role="group" aria-label="כמות למארז"><button type="button" data-pq="-1" aria-label="הסרת יחידה">−</button><output>${q}</output><button type="button" data-pq="1" aria-label="הוספת יחידה">+</button></div>`:""}</div><div class="nm">${k.name}</div>${(k.desc||"").match(/[\d.]+×[\d.]+(?:×[\d.]+)? ס״מ/)?`<div class="pk-dim">מידות: <bdi dir="ltr">${k.desc.match(/[\d.]+×[\d.]+(?:×[\d.]+)?/)[0]}</bdi> ס״מ</div>`:""}${k.engrave?`<div class="pk-logo">✨ אפשר לוגו על השקית +₪${+k.engravePrice||0}</div>`:""}${stockLine(k)}<div class="pr">${l&&q>1&&l.freeQ&&!l.free?`<b class="free">אחת ללא חיוב ✓</b> + ${q-l.freeQ} × ${pi(k.price)}`:(l?l.free:packIsFree(k))?`<s class="was">${pi(k.price)}</s> <b class="free">ללא חיוב ✓</b>`:pi(k.price)}</div><span class="pick">${q?"האריזה שלכם":"בחירה"}</span></div>`;}).join("");
+  packsEl.innerHTML=PACKS.filter(k=>!k.hidden).map(k=>`<button class="pack" aria-pressed="${packQtyOf(k.id)>0}" data-id="${k.id}"><img src="${k.img}" alt=""><span><b>${k.name}</b>${pi(k.price)}</span></button>`).join("");}
+packsEl.onclick=e=>{const b=e.target.closest(".pack");if(!b)return;choosePack(b.dataset.id);};
 document.addEventListener("click",e=>{if(e.target.closest("[data-packs]"))goToPacks();});
-packGrid.onclick=e=>{const b=e.target.closest(".pcard");if(b)choosePack(b.dataset.id);};
+packGrid.onclick=e=>{const b=e.target.closest(".pcard");if(!b)return;const s=e.target.closest("[data-pq]");if(s){packStep(b.dataset.id,+s.dataset.pq);return;}choosePack(b.dataset.id);};
+packGrid.onkeydown=e=>{const b=e.target.matches(".pcard")&&e.target;if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();choosePack(b.dataset.id);requestAnimationFrame(()=>{const n=packGrid.querySelector(`.pcard[data-id="${b.dataset.id}"]`);n&&n.focus();});}};
 const bgsEl=document.getElementById("bgs");
 function renderBgs(){bgsEl.innerHTML=BGS.map(b=>`<button class="sw" title="${b.name}" aria-label="רקע ${b.name}" aria-pressed="${b===bg}" data-id="${b.id}" style="background:${b.wall?`url(${b.wall}) center/cover`:`linear-gradient(${b.w1},${b.w2})`}"></button>`).join("");}
 bgsEl.onclick=e=>{const b=e.target.closest(".sw");if(!b)return;bg=BGS.find(x=>x.id===b.dataset.id);renderBgs();applyBg();};
@@ -2301,7 +2325,7 @@ function rowsHTML(){
     <span class="mini"><button data-a="inc" aria-label="הוספה">+</button><output>${q}</output><button data-a="dec" aria-label="הפחתה">−</button></span>
     <span class="sum">${pi(p.price*q)}</span><button class="del" data-a="del" aria-label="הסרת ${esc(p.name)}">✕</button></div>`}).join("");
 }
-function totalsHTML(t){return `<span>אריזה: ${packLabel()} <button class="chg" data-packs>${pack.none?"הוספה":"החלפה"}</button></span><span>${packIsFree(pack)?"ללא חיוב ✓":pi(pack.price)}</span>
+function totalsHTML(t){const pl=packLines();return (pl.length?pl.map((l,i)=>`<span>אריזה: ${esc(l.k.name)}${l.q>1?` × ${l.q}`:""}${i?"":` <button class="chg" data-packs>החלפה</button>`}</span><span>${l.free?"ללא חיוב ✓":pi(l.charge)}</span>`).join(""):`<span>אריזה: ללא <button class="chg" data-packs>הוספה</button></span><span></span>`)+`
   <span>מוצרים (${t.count} פריטים)</span><span>${money(t.items)}</span>
   ${brandCost()?`<span>✨ מיתוג לוגו</span><span>${ils(brandCost())}</span>`:""}
   <span class="lbl">מחיר למארז</span><span class="big" id="bigP">${money(t.total+brandCost())}<small class="vatx">לא כולל מע״מ</small></span>`;}
@@ -2316,8 +2340,16 @@ function itemsPer(){let items=0;for(const [id,q] of cart)items+=(+byId[id].price
 const isBag=k=>!!k&&!k.none&&/^שקית/.test(k.name);
 function packFreeGap(){const v=itemsPer()+engCost();return v>FREE_PACK_AT?0:Math.max(.01,FREE_PACK_AT-v+.01);}
 function packFree(){return cart.size>0&&itemsPer()+engCost()>FREE_PACK_AT;}
-function packIsFree(k){return !!k&&!k.none&&(isBag(k)||packFree());}
-function packCharge(){return pack.none?0:packIsFree(pack)?0:(+pack.price||0);}
+// Several packagings: window bags stay free (every one of them). Above FREE_PACK_AT ONE paid packaging per box is free:
+// one unit of the most expensive non-bag packaging chosen; every other unit is charged at its price.
+function freePackId(extra){const c=packList().map(([k])=>k).concat(extra?[extra]:[]).filter(k=>!isBag(k));
+  return packFree()&&c.length?c.reduce((a,b)=>(+b.price||0)>(+a.price||0)?b:a).id:null;}
+// one line per chosen packaging: unit price, how many units are free, what the box pays for it
+function packLines(){const fid=freePackId();return packList().map(([k,q])=>{const unit=+k.price||0,freeQ=isBag(k)?q:k.id===fid?1:0;
+  return {k,q,unit,freeQ,free:freeQ>=q,charge:Math.round(unit*(q-freeQ)*100)/100};});}
+// would (one unit of) this packaging be free in the current box?
+function packIsFree(k){return !!k&&!k.none&&(isBag(k)||freePackId(k)===k.id);}
+function packCharge(){return packLines().reduce((s,l)=>s+l.charge,0);}
 function totals(){let items=0,count=0;for(const [id,q] of cart){items+=byId[id].price*q;count+=q;}return {items,count,total:items+packCharge()};}
 function renderPackFree(){const el=document.getElementById("packFreeHint");if(!el)return;
   if(!cart.size){el.hidden=true;return;}el.hidden=false;const gap=packFreeGap();
@@ -2331,7 +2363,7 @@ function update(flash){
   document.getElementById("totals").innerHTML=document.getElementById("totals2").innerHTML=totalsHTML(t);
   document.getElementById("bar").classList.toggle("is-empty",!cart.size);
   rollPrice(r2(t.total+brandCost()));
-  document.getElementById("barC").innerHTML=`${fillRing(cart.size)}${t.count} מוצרים · <button class="bar-pack" data-packs>${pack.none?"+ הוספת אריזה":"אריזה ✓"}</button>`;
+  document.getElementById("barC").innerHTML=`${fillRing(cart.size)}${t.count} מוצרים · <button class="bar-pack" data-packs>${pack.none?"+ הוספת אריזה":extraPacks.size?`${extraPacks.size+1} אריזות ✓`:"אריזה ✓"}</button>`;
   if(flash) document.querySelectorAll("#bigP,#barP").forEach(el=>{el.classList.remove("priceflash");void el.offsetWidth;el.classList.add("priceflash");});
   document.querySelector(".stage .bgs").hidden=cart.size===0;
   layout();
@@ -2405,8 +2437,8 @@ const ORI_TL=[ // "הדרך שלנו ביחד" — oldest first
   const io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}}),{root:d,threshold:.15}):null;d.querySelectorAll(".ori-tl li").forEach(li=>io?io.observe(li):li.classList.add("in"));d.addEventListener("click",e=>{if(e.target===d)d.close();});
   document.getElementById("oriCard")?.addEventListener("click",open);const ln=document.getElementById("setsOri");if(ln){ln.style.cursor="pointer";ln.setAttribute("role","button");ln.tabIndex=0;ln.addEventListener("click",open);ln.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});}})();
 setsEl.onclick=e=>{const b=e.target.closest(".set");if(!b)return;const x=SETS[+b.dataset.i];
-  const prev=[new Map(cart),pack];cart=new Map(x.items.map(id=>[id,1]));x.items.forEach(id=>fresh.add(id));
-  pack=PACKS.find(k=>k.id===x.pack)||NO_PACK;manual.clear();renderPacks();update(true);
+  const prev=[new Map(cart),packSel()];cart=new Map(x.items.map(id=>[id,1]));x.items.forEach(id=>fresh.add(id));
+  setPacks([x.pack]);manual.clear();renderPacks();update(true);
   lastRemoved=null;undoSet=prev;showToast(`נטען מארז השראה "${x.name}"`,true);};
 let undoSet=null;
 // ===================== 🎲 "הפתיעו אותי": two quick taps (for whom + budget) → a slot-machine spin lands on a ready box =====================
@@ -2681,10 +2713,10 @@ function rwResult(t){const pk=rw.pockets[t];let p=pk&&!pk.gold?pk:null;
   setTimeout(()=>{rwTray();const slot=$("rwTray").children[k],sr=slot.getBoundingClientRect(),pr=pop.getBoundingClientRect();
     pop.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${sr.left+sr.width/2-(pr.left+pr.width/2)}px),calc(-50% + ${sr.top+sr.height/2-(pr.top+pr.height/2)}px)) scale(.3)`,opacity:.2}],{duration:600,easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=()=>{pop.remove();
       slot.classList.add("pop");rw.busy=false;if(!full){rwFill();rwMsg("סובבו שוב למוצר הבא 🎡");}else{rwMsg("🎉 המגש מוכן! אפשר להחליף מוצר עם 🔄 או להכניס למארז");}rwTray();};},1100);}
-function rwTake(){if(rw.busy||!rw.tray.every(Boolean))return;rw.busy=true;const items=rw.tray.slice(),prev=[new Map(cart),pack],d=$("rwModal"),box=d.querySelector(".mr");
+function rwTake(){if(rw.busy||!rw.tray.every(Boolean))return;rw.busy=true;const items=rw.tray.slice(),prev=[new Map(cart),packSel()],d=$("rwModal"),box=d.querySelector(".mr");
   const fl=[...document.querySelectorAll("#rwTray .rw-slot img")].map(im=>({src:im.src,r:im.getBoundingClientRect()}));
   sPayout();buzz([15,30,15,30,15]);
-  setTimeout(()=>{cart=new Map(items.map(p=>[p.id,1]));items.forEach(p=>fresh.add(p.id));pack=PACKS.find(k=>!k.hidden&&isBag(k))||NO_PACK;manual.clear();renderPacks();update(true);undoSet=prev;const key=comboKey();
+  setTimeout(()=>{cart=new Map(items.map(p=>[p.id,1]));items.forEach(p=>fresh.add(p.id));setPacks([PACKS.find(k=>!k.hidden&&isBag(k))?.id]);manual.clear();renderPacks();update(true);undoSet=prev;const key=comboKey();
     scene.scrollIntoView({block:"center"});
     box.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.82)",opacity:0}],{duration:450,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished.then(()=>{rw.busy=false;box.getAnimations().forEach(a=>a.cancel());rwClose();});
     let n=0;const all=()=>{const sh=document.createElement("div");sh.className="scene-shine";scene.appendChild(sh);setTimeout(()=>sh.remove(),900);showToast("🎡 המארז נכנס! עוד רגע הוא נחשף ✨",true);
@@ -2802,7 +2834,7 @@ function cometFly(o,i,n,onLand){const sc=scene.getBoundingClientRect(),x0=o.r.le
       sp.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${(Math.random()-.5)*16}px),calc(-50% + ${8+Math.random()*14}px)) scale(.2)`,opacity:0}],{duration:420+Math.random()*260,easing:"ease-out"}).onfinish=()=>sp.remove();}
     if(u<1)requestAnimationFrame(fr);else{im.remove();landFx("scene",x2,y2);onLand&&onLand();}};
   requestAnimationFrame(fr);}
-function surTake(){const pick=sur.pick;if(!pick||sur.busy)return;sur.busy=true;const prev=[new Map(cart),pack];
+function surTake(){const pick=sur.pick;if(!pick||sur.busy)return;sur.busy=true;const prev=[new Map(cart),packSel()];
   const d=$("surModal"),box=d.querySelector(".mr.sur"),slot=$("surSlot"),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const fl=[...document.querySelectorAll("#surReels .reel-win img")].map(im=>({src:im.src,r:im.getBoundingClientRect()}));
   d.querySelectorAll("#surAct button,.jp-take,.jp-again").forEach(b=>b.disabled=true);
@@ -2812,7 +2844,7 @@ function surTake(){const pick=sur.pick;if(!pick||sur.busy)return;sur.busy=true;c
   const T=reduce?0:380;
   setTimeout(()=>{
     cart=new Map(pick.items.map(p=>[p.id,1]));pick.items.forEach(p=>fresh.add(p.id));
-    pack=PACKS.find(k=>!k.hidden&&isBag(k))||NO_PACK;manual.clear();renderPacks();update(true);undoSet=prev;const key=comboKey();
+    setPacks([PACKS.find(k=>!k.hidden&&isBag(k))?.id]);manual.clear();renderPacks();update(true);undoSet=prev;const key=comboKey();
     scene.scrollIntoView({block:"center"});
     const done=()=>{sur.busy=false;slot.classList.remove("payout");box.getAnimations().forEach(a=>a.cancel());surClose();};
     if(reduce){done();}else box.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.82)",opacity:0}],{duration:450,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished.then(done);
@@ -2886,8 +2918,8 @@ const AI_ENDPOINT=window.NOYA_AI_ENDPOINT||"api/design";
 let aiAvailable=false, aiBusy=false, aiStale=false, aiCache=new Map(), aiCurrent=null, aiCtrl=null, revealed=false, revealedKey=null, editing=false;
 const aiImg=document.getElementById("aiImg"), aiLoad=document.getElementById("aiLoad"), aiTag=document.getElementById("aiTag"), veil=document.getElementById("veil");
 fetch(AI_ENDPOINT+"?ping=1").then(r=>r.ok?r.json():null).then(j=>{aiAvailable=!!(j&&j.ok);renderAiBar();onCartChanged();}).catch(()=>{aiAvailable=false;renderAiBar();});
-const comboKey=()=>[...cart].map(([id,q])=>id+"x"+q).sort().join(",")+"|"+pack.id+"|"+bg.id+"|"+variant+"|"+[...manual].map(([k,m])=>k+Math.round(m.dx*100)+"/"+Math.round(m.dy*100)).join(",");
-const contentKey=()=>[...cart].map(([id,q])=>id+"x"+q).sort().join(",")+"|"+pack.id;
+const comboKey=()=>[...cart].map(([id,q])=>id+"x"+q).sort().join(",")+"|"+packKey()+"|"+bg.id+"|"+variant+"|"+[...manual].map(([k,m])=>k+Math.round(m.dx*100)+"/"+Math.round(m.dy*100)).join(",");
+const contentKey=()=>[...cart].map(([id,q])=>id+"x"+q).sort().join(",")+"|"+packKey();
 function showAi(src){
   const on=!!src&&!editing&&cart.size>=1;
   if(on&&aiImg.getAttribute("src")!==src)aiImg.src=src;
@@ -3104,7 +3136,7 @@ function openPackAsk(next){
   document.getElementById("paFree").innerHTML=packFree()?`<b>ובמארז שלכם – כל האריזות ללא חיוב ✓</b>`:`שקית עם חלון ללא חיוב. במארז מעל ₪${FREE_PACK_AT} – גם תיק יוטה או קופסה עלינו.`;
   document.getElementById("paGrid").innerHTML=list.map(k=>`<button type="button" class="pa-card" data-id="${k.id}"><img src="${k.photo||k.img}" alt="" loading="lazy"><span class="nm">${esc(k.name)}</span><span class="pr">${packIsFree(k)?"ללא חיוב ✓":pi(k.price)}</span></button>`).join("");
   const close=()=>{m.hidden=true;};
-  document.getElementById("paGrid").onclick=e=>{const b=e.target.closest(".pa-card");if(!b)return;pack=PACKS.find(k=>k.id===b.dataset.id);renderPacks();update(true);close();next&&next();};
+  document.getElementById("paGrid").onclick=e=>{const b=e.target.closest(".pa-card");if(!b)return;setPacks([b.dataset.id]);renderPacks();update(true);close();next&&next();};
   document.getElementById("paSkip").onclick=()=>{close();next&&next();};
   document.getElementById("paAll").onclick=()=>{close();goToPacks();};
   m.onclick=e=>{if(e.target===m){close();}};
@@ -3221,7 +3253,7 @@ function shareText(){const t=totals();
 let sharing=false, shareReady=null; // shareReady: a prepared phone share, so a second tap can share instantly
 const ctaLine=()=>shareMode==="spread"?"עצבו את המארז שלכם ✨":"לצפייה במארז ולאישור:";
 // the box "recipe" saved next to a shared picture (all box types in multi mode, so the approver gets the whole order)
-function boxPayload(mode){const one=()=>({items:[...cart],pack:pack.id,boxes,names:Object.fromEntries([...cart.keys()].map(id=>[id,byId[id].name])),prices:Object.fromEntries([...cart.keys()].map(id=>[id,+byId[id].price||0])),packName:pack.none?"ללא":pack.name,per:unpriced()?0:r2(orderPer())});
+function boxPayload(mode){const one=()=>({items:[...cart],pack:pack.id,packs:packSel(),boxes,names:Object.fromEntries([...cart.keys()].map(id=>[id,byId[id].name])),prices:Object.fromEntries([...cart.keys()].map(id=>[id,+byId[id].price||0])),packName:packLabel(),per:unpriced()?0:r2(orderPer())});
   const b={...one(),bg:bg.id,variant,mode};
   if(BTYPES&&mode!=="order"){btSnap();const f=btFilled();if(f.length>1)b.types=f.map(i=>withBT(i,()=>({name:BTYPES[i].name,...one()})));}
   return b;}
@@ -3307,7 +3339,7 @@ async function shareStory(btn){if(btn.disabled)return;btn.disabled=true;const wa
   finally{btn.disabled=false;btn.textContent=was;}}
 function loadImg(src){return new Promise((ok,no)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>ok(im);im.onerror=no;im.src=src;});}
 async function boxCard(src,order){
-  const snap={items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean),pack,total:totals().total};   // taken now: the box may change while images load
+  const snap={items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean),pack:pack.none?"":packLabel(),total:totals().total};   // taken now: the box may change while images load
   await (document.fonts&&document.fonts.ready);
   const [im,logo,qr]=await Promise.all([loadImg(src),loadImg("img/icon-192.png").catch(()=>null),loadQR().catch(()=>null)]);
   const W=1200,P=64,iw=W,ih=Math.round(im.naturalHeight*W/im.naturalWidth);
@@ -3318,7 +3350,7 @@ async function boxCard(src,order){
   x.font=`500 30px ${BF}`;const maxW=W-2*P-40;const lines=[];
   items.forEach(t=>{const words=t.split(" ");let cur="";words.forEach(w=>{const n=cur?cur+" "+w:w;if(x.measureText(n).width>maxW&&cur){lines.push([cur,lines.length&&lines[lines.length-1][2]===t?false:true,t]);cur=w;}else cur=n;});lines.push([cur,!lines.length||lines[lines.length-1][2]!==t,t]);});
   const ordLines=order?[order.org?["ארגון",order.org]:null,["כמות",order.boxes+" מארזים"],order.dlv?["אספקה",order.dlv]:null].filter(Boolean):[];
-  const LH=46, head=120, list=lines.length*LH, packH=pk.none?0:56, priceH=110, foot=290, ordH=order?ordLines.length*48+(order.total?84:0)+40:0;
+  const LH=46, head=120, list=lines.length*LH, packH=pk?56:0, priceH=110, foot=290, ordH=order?ordLines.length*48+(order.total?84:0)+40:0;
   const H=ih+P+head+list+packH+priceH+ordH+foot;
   c.width=W;c.height=H;x.direction="rtl";
   x.fillStyle="#f7efe4";x.fillRect(0,0,W,H);
@@ -3334,7 +3366,7 @@ async function boxCard(src,order){
   // items
   x.font=`500 30px ${BF}`;x.fillStyle="#3f271c";
   lines.forEach(([t,first])=>{if(first){x.fillStyle="#b08a4f";x.beginPath();x.arc(W-P-8,y+LH/2-2,6,0,Math.PI*2);x.fill();x.fillStyle="#3f271c";}x.fillText(t,W-P-28,y+LH/2);y+=LH;});
-  if(!pk.none){x.font=`400 27px ${BF}`;x.fillStyle="#6e4d3b";x.fillText("אריזה: "+pk.name,W-P,y+LH/2+6);y+=packH;}
+  if(pk){x.font=`400 27px ${BF}`;x.fillStyle="#6e4d3b";x.fillText("אריזה: "+pk,W-P,y+LH/2+6);y+=packH;}
   // price
   y+=22;x.fillStyle="rgba(176,138,79,.35)";x.fillRect(P,y,W-2*P,2);y+=24;
   const t={total:snap.total};x.fillStyle="#3f271c";x.font=`700 54px ${DF}`;x.textAlign="right";const pr=order?(order.per?ils(order.per):"בהצעת מחיר"):ils(t.total);x.fillText(pr,W-P,y+30);
@@ -3366,7 +3398,7 @@ function typeImg(i){if(i===btCur)return revealed&&!aiImg.hidden&&aiImg.src?aiImg
 async function multiCard(){
   btSnap();const f=btFilled();
   const data=f.map(i=>withBT(i,()=>({name:BTYPES[i].name,src:typeImg(i),photos:[...cart.keys()].map(id=>byId[id]&&(byId[id].photo||byId[id].img)).filter(Boolean).slice(0,4),items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean),
-    pack:pack.none?"":pack.name,boxes,per:unpriced()?0:r2(orderPer())})));
+    pack:pack.none?"":packLabel(),boxes,per:unpriced()?0:r2(orderPer())})));
   const tot=unpriced()?0:orderGoods(),nb=totalBoxes();
   await (document.fonts&&document.fonts.ready);
   const [logo,qr,...ims]=await Promise.all([loadImg("img/icon-192.png").catch(()=>null),loadQR().catch(()=>null),...data.map(d=>d.src?loadImg(d.src).catch(()=>null):Promise.resolve(null))]);
@@ -3461,11 +3493,11 @@ let boxes=1, orderText="", lastSend=null, orderRef="", lateKey="";   // one orde
 const $=id=>document.getElementById(id);
 // ===================== Multi box types (עובדים · הנהלה · לקוחות) =====================
 const BT_NAMES=["עובדים","הנהלה","לקוחות ושותפים","VIP","ספקים","מארז 6"];
-function btNew(name){return {name,cart:new Map(),pack:NO_PACK,manual:new Map(),boxes:1,engSel:new Set(),cardOn:false,cardSelf:false,budget:0,revealed:false,revealedKey:null,aiCurrent:null,img:"",cardUrl:""};}
-function btSnap(){if(!BTYPES)return null;const t=BTYPES[btCur];Object.assign(t,{cart,pack,manual,boxes,engSel,cardOn,cardSelf,budget,revealed,revealedKey,aiCurrent});return t;}
-function btUse(t){cart=t.cart;pack=t.pack;manual=t.manual;boxes=t.boxes;engSel=t.engSel;cardOn=t.cardOn;cardSelf=t.cardSelf;}
+function btNew(name){return {name,cart:new Map(),pack:NO_PACK,packQ:1,extraPacks:new Map(),manual:new Map(),boxes:1,engSel:new Set(),cardOn:false,cardSelf:false,budget:0,revealed:false,revealedKey:null,aiCurrent:null,img:"",cardUrl:""};}
+function btSnap(){if(!BTYPES)return null;const t=BTYPES[btCur];Object.assign(t,{cart,pack,packQ,extraPacks,manual,boxes,engSel,cardOn,cardSelf,budget,revealed,revealedKey,aiCurrent});return t;}
+function btUse(t){cart=t.cart;pack=t.pack;packQ=t.packQ||1;extraPacks=t.extraPacks||new Map();manual=t.manual;boxes=t.boxes;engSel=t.engSel;cardOn=t.cardOn;cardSelf=t.cardSelf;}
 // run fn as if box type i were the active one (no drawing), then put everything back
-function withBT(i,fn){if(!BTYPES||i===btCur)return fn();btSnap();const keep={cart,pack,manual,boxes,engSel,cardOn,cardSelf};btUse(BTYPES[i]);try{return fn();}finally{btUse(keep);}}
+function withBT(i,fn){if(!BTYPES||i===btCur)return fn();btSnap();const keep={cart,pack,packQ,extraPacks,manual,boxes,engSel,cardOn,cardSelf};btUse(BTYPES[i]);try{return fn();}finally{btUse(keep);}}
 const btFilled=()=>BTYPES?BTYPES.map((t,i)=>i).filter(i=>(i===btCur?cart:BTYPES[i].cart).size>0):[];
 function totalBoxes(){if(!BTYPES)return boxes;btSnap();const f=btFilled();return f.length?f.reduce((n,i)=>n+BTYPES[i].boxes,0):boxes;}
 function orderGoods(){if(!BTYPES)return r2(orderPer()*boxes);btSnap();return r2(btFilled().reduce((n,i)=>n+withBT(i,()=>orderPer()*boxes),0));}
@@ -3508,7 +3540,7 @@ $("modePick").addEventListener("click",e=>{const b=e.target.closest("[data-mode]
   else btDisable();});
 // ---- autosave: the box (or all box types) waits in this browser until the customer comes back ----
 var draftT=null;
-function draftData(){const one=()=>({items:[...cart],pack:pack.id,boxes,eng:[...engSel],cardOn});
+function draftData(){const one=()=>({items:[...cart],pack:pack.id,packs:packSel(),boxes,eng:[...engSel],cardOn});
   if(BTYPES){btSnap();return {v:1,at:Date.now(),cur:btCur,types:BTYPES.map((t,i)=>withBT(i,()=>({name:t.name,budget:+t.budget||0,...one()})))};}
   return {v:1,at:Date.now(),one:one()};}
 function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d=draftData();const empty=d.one?!d.one.items.length:!d.types.some(t=>t.items.length);
@@ -3516,11 +3548,11 @@ function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>{try{const d=dra
 function restoreDraft(){let d=null;try{d=JSON.parse(localStorage.getItem("noya_draft")||"null");}catch(e){}
   if(!d||d.v!==1||Date.now()-(+d.at||0)>45*864e5)return false;
   const fix=o=>{const items=(o.items||[]).filter(([id,q])=>byId[id]&&!byId[id].hidden&&+q>0);const t=btNew(o.name||"");t.cart=new Map(items.map(([id,q])=>[id,Math.min(99,+q)]));
-    t.pack=o.pack&&o.pack!=="none"?(PACKS.find(k=>k.id===o.pack&&!k.hidden)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&t.pack.id===id))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.budget=+o.budget||0;return t;};
+    Object.assign(t,packsFrom(Array.isArray(o.packs)?o.packs:[o.pack],k=>!k.hidden));t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&(t.pack.id===id||t.extraPacks.has(id))))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.budget=+o.budget||0;return t;};
   if(d.types&&d.types.length>1){const ts=d.types.map(fix);if(!ts.some(t=>t.cart.size))return false;BTYPES=ts;btCur=Math.min(ts.length-1,Math.max(0,+d.cur||0));btEnter(btCur);renderModePick();}
   else{const t=fix(d.one||(d.types||[])[0]||{});if(!t.cart.size)return false;btUse(t);renderPacks();update(false);}
   const n=$("resumeNote");n.hidden=false;n.innerHTML=`✓ המשכנו מהמקום שעצרתם${BTYPES?` (${BTYPES.length} סוגי מארזים)`:""} · <button type="button" id="resumeNew">התחלה מחדש</button>`;
-  $("resumeNew").onclick=()=>{BTYPES=null;btCur=0;cart=new Map();manual=new Map();pack=NO_PACK;boxes=1;engSel=new Set();cardOn=false;revealed=false;showAi(null);renderPacks();update(true);renderBT();renderModePick();n.hidden=true;try{localStorage.removeItem("noya_draft");}catch(e){}};
+  $("resumeNew").onclick=()=>{BTYPES=null;btCur=0;cart=new Map();manual=new Map();setPacks([]);boxes=1;engSel=new Set();cardOn=false;revealed=false;showAi(null);renderPacks();update(true);renderBT();renderModePick();n.hidden=true;try{localStorage.removeItem("noya_draft");}catch(e){}};
   return true;}
 // ---- "save my box": a link back to the box(es) + a warm lead in the back office (nothing is sent automatically) ----
 function openLead(){if(!cart.size&&!(BTYPES&&btFilled().length)){showToast("הוסיפו קודם מוצר אחד לפחות");return;}
@@ -3567,7 +3599,7 @@ function dlvDetail(){const v=id=>($(id).value||"").trim();if(!dlvPicked())return
     return `לכתובת אחת${a?": "+a:""}${who.filter(Boolean).length?` · מקבל: ${who.filter(Boolean).join(" ")}`:""}`;}
   const c=addrFiles.find(x=>x.url)?.count;return `${m==="vip"?"VIP ":""}לכל מקבל · ${c?c+" כתובות בקובץ":"קובץ כתובות יישלח"}`;}
 const orderInfo=()=>({org:($("fOrg").value||"").trim(),boxes:BTYPES?boxes:totalBoxes(),dlv:dlvDetail(),per:unpriced()?0:r2(orderPer()),total:unpriced()?0:(BTYPES?r2(orderPer()*boxes):grandTotal()),setName:BTYPES?BTYPES[btCur].name:""});
-const orderKey=()=>JSON.stringify([$("sumImg").src.length,$("sumImg").src.slice(-40),[...cart],pack.id,orderInfo()]);
+const orderKey=()=>JSON.stringify([$("sumImg").src.length,$("sumImg").src.slice(-40),[...cart],packKey(),orderInfo()]);
 let orderCardT=null,orderCardP=null;
 function makeOrderCard(){const key=orderKey(),src=$("sumImg").src;if(!src||!shareAvailable)return Promise.resolve();if(orderImg.key===key)return orderCardP||Promise.resolve();
   const cur=orderImg={key,src,url:""};
@@ -3575,17 +3607,17 @@ function makeOrderCard(){const key=orderKey(),src=$("sumImg").src;if(!src||!shar
 function prepOrderImage(){clearTimeout(orderCardT);orderCardT=setTimeout(makeOrderCard,shareAvailable?2000:3000);}
 ["input","change","click"].forEach(ev=>document.getElementById("sumView").addEventListener(ev,()=>prepOrderImage()));
 // ---- logo engraving (optional upsell, chosen per item at order time) ----
-const engItems=()=>[...cart.keys()].filter(id=>byId[id]&&byId[id].engrave).concat(!pack.none&&pack.engrave?[pack.id]:[]);
+const engItems=()=>[...cart.keys()].filter(id=>byId[id]&&byId[id].engrave).concat(packList().filter(([k])=>k.engrave).map(([k])=>k.id));
 const engCost=()=>[...engSel].reduce((s,id)=>s+(+bOf(id)?.engravePrice||0)*engQ(id),0);
 let cardOn=false, cardSelf=false;
 const cardCost=()=>cardOn?(+CONFIG.cardPrice||0):0;
 const orderPer=()=>totals().total+engCost()+cardCost();
 const needLogo=()=>engSel.size>0||(cardOn&&!cardSelf);
 const engKind=id=>bOf(id)&&bOf(id).brandKind==="sleeve"?"חבק":"חריטה";
-const engNames=()=>[...engSel].filter(id=>engQ(id)>0).map(id=>bOf(id).name+((cart.get(id)||1)>1?` × ${cart.get(id)}`:"")+` (${engKind(id)})`).join(", ");
+const engNames=()=>[...engSel].filter(id=>engQ(id)>0).map(id=>bOf(id).name+(engQ(id)>1?` × ${engQ(id)}`:"")+` (${engKind(id)})`).join(", ");
 function renderSumLines(){const t=totals();
   $("sumLines").innerHTML=[...cart].map(([id,q])=>{const p=byId[id];return `<div class="ln"><img src="${p.img}" alt=""><span>${esc(p.name)}${q>1?` × ${q}`:""}${p.custom&&p.desc?`<small class="cu-sub">${esc(p.desc)}</small>`:""}</span><span>${p.custom?"בהצעה":pi(p.price*q)}</span></div>`}).join("")
-    +(pack.none?`<div class="ln"><span></span><span>אריזה: ללא</span><span></span></div>`:`<div class="ln"><img src="${pack.img}" alt=""><span>אריזה: ${pack.name}</span><span>${packIsFree(pack)?"ללא חיוב ✓":pi(pack.price)}</span></div>`)
+    +(pack.none?`<div class="ln"><span></span><span>אריזה: ללא</span><span></span></div>`:packLines().map(l=>`<div class="ln"><img src="${l.k.img}" alt=""><span>אריזה: ${esc(l.k.name)}${l.q>1?` × ${l.q}`:""}</span><span>${l.free?"ללא חיוב ✓":pi(l.charge)}</span></div>`).join(""))
     +(engSel.size?`<div class="ln"><span>✨</span><span>מיתוג לוגו: ${esc(engNames())}</span><span>${ils(engCost())}</span></div>`:"")
     +(cardOn?`<div class="ln"><span>💌</span><span>כרטיס ברכה ממותג</span><span>${ils(cardCost())}</span></div>`:"")
     +`<div class="ln tot"><span></span><span>מחיר למארז (${t.count} פריטים)</span><span>${money(orderPer())}</span></div>`;
@@ -3745,7 +3777,7 @@ let giftFor="";
 document.getElementById("forOpts").onclick=e=>{const b=e.target.closest("button[data-for]");if(!b)return;giftFor=giftFor===b.dataset.for?"":b.dataset.for;
   document.querySelectorAll("#forOpts button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.for===giftFor));};
 // the lines that describe one box (the active one): items, packaging, branding, greeting card
-function compLines(f){return [...[...cart].map(([id,q])=>`• ${byId[id].name}${q>1?` × ${q}`:""}${byId[id].price?" – "+ils(byId[id].price*q):""}`),(pack.none?"• אריזה: ללא":packIsFree(pack)?`• אריזה: ${pack.name} – ללא חיוב${isBag(pack)?"":` (מארז מעל ₪${FREE_PACK_AT})`}`:`• אריזה: ${pack.name} – ${ils(pack.price)}`),...(BTYPES?[]:[""]),
+function compLines(f){return [...[...cart].map(([id,q])=>`• ${byId[id].name}${q>1?` × ${q}`:""}${byId[id].price?" – "+ils(byId[id].price*q):""}`),...(pack.none?["• אריזה: ללא"]:packLines().map(l=>`• אריזה: ${l.k.name}${l.q>1?` × ${l.q}`:""} – ${l.free?`ללא חיוב${isBag(l.k)?"":` (מארז מעל ₪${FREE_PACK_AT})`}`:ils(l.charge)+(l.freeQ?` (אחת ללא חיוב, מארז מעל ₪${FREE_PACK_AT})`:"")}`)),...(BTYPES?[]:[""]),
     ...(engSel.size?[`✨ מיתוג לוגו: ${engNames()} (+${ils(engCost())} למארז)`,!BTYPES&&f("engNotes")?`הערות למיתוג: ${f("engNotes")}`:null]:[]),
     ...(cardOn?[`💌 כרטיס ברכה ממותג 10×15 (+${ils(cardCost())} למארז)`,cardSelf?"עיצוב הכרטיס: הלקוח ישלח עיצוב מוכן בהמשך":`נוסח הברכה: ${f("cardText")||"נבקש הצעה לנוסח"}`]:[])].filter(x=>x!==null);}
 // what the private back office receives (orders, quotes and saved boxes)
@@ -3812,10 +3844,14 @@ async function openMap(){let m=$("ilMapModal");if(!m){m=document.createElement("
     const wr=wrap.getBoundingClientRect(),cr=c.getBoundingClientRect();tip.style.left=(cr.left+cr.width/2-wr.left)+"px";tip.style.top=(cr.top-wr.top)+"px";m.querySelectorAll(".il-dot.on").forEach(x=>x.classList.remove("on"));c.classList.add("on");};
   m.querySelectorAll(".il-dot").forEach(c=>{c.addEventListener("mouseenter",e=>show(c,e));c.addEventListener("click",e=>{e.stopPropagation();show(c,e);});c.addEventListener("mouseleave",()=>{tip.hidden=true;c.classList.remove("on");});});
   $("ilTop").innerHTML=list.slice(0,8).map(([n])=>`<li>${esc(n)}</li>`).join("");}
+// packaging for the back office: packs = every chosen packaging (price = what the box pays for that line, per box);
+// pack = the primary one only, kept for older readers of the order
+function packOrder(){const ls=packLines().map(l=>({id:l.k.id,name:l.k.name,qty:l.q,price:l.charge,listPrice:l.unit,free:l.free,freeQty:l.freeQ}));
+  return {pack:ls[0]?{id:ls[0].id,name:ls[0].name,price:ls[0].price,listPrice:ls[0].listPrice,free:ls[0].free}:null,packs:ls};}
 function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
-  const one=()=>({items:[...cart].map(([id,q])=>[id,byId[id].name+(byId[id].custom&&byId[id].desc?" – "+byId[id].desc:""),q,+byId[id].price||0]),pack:pack.none?null:{id:pack.id,name:pack.name,price:packCharge(),listPrice:+pack.price||0,free:packIsFree(pack)},boxes,perBox:orderPer(),engrave:engCost(),card:cardCost()});
+  const one=()=>({items:[...cart].map(([id,q])=>[id,byId[id].name+(byId[id].custom&&byId[id].desc?" – "+byId[id].desc:""),q,+byId[id].price||0]),...packOrder(),boxes,perBox:orderPer(),engrave:engCost(),card:cardCost()});
   const base=BTYPES?(()=>{const types=btFilled().map(i=>withBT(i,()=>({name:BTYPES[i].name,cardImg:BTYPES[i].cardUrl||"",...one()})));
-      return {items:types.flatMap(t=>t.items),pack:null,boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
+      return {items:types.flatMap(t=>t.items),pack:null,packs:[],boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
     :{...one(),cardImg:orderImg.url||""};
   return {ref,via,agent:curAgent(),quoteRef:curQuote(),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
     dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),total:withVat(shipCost()),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
@@ -3895,7 +3931,7 @@ $("resend").onclick=()=>send(lastSend||"wa");
 $("copyOrder").onclick=async()=>{if(!validate())return;const o=buildOrder();
   try{await navigator.clipboard.writeText(o.text);showToast("פרטי ההזמנה הועתקו. אפשר להדביק במייל או בוואטסאפ ל-054-3219070");}
   catch(e){showToast("ההעתקה נחסמה בדפדפן. שלחו בוואטסאפ ל-054-3219070");}};
-$("newBox").onclick=()=>{orderRef="";lateKey="";if(BTYPES){BTYPES=null;btCur=0;cart=new Map();manual=new Map();pack=NO_PACK;engSel=new Set();renderPacks();renderBT();renderModePick();}cart.clear();manual.clear();boxes=1;engSel.clear();engFiles=[];addrFiles=[];addrCount=0;renderAddrFiles();cardOn=false;cardSelf=false;$("orderForm").reset();syncDlv();$("cardUs").hidden=false;$("cardSelfNote").hidden=true;document.querySelector('input[name="cardWho"][value="us"]').checked=true;$("cardText").value="";$("engNotes").value="";update(true);showView("build");};
+$("newBox").onclick=()=>{orderRef="";lateKey="";if(BTYPES){BTYPES=null;btCur=0;cart=new Map();manual=new Map();setPacks([]);engSel=new Set();renderPacks();renderBT();renderModePick();}cart.clear();manual.clear();boxes=1;engSel.clear();engFiles=[];addrFiles=[];addrCount=0;renderAddrFiles();cardOn=false;cardSelf=false;$("orderForm").reset();syncDlv();$("cardUs").hidden=false;$("cardSelfNote").hidden=true;document.querySelector('input[name="cardWho"][value="us"]').checked=true;$("cardText").value="";$("engNotes").value="";update(true);showView("build");};
 
 
 // ===================== "בין לקוחותינו" (fixed, all names shown) + downloadable quote (PDF) =====================
@@ -3924,7 +3960,7 @@ async function imgAsData(src){
 function quoteHTML(q,img){
   const f=id=>($(id)&&$(id).value||"").trim(),noP=unpriced(),ils=n=>"₪"+(+n||0).toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2}),money=n=>noP?"בהצעת מחיר":ils(n),pr=n=>noP&&!(+n)?"—":ils(n);
   const typeRows=()=>{const rows=[...cart].map(([id,n])=>{const p=byId[id];return `<tr><td>${esc(p.name)}</td><td class="n">${n}</td><td class="n">${pr(p.price)}</td><td class="n">${p.price?ils(p.price*n):"—"}</td></tr>`;});
-  if(!pack.none)rows.push(packIsFree(pack)?`<tr><td>אריזה: ${esc(pack.name)}${isBag(pack)?"":` (מארז מעל ₪${FREE_PACK_AT})`}</td><td class="n">1</td><td class="n">${pr(pack.price)}</td><td class="n">ללא חיוב</td></tr>`:`<tr><td>אריזה: ${esc(pack.name)}</td><td class="n">1</td><td class="n">${pr(pack.price)}</td><td class="n">${pr(pack.price)}</td></tr>`);
+  packLines().forEach(l=>rows.push(l.free?`<tr><td>אריזה: ${esc(l.k.name)}${isBag(l.k)?"":` (מארז מעל ₪${FREE_PACK_AT})`}</td><td class="n">${l.q}</td><td class="n">${pr(l.unit)}</td><td class="n">ללא חיוב</td></tr>`:`<tr><td>אריזה: ${esc(l.k.name)}${l.freeQ?` (אחת ללא חיוב, מארז מעל ₪${FREE_PACK_AT})`:""}</td><td class="n">${l.q}</td><td class="n">${pr(l.unit)}</td><td class="n">${pr(l.charge)}</td></tr>`));
   if(engSel.size)rows.push(`<tr><td>מיתוג לוגו: ${esc(engNames())}</td><td class="n"></td><td class="n"></td><td class="n">${ils(engCost())}</td></tr>`);
   if(cardOn)rows.push(`<tr><td>כרטיס ברכה ממותג 10×15</td><td class="n">1</td><td class="n">${ils(cardCost())}</td><td class="n">${ils(cardCost())}</td></tr>`);
   rows.push(`<tr class="sub"><td colspan="3">מחיר למארז</td><td class="n">${money(orderPer())}</td></tr>`);return rows;};
@@ -4006,7 +4042,7 @@ $("qmMake").onclick=async()=>{
     // copy of every downloaded quote for Noya's back office (tab "הצעות מחיר"), with the link to the PDF
     q.upload.finally(()=>{try{fetch(window.NOYA_INBOX_ENDPOINT||"api/office?a=inbox",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"quote",ref:q.ref,via:"quote",agent:curAgent(),
       customer:{name:q.client.name,phone:q.client.phone,email:q.client.email,org:q.client.org},items:[...cart].map(([id,n])=>[id,byId[id].name,n,+byId[id].price||0]),
-      pack:pack.none?null:{id:pack.id,name:pack.name,price:packCharge(),listPrice:+pack.price||0,free:packIsFree(pack)},boxes,perBox:orderPer(),engrave:engCost(),card:cardCost(),
+      ...packOrder(),boxes,perBox:orderPer(),engrave:engCost(),card:cardCost(),
       dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),total:withVat(shipCost())},total:withVat(grandTotal()),totalNet:grandTotal(),
       notes:q.url?`קובץ ההצעה: ${q.url}`:"",link:q.approve||"",text:`הצעת מחיר ${q.ref} (הלקוח הוריד מהבונה)\nבתוקף עד ${q.until}${q.url?`\nקובץ: ${q.url}`:""}${q.approve?`\nקישור אישור להזמנה: ${q.approve}`:""}`})}).catch(()=>{});}catch(e){}});
   }catch(e){showToast("לא הצלחנו להכין את הקובץ. נסו שוב, או שלחו לנו את ההזמנה ונשלח הצעת מחיר.");}
@@ -4044,7 +4080,7 @@ function catalogChanged(){
   if(typeof showQuote==="function")showQuote();
   P.forEach(p=>asset(p.img));PACKS.forEach(p=>asset(p.img));
   [...cart.keys()].forEach(id=>{if(!byId[id])cart.delete(id);});
-  if(!pack.none&&!PACKS.includes(pack))pack=PACKS.find(k=>k.id===pack.id)||NO_PACK;
+  setPacks(packSel());   // re-link the chosen packagings to the fresh catalogue
   renderPacks();update(false);
 }
 store.load().then(c=>{if(c&&c.products&&c.products.length){applyCatalog(c);catalogChanged();}}).catch(()=>{}).finally(()=>loadSharedBox());
@@ -4064,14 +4100,14 @@ async function loadSharedBox(){
     const b=j.box;customsFromNames(b.names);(Array.isArray(b.types)?b.types:[]).forEach(x=>customsFromNames(x&&x.names));customsSave();
     if(Array.isArray(b.types)&&b.types.length>1){   // a whole multi-type order was shared for approval
       const ts=b.types.map(x=>{const t=btNew(String(x.name||"מארז").slice(0,18)),it=(x.items||[]).filter(([pid,q])=>byId[pid]&&!byId[pid].hidden&&+q>0);t.cart=new Map(it.map(([pid,q])=>[pid,Math.min(99,+q)]));
-        t.pack=x.pack&&x.pack!=="none"?(PACKS.find(k=>k.id===x.pack)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,Math.round(+x.boxes||1)));return t;}).filter(t=>t.cart.size);
+        Object.assign(t,packsFrom(Array.isArray(x.packs)&&x.packs.length?x.packs:[x.pack]));t.boxes=Math.max(1,Math.min(100000,Math.round(+x.boxes||1)));return t;}).filter(t=>t.cart.size);
       if(ts.length){BTYPES=ts;btCur=0;btEnter(0);renderModePick();
         if(toSum){openSummary();showToast("ההזמנה שאושרה נטענה ✓ כל סוגי המארזים מחכים. ממלאים פרטים ושולחים");}else showToast(`נטענו ${ts.length} סוגי מארזים ✓`);
         document.getElementById("scene").scrollIntoView({block:"start"});return;}}
     const all=Array.isArray(b.items)?b.items:[],items=all.filter(([pid,q])=>byId[pid]&&!byId[pid].hidden&&+q>0);
     if(!items.length){showToast("המארז ששותף כבר לא זמין. אפשר לעצב מארז משלכם ✨");return;}
     cart=new Map(items.map(([pid,q])=>[pid,Math.min(99,+q)]));
-    pack=b.pack==="none"||!b.pack?NO_PACK:(PACKS.find(k=>k.id===b.pack)||NO_PACK);
+    setPacks(Array.isArray(b.packs)&&b.packs.length?b.packs:[b.pack]);
     const bb=BGS.find(x=>x.id===b.bg);if(bb){bg=bb;renderBgs();applyBg();}
     variant=Math.max(0,+b.variant||0);manual.clear();renderPacks();update(false);
     const full=items.length===all.length;
