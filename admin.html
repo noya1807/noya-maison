@@ -725,7 +725,7 @@ const pImg=p=>{if(!_bImgs)return "";for(const id of p.builderIds||[]){const u=_b
 const CAT_IC={DB:"🍯",WN:"🍷",CH:"🍫",DF:"🥜",CF:"☕",GR:"🫙",OL:"🫒",KT:"🍽️",HM:"🏺",CN:"🕯️",SP:"🧴",TX:"🧺",JD:"✡️",TC:"🎧",BG:"👜",BX:"🎁",AC:"🎀",EQ:"🏢",OT:"📦"};
 const pMarg=p=>{const m=margin(p);return m===null?null:m;};
 const pDot=m=>m===null?"⚪":m<.25?"🔴":m<.4?"🟠":"🟢";
-const P_CHIPS=[["","🏷️","כל המוצרים",p=>true],["noprice","⚠️","בלי מחיר",p=>p.cat!=="EQ"&&!p.setPart&&!p.freePack&&!(num(p.salePrice)>0)&&!(p.builderIds||[]).some(i=>_bPrice[i]>0)],["lowm","🔴","רווח נמוך",p=>p.cat!=="EQ"&&pMarg(p)!==null&&pMarg(p)<.4],
+const P_CHIPS=[["","🏷️","כל המוצרים",p=>true],["noprice","⚠️","בלי מחיר",p=>p.cat!=="EQ"&&!p.setPart&&!p.freePack&&!(num(p.salePrice)>0)&&!(p.builderIds||[]).some(i=>_bPrice[i]>0)],["lowm","🔴","רווח נמוך",p=>p.cat!=="EQ"&&!p.clearance&&pMarg(p)!==null&&pMarg(p)<.4],["clear","🏷️","בחיסול",p=>!!p.clearance],
   ["nocost","❓","בלי עלות",p=>p.cat!=="EQ"&&!(costOf(p.sku)>0)],["lowstock","📉","מלאי נמוך",p=>num(p.minStock)>0&&stockOf(p.sku).available<num(p.minStock)],
   ["nobuilder","🙈","לא בבונה",p=>p.cat!=="EQ"&&!(p.builderIds||[]).length],["eq","🏢","ציוד לעסק",p=>p.cat==="EQ"]];
 function renderProds(){
@@ -748,12 +748,12 @@ function renderProds(){
     $("#pCount").textContent=`${list.length} מוצרים`;
     const empty=`<div class="panel muted">${db.products.length?"אין מוצרים שמתאימים לחיפוש.":"אין מוצרים עדיין. ⋯ עוד ← ייבוא מאקסל."}</div>`;
     if(pview==="cards")$("#pRows").innerHTML=list.length?`<div class="pgrid">${list.map(p=>{const m=pMarg(p);return `<div class="pcard click" data-sku="${esc(p.sku)}">${imgHTML(p,"pc-img")}
-      <div class="pc-b"><b class="pc-n">${esc(p.name)}</b>${p.supplierName&&p.supplierName!==p.name?`<small class="muted pc-en" dir="ltr">${esc(p.supplierName)}</small>`:""}<small class="sku">${esc(p.sku)} · ${esc(catName(p.cat))}</small>
-      <div class="pc-r"><span>${priceHTML(p)}</span>${p.cat==="EQ"?"":`<span title="רווח גולמי">${pDot(m)} ${m===null?"—":Math.round(m*100)+"%"}</span>`}</div>
+      <div class="pc-b"><b class="pc-n">${p.clearance?'<span class="pill st-port" style="font-size:11px">🏷️ חיסול</span> ':""}${esc(p.name)}</b>${p.supplierName&&p.supplierName!==p.name?`<small class="muted pc-en" dir="ltr">${esc(p.supplierName)}</small>`:""}<small class="sku">${esc(p.sku)} · ${esc(catName(p.cat))}</small>
+      <div class="pc-r"><span>${priceHTML(p)}</span>${p.cat==="EQ"?"":`<span title="רווח גולמי">${p.clearance?"🏷️":pDot(m)} ${m===null?"—":Math.round(m*100)+"%"}</span>`}</div>
       <div class="pc-r muted"><span>📦 מלאי: ${stockHTML(p)}</span></div></div></div>`;}).join("")}</div>`:empty;
     else $("#pRows").innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th style="width:52px"></th><th>מוצר</th><th>קטגוריה</th><th class="num">מחיר (לפני מע״מ)</th><th class="num">עלות</th><th class="num">רווח</th><th class="num">מלאי</th></tr></thead><tbody>${list.map(p=>{const m=pMarg(p);return `<tr class="click" data-sku="${esc(p.sku)}"><td>${imgHTML(p,"pt-img")}</td>
-      <td><b>${esc(p.name)}</b><br><small class="sku">${esc(p.sku)}</small>${p.supplierName&&p.supplierName!==p.name?` <small class="muted" dir="ltr">${esc(p.supplierName)}</small>`:""}</td><td>${esc(catName(p.cat))}</td>
-      <td class="num">${priceHTML(p)}</td><td class="num">${costOf(p.sku)?money(Math.round(costOf(p.sku)*100)/100):`<span class="warn">חסר</span>`}</td><td class="num">${p.cat==="EQ"?"":`${pDot(m)} ${m===null?"":Math.round(m*100)+"%"}`}</td><td class="num">${stockHTML(p)}</td></tr>`;}).join("")}</tbody></table></div>`:empty;
+      <td><b>${p.clearance?"🏷️ ":""}${esc(p.name)}</b><br><small class="sku">${esc(p.sku)}</small>${p.supplierName&&p.supplierName!==p.name?` <small class="muted" dir="ltr">${esc(p.supplierName)}</small>`:""}</td><td>${esc(catName(p.cat))}</td>
+      <td class="num">${priceHTML(p)}</td><td class="num">${costOf(p.sku)?money(Math.round(costOf(p.sku)*100)/100):`<span class="warn">חסר</span>`}</td><td class="num">${p.cat==="EQ"?"":`${p.clearance?"🏷️":pDot(m)} ${m===null?"":Math.round(m*100)+"%"}`}</td><td class="num">${stockHTML(p)}</td></tr>`;}).join("")}</tbody></table></div>`:empty;
     document.querySelectorAll("#pRows [data-sku]").forEach(el=>el.onclick=e=>{if(e.target.closest(".pp,.pp-in"))return;editProd(prodBySku(el.dataset.sku));});
     document.querySelectorAll("#pRows [data-pp]").forEach(b=>b.onclick=e=>{e.stopPropagation();const p=prodBySku(b.dataset.pp);
       const inp=document.createElement("input");inp.className="pp-in";inp.inputMode="decimal";inp.dir="ltr";inp.value=num(p.salePrice)||"";inp.placeholder=costOf(p.sku)?String(suggestPrice(p)):"₪";b.replaceWith(inp);inp.focus();inp.select();
@@ -778,7 +778,7 @@ function editProd(p){
      :`<label class="f" ${["desc","notes"].includes(k)?'style="grid-column:1/-1"':""}>${l}<input data-p="${k}" value="${esc(p[k])}" ${NUMF.has(k)?'inputmode="decimal" dir="ltr"':""}></label>`;
      const G=[["💰 מכירה",["name","cat","salePrice","minStock","desc"],true],["🏭 ספק ועלות",["supplier","supplierName","supplierCode","factoryPrice","currency","landedCost","origin"],isNew],["📦 קרטון ושילוח",["unitsPerCarton","cartonL","cartonW","cartonH","cartonKg"],false],["📝 עוד",["setInfo","image","notes"],false]];
      const F=Object.fromEntries(PFIELDS.map(f=>[f[0],f]));
-     return G.map(([t,ks,open],gi)=>`<details class="pe-sec" ${open?"open":""}><summary>${t}</summary><div class="grid" style="margin-top:8px">${ks.filter(k=>F[k]).map(k=>fld(F[k])).join("")}</div>${gi===0?`<div class="row" style="gap:16px;margin-top:8px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="setPart" ${p.setPart?"checked":""} style="width:18px;height:18px"> 🧩 נמכר רק כחלק מסט</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="freePack" ${p.freePack?"checked":""} style="width:18px;height:18px"> 🎁 ניתן חינם</label></div>`:""}</details>`).join("");})()}
+     return G.map(([t,ks,open],gi)=>`<details class="pe-sec" ${open?"open":""}><summary>${t}</summary><div class="grid" style="margin-top:8px">${ks.filter(k=>F[k]).map(k=>fld(F[k])).join("")}</div>${gi===0?`<div class="row" style="gap:16px;margin-top:8px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="setPart" ${p.setPart?"checked":""} style="width:18px;height:18px"> 🧩 נמכר רק כחלק מסט</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="freePack" ${p.freePack?"checked":""} style="width:18px;height:18px"> 🎁 ניתן חינם</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="clearance" ${p.clearance?"checked":""} style="width:18px;height:18px"> 🏷️ בחיסול (מחיר נמוך בכוונה)</label></div>`:""}</details>`).join("");})()}
    ${!isNew?`<p class="muted">עלות לחישוב רווח: <b>${money(Math.round(costOf(p.sku)*100)/100)||"—"}</b> ${_costs?.[p.sku]?"(ממוצע משוקלל מהמכולות)":"(מהשדה ׳עלות נחיתה׳ בכרטיס)"} · במלאי: <b>${stockOf(p.sku).stock}</b>${p.builderIds?.length?` · מקושר לבונה: ${esc(p.builderIds.join(", "))}`:""}</p>`:""}
    <div class="row" style="justify-content:space-between;margin-top:16px">${isNew?"<span></span>":`<button class="btn danger sm" id="mDel">מחיקת מוצר</button>`}<button class="btn" id="mSave">שמירה</button></div>`;
   $("#modal").hidden=false;
@@ -786,7 +786,7 @@ function editProd(p){
   $("#mSave").onclick=async()=>{const o={...p};document.querySelectorAll("[data-p]").forEach(el=>{o[el.dataset.p]=NUMF.has(el.dataset.p)?(el.value===""?"":num(el.value)):el.value.trim();});
     document.querySelectorAll("[data-pf]").forEach(el=>{if(el.checked)o[el.dataset.pf]=true;else delete o[el.dataset.pf];});
     if(!o.name){toast("חסר שם מוצר");return;}
-    if(isNew){o.sku=nextSku(o.cat);o.createdAt=new Date().toISOString();db.products.push(o);}else{const t=db.products.find(x=>x.sku===p.sku);["setPart","freePack"].forEach(k=>{if(!o[k])delete t[k];});Object.assign(t,o);}
+    if(isNew){o.sku=nextSku(o.cat);o.createdAt=new Date().toISOString();db.products.push(o);}else{const t=db.products.find(x=>x.sku===p.sku);["setPart","freePack","clearance"].forEach(k=>{if(!o[k])delete t[k];});Object.assign(t,o);}
     touch();$("#modal").hidden=true;renderProds();toast(isNew?`נוצר מוצר ${o.sku}`:"נשמר");};
   if(!isNew)$("#mDel").onclick=async()=>{if(!await askC(`למחוק את ${p.sku}? המק״ט לא יחזור לשימוש.`))return;if(p.icountId)(db.settings.icountDel??=[]).push(p.icountId);db.products=db.products.filter(x=>x.sku!==p.sku);touch();$("#modal").hidden=true;renderProds();};
 }
