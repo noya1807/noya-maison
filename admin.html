@@ -715,17 +715,17 @@ async function uploadFiles(s,files){
 let pq="",pcat="";
 // ---------- products: picture cards (or a table), smart tiles for what needs attention, price edit in one click ----------
 let pview=(()=>{try{return localStorage.getItem("noya_pview")||"cards";}catch(e){return "cards";}})(),pchip="";
-let _bImgs=null,_bImgsP=null;
+let _bImgs=null,_bImgsP=null,_bPrice={};
 // the builder's own product pictures (img/ph/...), by builder id ("p122", "pack:p92")
 function builderImgs(){if(_bImgs)return Promise.resolve(_bImgs);
   return _bImgsP??=fetch("/?imgs="+Date.now().toString(36).slice(-4)).then(r=>r.text()).then(h=>{const m={};
-    const grab=(re,pre)=>{const x=h.match(re);if(!x)return;try{JSON.parse(x[1]).forEach(it=>{if(it&&it.id)m[pre+it.id]=it.photo||it.img||"";});}catch(e){}};
+    const grab=(re,pre)=>{const x=h.match(re);if(!x)return;try{JSON.parse(x[1]).forEach(it=>{if(it&&it.id){m[pre+it.id]=it.photo||it.img||"";_bPrice[pre+it.id]=+it.price||0;}});}catch(e){}};
     grab(/\nconst P=(\[[\s\S]*?\]);\n/,"");grab(/\nconst PACKS=(\[[\s\S]*?\]);\n/,"pack:");return _bImgs=m;}).catch(()=>_bImgs={});}
 const pImg=p=>{if(!_bImgs)return "";for(const id of p.builderIds||[]){const u=_bImgs[id];if(u)return "/"+u.replace(/^\//,"");}return "";};
 const CAT_IC={DB:"🍯",WN:"🍷",CH:"🍫",DF:"🥜",CF:"☕",GR:"🫙",OL:"🫒",KT:"🍽️",HM:"🏺",CN:"🕯️",SP:"🧴",TX:"🧺",JD:"✡️",TC:"🎧",BG:"👜",BX:"🎁",AC:"🎀",EQ:"🏢",OT:"📦"};
 const pMarg=p=>{const m=margin(p);return m===null?null:m;};
 const pDot=m=>m===null?"⚪":m<.25?"🔴":m<.4?"🟠":"🟢";
-const P_CHIPS=[["","🏷️","כל המוצרים",p=>true],["noprice","⚠️","בלי מחיר",p=>p.cat!=="EQ"&&!(num(p.salePrice)>0)],["lowm","🔴","רווח נמוך",p=>p.cat!=="EQ"&&pMarg(p)!==null&&pMarg(p)<.4],
+const P_CHIPS=[["","🏷️","כל המוצרים",p=>true],["noprice","⚠️","בלי מחיר",p=>p.cat!=="EQ"&&!p.setPart&&!p.freePack&&!(num(p.salePrice)>0)&&!(p.builderIds||[]).some(i=>_bPrice[i]>0)],["lowm","🔴","רווח נמוך",p=>p.cat!=="EQ"&&pMarg(p)!==null&&pMarg(p)<.4],
   ["nocost","❓","בלי עלות",p=>p.cat!=="EQ"&&!(costOf(p.sku)>0)],["lowstock","📉","מלאי נמוך",p=>num(p.minStock)>0&&stockOf(p.sku).available<num(p.minStock)],
   ["nobuilder","🙈","לא בבונה",p=>p.cat!=="EQ"&&!(p.builderIds||[]).length],["eq","🏢","ציוד לעסק",p=>p.cat==="EQ"]];
 function renderProds(){
@@ -740,7 +740,7 @@ function renderProds(){
     <select id="pcat" style="max-width:220px"><option value="">כל הקטגוריות</option>${db.categories.map(c=>`<option value="${esc(c.code)}" ${pcat===c.code?"selected":""}>${esc(CAT_IC[c.code]||"")} ${esc(c.name)}</option>`).join("")}</select>
     <span class="muted" id="pCount"></span><span class="pv-tg" style="margin-inline-start:auto"><button class="btn sm ${pview==="cards"?"":"ghost"}" data-pv="cards">🖼️ כרטיסים</button><button class="btn sm ${pview==="table"?"":"ghost"}" data-pv="table">☰ טבלה</button></span></div>
   <div id="pRows"></div><input type="file" id="xlsIn" accept=".xlsx,.xls,.csv" hidden>`;
-  const priceHTML=p=>p.cat==="EQ"?`<span class="muted">לא למכירה</span>`:`<button class="pp" data-pp="${esc(p.sku)}" title="לחצו לשינוי המחיר">${num(p.salePrice)>0?money(p.salePrice):`<span class="warn">+ מחיר</span>`}</button>`;
+  const priceHTML=p=>p.cat==="EQ"?`<span class="muted">לא למכירה</span>`:!(num(p.salePrice)>0)&&p.setPart?`<span class="muted" title="נמכר רק כחלק מסט – המחיר הוא של הסט">🧩 חלק מסט</span>`:!(num(p.salePrice)>0)&&p.freePack?`<span class="okc">🎁 חינם</span>`:`<button class="pp" data-pp="${esc(p.sku)}" title="לחצו לשינוי המחיר">${num(p.salePrice)>0?money(p.salePrice):`<span class="warn">+ מחיר</span>`}</button>`;
   const stockHTML=p=>{const st=stockOf(p.sku),low=num(p.minStock)>0&&st.available<num(p.minStock);return `<span class="${low?"bad":""}">${st.available.toLocaleString("he-IL")}</span>${st.transit?` <small class="muted">+${st.transit.toLocaleString("he-IL")} בדרך</small>`:""}`;};
   const imgHTML=(p,cls)=>{const u=pImg(p);return u?`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">`:`<span class="${cls} pi-ph">${CAT_IC[p.cat]||"📦"}</span>`;};
   const draw=()=>{const q=pq.trim().toLowerCase();
@@ -778,14 +778,15 @@ function editProd(p){
      :`<label class="f" ${["desc","notes"].includes(k)?'style="grid-column:1/-1"':""}>${l}<input data-p="${k}" value="${esc(p[k])}" ${NUMF.has(k)?'inputmode="decimal" dir="ltr"':""}></label>`;
      const G=[["💰 מכירה",["name","cat","salePrice","minStock","desc"],true],["🏭 ספק ועלות",["supplier","supplierName","supplierCode","factoryPrice","currency","landedCost","origin"],isNew],["📦 קרטון ושילוח",["unitsPerCarton","cartonL","cartonW","cartonH","cartonKg"],false],["📝 עוד",["setInfo","image","notes"],false]];
      const F=Object.fromEntries(PFIELDS.map(f=>[f[0],f]));
-     return G.map(([t,ks,open])=>`<details class="pe-sec" ${open?"open":""}><summary>${t}</summary><div class="grid" style="margin-top:8px">${ks.filter(k=>F[k]).map(k=>fld(F[k])).join("")}</div></details>`).join("");})()}
+     return G.map(([t,ks,open],gi)=>`<details class="pe-sec" ${open?"open":""}><summary>${t}</summary><div class="grid" style="margin-top:8px">${ks.filter(k=>F[k]).map(k=>fld(F[k])).join("")}</div>${gi===0?`<div class="row" style="gap:16px;margin-top:8px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="setPart" ${p.setPart?"checked":""} style="width:18px;height:18px"> 🧩 נמכר רק כחלק מסט</label><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-pf="freePack" ${p.freePack?"checked":""} style="width:18px;height:18px"> 🎁 ניתן חינם</label></div>`:""}</details>`).join("");})()}
    ${!isNew?`<p class="muted">עלות לחישוב רווח: <b>${money(Math.round(costOf(p.sku)*100)/100)||"—"}</b> ${_costs?.[p.sku]?"(ממוצע משוקלל מהמכולות)":"(מהשדה ׳עלות נחיתה׳ בכרטיס)"} · במלאי: <b>${stockOf(p.sku).stock}</b>${p.builderIds?.length?` · מקושר לבונה: ${esc(p.builderIds.join(", "))}`:""}</p>`:""}
    <div class="row" style="justify-content:space-between;margin-top:16px">${isNew?"<span></span>":`<button class="btn danger sm" id="mDel">מחיקת מוצר</button>`}<button class="btn" id="mSave">שמירה</button></div>`;
   $("#modal").hidden=false;
   $("#mX").onclick=()=>$("#modal").hidden=true;
   $("#mSave").onclick=async()=>{const o={...p};document.querySelectorAll("[data-p]").forEach(el=>{o[el.dataset.p]=NUMF.has(el.dataset.p)?(el.value===""?"":num(el.value)):el.value.trim();});
+    document.querySelectorAll("[data-pf]").forEach(el=>{if(el.checked)o[el.dataset.pf]=true;else delete o[el.dataset.pf];});
     if(!o.name){toast("חסר שם מוצר");return;}
-    if(isNew){o.sku=nextSku(o.cat);o.createdAt=new Date().toISOString();db.products.push(o);}else{Object.assign(db.products.find(x=>x.sku===p.sku),o);}
+    if(isNew){o.sku=nextSku(o.cat);o.createdAt=new Date().toISOString();db.products.push(o);}else{const t=db.products.find(x=>x.sku===p.sku);["setPart","freePack"].forEach(k=>{if(!o[k])delete t[k];});Object.assign(t,o);}
     touch();$("#modal").hidden=true;renderProds();toast(isNew?`נוצר מוצר ${o.sku}`:"נשמר");};
   if(!isNew)$("#mDel").onclick=async()=>{if(!await askC(`למחוק את ${p.sku}? המק״ט לא יחזור לשימוש.`))return;if(p.icountId)(db.settings.icountDel??=[]).push(p.icountId);db.products=db.products.filter(x=>x.sku!==p.sku);touch();$("#modal").hidden=true;renderProds();};
 }
