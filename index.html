@@ -1806,7 +1806,7 @@ P.forEach(p=>{Object.assign(p,ROLES[p.id]||{});p.role=p.role||"stand";p.ride=RID
   p.label=LABEL0.has(p.id);p.desc=p.desc||"";p.hidden=p.hidden!==false;p.heroBoost=false;});
 const byId={};
 // Settings the business can change in the admin screen
-const CONFIG={orderEmail:"moshe@noyaglobal.com", whatsapp:"972543219070", minOrder:3000, minHard:1500, cardPrice:4, shipPerBox:2.36, indivPerBox:65, vipPerBox:99, addrTemplate:"https://w4qizitdfylnksov.public.blob.vercel-storage.com/logos/mwgjtu80kbu6aqqanu1kau8f/%D7%A7%D7%95%D7%91%D7%A5-%D7%9B%D7%AA%D7%95%D7%91%D7%95%D7%AA-%D7%A0%D7%95%D7%99%D7%94-%D7%91%D7%9E%D7%AA%D7%A0%D7%94.xlsx", pickupAddress:"הענבר 1, ברקן", pickupHours:"בתיאום מראש",
+const CONFIG={orderEmail:"moshe@noyaglobal.com", whatsapp:"972543219070", minOrder:3000, minHard:1500, shipFlat:108, cardPrice:4, shipPerBox:2.36, indivPerBox:65, vipPerBox:99, addrTemplate:"https://w4qizitdfylnksov.public.blob.vercel-storage.com/logos/mwgjtu80kbu6aqqanu1kau8f/%D7%A7%D7%95%D7%91%D7%A5-%D7%9B%D7%AA%D7%95%D7%91%D7%95%D7%AA-%D7%A0%D7%95%D7%99%D7%94-%D7%91%D7%9E%D7%AA%D7%A0%D7%94.xlsx", pickupAddress:"הענבר 1, ברקן", pickupHours:"בתיאום מראש",
   // inspiration lines in the header: one per hour, same for everyone; editable in the admin screen (Settings)
   quotes:["מתנה טובה מתחילה במחשבה על מישהו אחר.", "הדברים הקטנים הם אלה שנזכרים הכי הרבה.", "כל מארז הוא מכתב תודה שאפשר להחזיק ביד.", "נתינה היא הדרך הכי יפה להגיד \"ראיתי אותך\".", "יופי אמיתי נמצא בפרטים.", "מתנה שנבחרה באהבה מרגישים מהרגע הראשון.", "לפעמים הדבר הכי חשוב במתנה הוא הרגע שפותחים אותה.", "הוקרה טובה לא מחכה להזדמנות, היא יוצרת אותה.", "כשנותנים מהלב, זה תמיד מגיע ללב.", "מארז יפה מספר סיפור עוד לפני שפותחים אותו.", "השקעה קטנה במחשבה, הפתעה גדולה בלב.", "טוב לב מתחיל בפעולה קטנה אחת.", "מתנה היא דרך לומר תודה בלי מילים.", "כל פרט שנבחר בקפידה הוא עוד חיוך בדרך.", "העולם נעשה יפה יותר עם כל מתנה שניתנת.", "לשמח מישהו אחר זו אחת ההנאות הגדולות שיש.", "הרגע שלפני הפתיחה שווה את כל ההכנות.", "מתנה מושלמת היא לא היקרה ביותר, היא המדויקת ביותר.", "תודה שנאמרת בזמן שווה פי כמה.", "יצירתיות מתחילה כשמעזים לבחור אחרת.", "גם רגע רגיל יכול להפוך לזיכרון עם הפתעה קטנה.", "ארגון שמוקיר את האנשים שלו, האנשים שלו מוקירים אותו.", "הלב מבין עיצוב יפה עוד לפני העיניים.", "כל מתנה היא גשר קטן בין אנשים.", "מה שנעשה באהבה, מרגישים.", "השמחה של הנותן גדולה לפעמים משמחת המקבל.", "עטיפה יפה היא ההבטחה, והתוכן הוא הקסם.", "אין גיל ואין סיבה לקבל מתנה מרגשת.", "שווה לעצור לרגע ולחשוב מה ישמח את מי שמולך.", "מתנה טובה ממשיכה לשמח גם אחרי שהסרט נפתח.", "כשבוחרים בקפידה, כל פריט מקבל משמעות.", "החג מתחיל ברגע שמתחילים לתכנן מתנה.", "לפעמים \"חשבתי עליך\" הוא המשפט הכי חזק שיש.", "יופי פשוט הוא יופי שנשאר.", "הוקרה היא דלק לאנשים טובים.", "מתנה היא דרך לחגוג את מי שמקבל אותה.", "הדבר הכי אישי במתנה הוא הבחירה.", "קשרים טובים נבנים מרגעים קטנים של תשומת לב.", "מארז אחד יכול להאיר יום שלם.", "נדיבות היא תמיד באופנה.", "כשמשהו נעשה בכוונה, רואים את זה בכל פרט.", "הפתעה קטנה, חיוך גדול.", "מתנה טובה מדברת בשפה של מי שמקבל אותה.", "ההבדל בין טוב למושלם נמצא בתשומת הלב.", "כל צבע, כל מרקם, כל פרט מספר משהו.", "תנו למתנה לומר את מה שקשה לומר במילים.", "אנשים מרגישים כשחושבים עליהם באמת.", "השילוב הנכון הופך פריטים פשוטים לחוויה.", "יצירה מתחילה בבחירה אחת אמיצה.", "מתנות טובות לא נשכחות, הן מקבלות מקום של כבוד.", "הסוד של מארז מושלם הוא איזון.", "כשנותנים בשמחה, מקבלים בחזרה פי כמה.", "תודה גדולה מגיעה לפעמים בקופסה קטנה.", "מה שבוחרים לתת אומר הרבה על מי שנותן.", "עיצוב טוב הוא שקט, מדויק ומרגש.", "כל מקבל ראוי לרגע שכולו שלו.", "אין דבר יפה יותר מהבעת הפנים של מי שהופתע.", "מתנה היא זיכרון שמחכה לקרות.", "להעריך זה לבחור לראות את הטוב.", "גם פרט קטן יכול להיות כל הסיפור.", "שמחה שמשתפים, גדלה.", "הבית מתמלא חום מדברים שנבחרו באהבה.", "לפעמים מתנה היא ההתחלה של מסורת חדשה.", "כל מארז הוא הזדמנות להפתיע.", "כשהלב בוחר, אין טעויות.", "הוקרה אמיתית נראית, נשמעת ומורגשת.", "דברים יפים לוקחים זמן, ושווים כל רגע.", "מתנה שנעשתה בשבילך מרגישה אחרת.", "האווירה הנכונה מתחילה בפרט הנכון.", "נתינה היא שפה שכולם מבינים.", "עיצוב הוא הדרך להפוך רגש לחפץ.", "מה שמשמח אותנו הכי הרבה הוא לשמח אחרים.", "כל עונה היא עונה טובה להודות.", "פשטות ואלגנטיות הן תמיד בחירה בטוחה.", "מתנה מקשרת בין רגע של היום לזיכרון של מחר.", "כשרואים את האדם, מוצאים את המתנה.", "בכל מארז יש קצת מהנותן.", "החיים יפים יותר כשיש למי לתת.", "המתנה הכי טובה היא זו שגורמת למקבל להרגיש מיוחד.", "אל תחכו לחג כדי לומר תודה.", "יופי מתחיל בכוונה.", "כל פריט במקום הנכון יוצר הרמוניה.", "מתנה טובה היא חיבוק שאפשר לשלוח.", "מה שעשוי באכפתיות מחזיק לאורך זמן.", "התרגשות של מקבל מתנה היא תרופה לנותן.", "צוות שמרגיש מוערך, נותן את הלב.", "כל קשר טוב שווה חגיגה קטנה.", "עיצוב מושלם מרגיש טבעי, כאילו תמיד היה שם.", "להעז לבחור אחרת זה להעז להפתיע.", "הרגעים המתוקים נמצאים בין הסרט לנייר העטיפה.", "מתנה נכונה הופכת יום רגיל ליום מיוחד.", "כשמשקיעים במתנה, משקיעים בקשר.", "טעם טוב הוא מתנה בפני עצמו.", "תנו לפרטים לעשות את הקסם.", "כל מארז מתחיל בשאלה: מה ישמח אותו?", "הנתינה הכי יפה היא זו שלא מצפה לכלום.", "גם המילים הכי פשוטות מרגשות כשהן מגיעות עם מתנה.", "מתנה היא דרך לומר \"אתה חשוב לי\".", "כשהעיצוב נכון, המתנה מדברת בעצמה.", "עוד מתנה, עוד חיוך, עוד רגע ששווה לזכור."]};
 // The whole catalogue as one editable object (saved by the admin screen; these are the starting values)
@@ -3669,12 +3669,15 @@ const isIndiv=()=>["indiv","vip"].includes(dlvMode());
 const dlvRate=()=>!dlvPicked()?0:({ship:+CONFIG.shipPerBox||0,indiv:+CONFIG.indivPerBox||0,vip:+CONFIG.vipPerBox||0})[dlvMode()]||0;
 const dlvName=()=>!dlvPicked()?"אספקה: טרם נבחרה":({ship:"משלוח לכתובת אחת",indiv:"משלוח פרטני לכל מקבל",vip:"משלוח פרטני VIP",custom:"משלוח בתיאום אישי"})[dlvMode()]||"איסוף עצמי מברקן";
 const isCustomDlv=()=>dlvMode()==="custom"&&!!dlvPicked();   // shipping price is set by the team when the order is approved
-const shipCost=()=>r2(dlvRate()*totalBoxes());
+// "הכל לכתובת אחת" can have one price for the whole shipment (CONFIG.shipFlat > 0) instead of a price per box
+const shipFlat=()=>dlvPicked()==="ship"&&dlvMode()==="ship"&&+CONFIG.shipFlat>0?+CONFIG.shipFlat:0;
+const shipCost=()=>shipFlat()?r2(shipFlat()):r2(dlvRate()*totalBoxes());
+const shipCalcTxt=()=>shipFlat()?`${ils(shipFlat())} לכל המשלוח`:`${totalBoxes()} × ${ils(dlvRate())} = ${ils(shipCost())}`;
 let addrFiles=[],addrCount=0;
 const grandTotal=()=>r2(orderGoods()+shipCost());   // all prices are BEFORE VAT
 const VAT=0.18,vatOf=n=>r2(n*VAT),withVat=n=>r2(n*(1+VAT));
 function syncDlv(){const p=dlvPicked(),m=dlvMode(),ship=p==="ship",ind=p==="indiv";
-  $("shipNote").textContent=`${ils(CONFIG.shipPerBox)} למארז`;$("pickNote").textContent=`ללא עלות · ${CONFIG.pickupAddress||""}`;
+  $("shipNote").textContent=+CONFIG.shipFlat>0?`${ils(CONFIG.shipFlat)} לכל המשלוח`:`${ils(CONFIG.shipPerBox)} למארז`;$("pickNote").textContent=`ללא עלות · ${CONFIG.pickupAddress||""}`;
   $("indivNote").textContent=`${ils(CONFIG.indivPerBox)} למארז · עד הבית או המשרד של כל מקבל: עובד, לקוח או שותף עסקי`;$("vipNote").textContent=`${ils(CONFIG.vipPerBox)} למארז · שליח VIP ייעודי, מותאם למשלוח למנכ״לים ולבכירים`;
   $("indivDesc").innerHTML=m==="vip"?"⭐ <b>משלוח VIP:</b> שליח ייעודי מוסר כל מארז אישית, מותאם למנכ״לים ולבכירים. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.":"📦 <b>משלוח פרטני:</b> כל מארז נשלח ישירות למקבל שלו. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.";
   $("tplDl").href=CONFIG.addrTemplate||"#";$("tplDl").hidden=!CONFIG.addrTemplate;
@@ -3736,7 +3739,7 @@ function renderQty(){
     hard=+(CONFIG.minHard??CONFIG.minOrder)||0,canSend=ok||sum>=hard;
   $("qBoxes").value=boxes;$("grand").textContent=money(grandTotal());
   $("vatLines").innerHTML=unpriced()?"":`<div><span>מע"מ 18%</span><span>${ils(vatOf(grandTotal()))}</span></div><div class="inc"><span>סה"כ כולל מע"מ</span><span>${ils(withVat(grandTotal()))}</span></div>`;
-  $("shipLine").textContent=!dlvPicked()?"לא כולל משלוח · בוחרים אופן אספקה בטופס למטה":isCustomDlv()?"🤝 משלוח בתיאום אישי: המחיר ייקבע מולכם באישור ההזמנה":dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} מארזים × ${ils(dlvRate())} = ${ils(shipCost())}`:"איסוף עצמי: ללא עלות משלוח";renderAddrCnt();
+  $("shipLine").textContent=!dlvPicked()?"לא כולל משלוח · בוחרים אופן אספקה בטופס למטה":isCustomDlv()?"🤝 משלוח בתיאום אישי: המחיר ייקבע מולכם באישור ההזמנה":dlvMode()!=="pickup"?(shipFlat()?`${dlvName()}: ${ils(shipFlat())} לכל המשלוח`:`${dlvName()}: ${totalBoxes()} מארזים × ${ils(dlvRate())} = ${ils(shipCost())}`):"איסוף עצמי: ללא עלות משלוח";renderAddrCnt();
   $("minFill").style.width=(noP?100:Math.min(100,sum/CONFIG.minOrder*100))+"%";$("minFill").parentElement.classList.toggle("ok",ok);
   $("minMsg").innerHTML=noP?`המחיר הסופי יישלח אליכם בהצעת מחיר. מינימום הזמנה: ${ils(CONFIG.minOrder)}`:ok?`✓ ההזמנה עומדת במינימום של ${ils(CONFIG.minOrder)}`
     :`חסרים ${ils(CONFIG.minOrder-sum)} להזמנת מינימום של ${ils(CONFIG.minOrder)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
@@ -3865,7 +3868,7 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
       return {items:types.flatMap(t=>t.items),pack:null,boxes:totalBoxes(),perBox:r2(orderGoods()/(totalBoxes()||1)),engrave:types.reduce((n,t)=>n+t.engrave,0),card:types.reduce((n,t)=>n+t.card,0),types,cardImg:types.find(t=>t.cardImg)?.cardImg||""};})()
     :{...one(),cardImg:orderImg.url||""};
   return {ref,via,agent:curAgent(),quoteRef:curQuote(),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
-    dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote")}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
+    dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),...(shipFlat()?{flat:shipFlat()}:{}),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote")}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),
     total:withVat(grandTotal()),totalNet:grandTotal(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor};}
@@ -3895,7 +3898,7 @@ function buildOrder(){
     ...(anyNeedLogo()?[`📎 קובץ לוגו: ${engFiles.filter(f=>f.url).map(f=>f.name+" – "+f.url).join(" | ")||"יישלח בהמשך"}`,""]:[]),
     !BTYPES&&orderImg.url?`📸 כרטיס ההזמנה (תמונה עם כל הפרטים): ${orderImg.url}`:null,!BTYPES&&orderImg.url?"":null,
     ...(BTYPES?[`סה"כ מארזים: ${totalBoxes()} (${btFilled().length} סוגים)`]:[`מחיר למארז (לפני מע"מ): ${money(orderPer())}`,`כמות מארזים: ${boxes}`]),
-    isCustomDlv()?"משלוח: בתיאום אישי – המחיר ייקבע באישור ההזמנה":dlvMode()!=="pickup"?`${dlvName()}: ${totalBoxes()} × ${ils(dlvRate())} = ${ils(shipCost())}`:"משלוח: איסוף עצמי (ללא עלות)",
+    isCustomDlv()?"משלוח: בתיאום אישי – המחיר ייקבע באישור ההזמנה":dlvMode()!=="pickup"?`${dlvName()}: ${shipCalcTxt()}`:"משלוח: איסוף עצמי (ללא עלות)",
     ...(unpriced()?[`סה"כ: בהצעת מחיר (לאישור יועץ/ת המארזים)`]:[`סה"כ לפני מע"מ: ${ils(grandTotal())}`,`מע"מ 18%: ${ils(vatOf(grandTotal()))}`,`סה"כ כולל מע"מ: ${ils(withVat(grandTotal()))} (לאישור יועץ/ת המארזים)`]),
     f("fNotes")?"":null,f("fNotes")?`הערות: ${f("fNotes")}`:null].filter(x=>x!==null);
   return {ref,text:lines.join("\n")};
@@ -3978,7 +3981,7 @@ function quoteHTML(q,img){
   rows.push(`<tr class="sub"><td colspan="3">מחיר למארז</td><td class="n">${money(orderPer())}</td></tr>`);return rows;};
   const rows=BTYPES?btFilled().flatMap(i=>withBT(i,()=>[`<tr class="sub"><td colspan="4">🎁 מארז ${esc(BTYPES[i].name)} · ${boxes} מארזים</td></tr>`,...typeRows(),`<tr><td colspan="3">סה״כ ${esc(BTYPES[i].name)}: ${boxes} × ${money(orderPer())}</td><td class="n">${noP?"—":ils(r2(orderPer()*boxes))}</td></tr>`])):typeRows();
   const beforeVat=grandTotal(),total=withVat(beforeVat),c=q.client||{},to=c.org||f("fOrg"),who=[c.name||f("fName"),c.phone||f("fPhone"),c.email||f("fEmail")].filter(Boolean).join(" · ");
-  const ship=dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:isCustomDlv()?`<div><span>משלוח בתיאום אישי</span><span>ייקבע באישור</span></div>`:`<div><span>${esc(dlvName())}: ${totalBoxes()} × ${ils(dlvRate())}</span><span>${ils(shipCost())}</span></div>`;
+  const ship=dlvMode()==="pickup"?`<div><span>איסוף עצמי</span><span>ללא עלות</span></div>`:isCustomDlv()?`<div><span>משלוח בתיאום אישי</span><span>ייקבע באישור</span></div>`:`<div><span>${esc(dlvName())}${shipFlat()?" (לכל המשלוח)":`: ${totalBoxes()} × ${ils(dlvRate())}`}</span><span>${ils(shipCost())}</span></div>`;
   const tot=noP?`<div class="g"><span>סה"כ</span><span>יימסר ע"י יועץ/ת המארזים</span></div>`
     :`<div><span>${BTYPES?`${totalBoxes()} מארזים (${btFilled().length} סוגים)`:`${boxes} מארזים × ${ils(orderPer())}`}</span><span>${ils(orderGoods())}</span></div>${ship}
       <div><span>סה"כ לפני מע"מ</span><span>${ils(r2(beforeVat))}</span></div><div><span>מע"מ 18%</span><span>${ils(r2(total-beforeVat))}</span></div>
@@ -4175,7 +4178,8 @@ function renderAdmin(){
       <label>מייל לקבלת הזמנות<input data-s="orderEmail" type="email" value="${esc(s.orderEmail)}"></label>
       <label>וואטסאפ לקבלת הזמנות (בפורמט בינלאומי, למשל 972543219070)<input data-s="whatsapp" inputmode="tel" value="${esc(s.whatsapp)}"></label>
       <label>מינימום הזמנה (₪)<input data-s="minOrder" type="number" min="0" value="${s.minOrder}"></label>
-      <label>משלוח: מחיר למארז ₪<input data-s="shipPerBox" type="number" min="0" step="0.01" value="${s.shipPerBox??2.36}"></label>
+      <label>משלוח לכתובת אחת: מחיר אחד לכל המשלוח ₪ <small>(0 = לפי מארז)</small><input data-s="shipFlat" type="number" min="0" step="0.01" value="${s.shipFlat??0}"></label>
+      <label>משלוח לכתובת אחת: מחיר למארז ₪ <small>(רק כשאין מחיר אחד)</small><input data-s="shipPerBox" type="number" min="0" step="0.01" value="${s.shipPerBox??2.36}"></label>
       <label>משלוח פרטני לכל מקבל: מחיר למארז ₪<input data-s="indivPerBox" type="number" min="0" step="0.01" value="${s.indivPerBox??65}"></label>
       <label>משלוח פרטני VIP: מחיר למארז ₪<input data-s="vipPerBox" type="number" min="0" step="0.01" value="${s.vipPerBox??99}"></label>
       <label>קובץ האקסל לכתובות שהלקוחות מורידים ${s.addrTemplate?`(<a href="${esc(s.addrTemplate)}" target="_blank" rel="noopener">הקובץ הנוכחי</a>)`:""}<input type="file" id="admTpl" accept=".xlsx,.xls,.csv"></label>
@@ -4188,7 +4192,7 @@ function renderAdmin(){
 }
 $("admTabs").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;admTab=b.dataset.t;renderAdmin();};
 $("admQ").oninput=()=>renderAdmin();
-const NUM=new Set(["price","h","minOrder","engravePrice","cardPrice","shipPerBox","indivPerBox","vipPerBox"]);
+const NUM=new Set(["price","h","minOrder","engravePrice","cardPrice","shipPerBox","shipFlat","indivPerBox","vipPerBox"]);
 function admEdit(e){
   if(e.target.id==="admTpl"){const file=e.target.files[0];if(!file||e.type!=="change")return;showToast("מעלה את הקובץ…");
     fetch((window.NOYA_LOGO_ENDPOINT||"api/logo"),{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream","x-file-name":encodeURIComponent(file.name)},body:file})

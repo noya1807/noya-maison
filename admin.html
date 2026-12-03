@@ -48,6 +48,7 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .pe-btn{margin-top:8px;background:linear-gradient(135deg,#e7cf98,#c9a24f);color:#2b1d14;border:0;font-weight:700}
 .pe-wrap{position:fixed;inset:0;background:rgba(30,20,12,.45);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
 .pe-box{background:#fffdf9;border-radius:16px;padding:20px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sh-mode{display:flex;gap:16px;margin:2px 0 10px}.sh-mode label{display:flex;gap:6px;align-items:center;cursor:pointer}.sh-mode input{width:auto}
 .pe-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pe-cmp table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}.pe-cmp th,.pe-cmp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}.pe-cmp th{color:var(--soft);font-weight:600}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
@@ -1277,30 +1278,34 @@ function shipEditor(o){
   let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
   m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">🚚 מחיר משלוח</b>
     <p class="muted" style="margin:4px 0 12px">${esc(o.customer?.org||o.customer?.name||"")} · ${b} מארזים · ${esc(DLV_SHORT[o.dlvMode]||o.dlvName||"")} · לפני מע״מ</p>
-    <div class="pe-row"><label class="f">מחיר למארז (₪)<input id="shPer" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet/b*100)/100:""}"></label>
-      <label class="f">או סה״כ למשלוח (₪)<input id="shTot" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet*100)/100:""}"></label></div>
+    <div class="sh-mode"><label><input type="radio" name="shMode" value="tot" ${o.shipSet?.mode==="per"?"":"checked"}> <b>מחיר אחד לכל המשלוח</b></label><label><input type="radio" name="shMode" value="per" ${o.shipSet?.mode==="per"?"checked":""}> לפי מארז</label></div>
+    <label class="f" id="shTotL">סה״כ למשלוח, לפני מע״מ (₪)<input id="shTot" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet*100)/100:""}" placeholder="למשל 108"></label>
+    <label class="f" id="shPerL">מחיר למארז, לפני מע״מ (₪) <span class="muted">× ${b} מארזים</span><input id="shPer" inputmode="decimal" dir="ltr" value="${oldNet?Math.round(oldNet/b*100)/100:""}"></label>
     <label class="row" style="gap:6px;margin-top:10px;cursor:pointer"><input type="checkbox" id="shFree" ${o.shipSet&&!oldNet?"checked":""} style="width:auto"> <b>ללא חיוב משלוח</b> <span class="muted">(העלות עלינו)</span></label>
     <div class="pe-cmp" id="shCmp"></div>
     <div class="row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn ghost" id="shNo">ביטול</button><button class="btn" id="shOk">שמירה</button></div></div>`;
   document.body.appendChild(m);
-  const net=()=>$("#shFree").checked?0:Math.max(0,num($("#shTot").value)||0);
+  const mode=()=>document.querySelector('input[name="shMode"]:checked').value;
+  const net=()=>$("#shFree").checked?0:mode()==="per"?Math.max(0,num($("#shPer").value)||0)*b:Math.max(0,num($("#shTot").value)||0);
+  const syncMode=()=>{$("#shTotL").hidden=mode()!=="tot";$("#shPerL").hidden=mode()!=="per";draw();};
+  document.querySelectorAll('input[name="shMode"]').forEach(r=>r.onchange=syncMode);
   const draw=()=>{const n=net(),g=num(o.gross)-num(o.shipCharge)+n*V;
     $("#shCmp").innerHTML=`<table><tr><th></th><th>עכשיו</th><th>אחרי השינוי</th></tr>
       <tr><td>משלוח לפני מע״מ</td><td>${money(Math.round(oldNet*100)/100)}</td><td><b>${n?money(Math.round(n*100)/100):"ללא חיוב"}</b></td></tr>
       <tr><td>סה״כ ללקוח כולל מע״מ</td><td>${money(Math.round(num(o.gross)))}</td><td><b>${money(Math.round(g))}</b></td></tr></table>`;};
-  $("#shPer").oninput=()=>{$("#shFree").checked=false;$("#shTot").value=Math.round((num($("#shPer").value)||0)*b*100)/100;draw();};
-  $("#shTot").oninput=()=>{$("#shFree").checked=false;$("#shPer").value=Math.round((num($("#shTot").value)||0)/b*100)/100;draw();};
+  $("#shPer").oninput=()=>{$("#shFree").checked=false;draw();};
+  $("#shTot").oninput=()=>{$("#shFree").checked=false;draw();};
   $("#shFree").onchange=draw;
   const close=()=>m.remove();$("#shNo").onclick=close;m.onclick=e=>{if(e.target===m)close();};
   $("#shOk").onclick=()=>{const n=net(),charge=Math.round(n*V*100)/100;
-    o.gross=Math.round((num(o.gross)-num(o.shipCharge)+charge)*100)/100;o.shipCharge=charge;o.shipSet={net:Math.round(n*100)/100,at:new Date().toISOString()};
+    o.gross=Math.round((num(o.gross)-num(o.shipCharge)+charge)*100)/100;o.shipCharge=charge;o.shipSet={net:Math.round(n*100)/100,mode:n?mode():"free",at:new Date().toISOString()};
     if(appr){// cost stays frozen except shipping: charged shipping is at cost; free shipping costs us the usual rate
       const st=db.settings,newCost=n>0?n:(o.dlvMode==="vip"?b*num(st.shipVip):o.dlvMode==="indiv"?b*num(st.shipIndiv):o.dlvMode==="ship"?num(st.shipOne):0);
       const f=o.frozen;f.fixed=f.fixed||{};const d=newCost-num(f.fixed.ship);f.fixed.ship=newCost;f.fixedT=num(f.fixedT)+d;f.cost=num(f.cost)+d;f.shipAtCost=n>0;
       f.net=num(o.gross)/V;f.profit=f.net-f.cost;f.margin=f.net>0?f.profit/f.net:0;
       if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
     touch();close();renderOrder();toast(n?`✓ מחיר המשלוח נקבע: ${money(Math.round(n))} לפני מע״מ`:"✓ המשלוח ללא חיוב");};
-  draw();$("#shPer").focus();}
+  syncMode();(mode()==="per"?$("#shPer"):$("#shTot")).focus();}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
@@ -1362,7 +1367,7 @@ function renderOrder(){
     <td class="num">${l.cost?money(Math.round(l.cost)):'<span class="warn">חסר</span>'}</td><td>${locked?"":`<button class="btn sm ghost" data-ldel="${i}">✕</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="muted">אין שורות.</td></tr>`}
   ${(()=>{const V=1+VATR(),sn=num(o.shipCharge)/V,canEd=["pending","approved"].includes(o.status);
     const shipRow=o.dlvMode!=="pickup"||sn>0?`<tr class="ship-row"><td>🚚 משלוח – ${esc((DLV_SHORT[o.dlvMode]||o.dlvName||"").replace(/^\S+\s/,""))}</td>
-      <td>מחיר ללקוח: <b>${sn>0?money(Math.round(sn*100)/100)+" לפני מע״מ":o.dlvMode==="custom"&&!o.shipSet?'<span class="warn">עוד לא נקבע</span>':"ללא חיוב"}</b></td>
+      <td>מחיר ללקוח: <b>${sn>0?money(Math.round(sn*100)/100)+(o.shipSet?.mode==="per"?` (${money(Math.round(sn/(num(o.boxes)||1)*100)/100)} למארז)`:" לכל המשלוח")+" לפני מע״מ":o.dlvMode==="custom"&&!o.shipSet?'<span class="warn">עוד לא נקבע</span>':"ללא חיוב"}</b></td>
       <td class="num">1</td><td></td><td></td><td class="num">${num(c.fixed?.ship)?money(Math.round(num(c.fixed.ship))):"₪0"}</td>
       <td>${canEd?`<button class="btn sm ghost" data-shipedit>🚚 עריכה</button>`:""}</td></tr>`:"";
     const per=num(o.boxes)?Math.round((num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/num(o.boxes)*100)/100:0;
