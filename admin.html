@@ -1306,13 +1306,51 @@ function shipEditor(o){
       if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
     touch();close();renderOrder();toast(n?`✓ מחיר המשלוח נקבע: ${money(Math.round(n))} לפני מע״מ`:"✓ המשלוח ללא חיוב");};
   syncMode();(mode()==="per"?$("#shPer"):$("#shTot")).focus();}
+// ---------- "📤 שיתוף ההזמנה": all the details + the box picture, ready for WhatsApp / mail / copy (prices optional) ----------
+function orderShareText(o,withPrices){
+  const c=orderCalc(o),b=num(o.boxes)||0,d=o.dlv||{},V=1+VATR(),cu=o.customer||{};
+  const dl=o.dlvMode==="ship"?`לכתובת אחת: ${[d.street,d.city].filter(Boolean).join(", ")||"כתובת תושלם"}${d.addrNote?` · ${d.addrNote}`:""}${d.rcvName||d.rcvPhone?`\nמקבל: ${[d.rcvName,d.rcvPhone].filter(Boolean).join(" ")}`:""}`
+    :["indiv","vip"].includes(o.dlvMode)?`${o.dlvMode==="vip"?"VIP ":""}לכל מקבל עד הבית${(o.addrFiles||[]).length?` · ${(o.addrFiles||[]).map(f=>`${f.name}${f.count?` (${f.count} כתובות)`:""}`).join(", ")}`:" · קובץ כתובות עוד לא הגיע"}`
+    :o.dlvMode==="pickup"?"איסוף עצמי – הענבר 1, ברקן":o.dlvMode==="custom"?`משלוח בתיאום אישי${d.addrNote?`: ${d.addrNote}`:""}`:(o.dlvName||"");
+  const tps=Array.isArray(o.types)&&o.types.length>1?o.types:null;
+  const item=l=>`• ${l.name||prodBySku(l.sku)?.name||l.sku||""}${l.perBox&&l.perBox!==1?` × ${l.perBox} במארז`:""}${b&&!l.perBox?` – ${num(l.qty)} יח׳`:""}`;
+  const items=tps?tps.map(t=>`🎁 ${t.name} – ${num(t.boxes)} מארזים${withPrices&&num(t.per)?` · ${money(num(t.per))} למארז`:""}\n`+c.lines.filter(l=>l.type===t.name).map(item).join("\n")).join("\n\n"):c.lines.map(item).join("\n");
+  const sn=num(o.shipCharge)/V,per=b?Math.round((num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/b*100)/100:0;
+  const sec=[`🎁 נויה במתנה · הזמנה ${o.ref||""}${o.status==="approved"?" ✓ מאושרת":""}`,
+    [`🏢 ${[cu.org,cu.name].filter(Boolean).join(" · ")}`,cu.phone?`📞 ${cu.phone}`:"",cu.email?`✉️ ${cu.email}`:""].filter(Boolean).join("\n"),
+    [`📦 ${b} מארזים${o.date?` · תאריך רצוי: ${new Date(o.date).toLocaleDateString("he-IL")}`:""}`,items,[o.engrave?"✨ חריטת לוגו":"",o.card?"💌 כרטיס ברכה ממותג":""].filter(Boolean).join(" · ")].filter(Boolean).join("\n"),
+    `🚚 ${dl}`,
+    withPrices?`💰 ${money(per)} למארז · סה״כ ${money(Math.round(num(c.net)))} לפני מע״מ${sn>0?` (כולל משלוח ${money(Math.round(sn*100)/100)})`:""}\nסה״כ לתשלום כולל מע״מ: ${money(Math.round(num(o.gross)))}`:"",
+    o.notes?`📝 ${o.notes}`:"",
+    o.cardImg?`📸 תמונת המארז: ${o.cardImg}`:""];
+  return sec.filter(Boolean).join("\n\n");}
+async function shareOrder(o){
+  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true" style="max-width:600px"><b style="font-size:19px">📤 שיתוף ההזמנה ${esc(o.ref||"")}</b>
+    <div id="shImgW" class="muted" style="margin:10px 0">טוען תמונה…</div>
+    <label class="row" style="gap:6px;cursor:pointer;margin-bottom:6px"><input type="checkbox" id="shPr" checked style="width:auto"> לכלול מחירים <span class="muted">(בלי מחירים – למחסן / לספק)</span></label>
+    <textarea id="shTx" rows="12" style="width:100%;font:inherit;font-size:14px"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="shCl">סגירה</button><button class="btn ghost" id="shCp">📋 העתקה</button><button class="btn ghost" id="shWa">💬 וואטסאפ</button><button class="btn" id="shGo">📤 שיתוף עם התמונה</button></div></div>`;
+  document.body.appendChild(m);
+  const fill=()=>{$("#shTx").value=orderShareText(o,$("#shPr").checked);};fill();$("#shPr").onchange=fill;
+  const close=()=>m.remove();$("#shCl").onclick=close;m.onclick=e=>{if(e.target===m)close();};
+  $("#shCp").onclick=async()=>{try{await navigator.clipboard.writeText($("#shTx").value);toast("✓ הועתק");}catch(e){$("#shTx").select();document.execCommand("copy");toast("✓ הועתק");}};
+  $("#shWa").onclick=()=>window.open(`https://wa.me/?text=${encodeURIComponent($("#shTx").value)}`,"_blank","noopener");
+  let file=null;const img=await sheetImg(o);
+  if(img){$("#shImgW").innerHTML=`<img src="${esc(img)}" alt="" style="max-width:100%;max-height:240px;border-radius:10px;display:block">`;
+    try{const bl=await (await fetch(img)).blob();file=new File([bl],`noya-${o.ref||"order"}.${(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg")}`,{type:bl.type||"image/jpeg"});}catch(e){}}
+  else $("#shImgW").textContent=o.cardImg?"":"אין תמונה להזמנה הזו (נשלחה בלי תמונת מארז).";
+  $("#shGo").onclick=async()=>{const text=$("#shTx").value;
+    try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text,title:`הזמנה ${o.ref||""}`});return;}
+      if(navigator.share){await navigator.share({text,title:`הזמנה ${o.ref||""}`});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,"_blank","noopener");};}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
   const prodOpts=db.products.map(p=>`<option value="${esc(p.sku)}">${esc(p.name)}</option>`).join("");
   $("#view").innerHTML=`<button class="back" id="oBack">→ כל ההזמנות</button>
   <div class="row" style="justify-content:space-between"><div><h1>הזמנה <span class="sku">${esc(o.ref||"")}</span></h1><p class="sub">${esc(o.source)} · ${esc(new Date(o.createdAt).toLocaleString("he-IL"))} · <span class="pill ${ORD_ST[o.status][1]}">${ORD_ST[o.status][0]}</span>${paidPill(o)}${o.quoteRef&&o.quoteRef!==o.ref?` · נוצרה מהצעת מחיר <a href="#" data-goref="${esc(o.quoteRef)}">${esc(o.quoteRef)}</a>`:o.quoteRef?" · נוצרה מהצעת המחיר הזו":""}${o.convertedTo?` · הפכה להזמנה <a href="#" data-goref="${esc(o.convertedTo)}">${esc(o.convertedTo)}</a>`:""}</p></div>
-    <div class="row"><button class="btn ghost" id="oPrint">🖨 הדפסת הזמנה</button>${o.status==="approved"?`<button class="btn ghost" data-dup="${esc(o.id)}" title="הזמנה חדשה עם אותם מוצרים, כמויות, לקוח ואספקה">📋 שכפול</button>${(o.icountDocs||(o.icount?[o.icount]:[])).map(d=>`<a class="btn ghost" ${d.url?`href="${esc(d.url)}" target="_blank" rel="noopener"`:""}>${d.doctype==="delcert"?"🚚":"🧾"} ${esc(IC_TYPES[d.doctype]||"")} ${esc(d.docnum||"")}</a>`).join("")}<button class="btn ghost" id="oIcount" title="חשבון עסקה / חשבונית מס / חשבונית מס קבלה / תעודת משלוח – נוצר ב-iCount בלי להקליד">🧾 הפקת מסמך ב-iCount</button>`:""}${waBtn(o,"btn ghost")}${okMail(o.customer?.email)&&!["lead","quote","won","lost"].includes(o.status)?`<button class="btn ghost" id="oMail" title="שולח ללקוח במייל את ההודעה של השלב הנוכחי">📧 עדכון במייל</button>`:""}${o.status==="approved"&&fulNext(o)?`<button class="btn gold" id="oAdv">${esc(fulNextLabel(o))}</button>`:""}${o.status==="pending"?`<button class="btn danger" id="oCancel">בוטלה</button><button class="btn gold" id="oApprove">✓ אישור סופי</button>`:o.status==="approved"?`<button class="btn ghost" id="oUnapprove">ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button><button class="btn gold" id="oQuoteOk">✓ הלקוח אישר – הפוך להזמנה</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button><button class="btn gold" id="oRestore">הלקוח הזמין ← העברה לממתינה</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`}</div></div>
+    <div class="row"><button class="btn ghost" id="oShare" title="שיתוף ההזמנה עם כל הפרטים והתמונה (וואטסאפ, מייל, העתקה)">📤 שיתוף ההזמנה</button><button class="btn ghost" id="oPrint">🖨 הדפסת הזמנה</button>${o.status==="approved"?`<button class="btn ghost" data-dup="${esc(o.id)}" title="הזמנה חדשה עם אותם מוצרים, כמויות, לקוח ואספקה">📋 שכפול</button>${(o.icountDocs||(o.icount?[o.icount]:[])).map(d=>`<a class="btn ghost" ${d.url?`href="${esc(d.url)}" target="_blank" rel="noopener"`:""}>${d.doctype==="delcert"?"🚚":"🧾"} ${esc(IC_TYPES[d.doctype]||"")} ${esc(d.docnum||"")}</a>`).join("")}<button class="btn ghost" id="oIcount" title="חשבון עסקה / חשבונית מס / חשבונית מס קבלה / תעודת משלוח – נוצר ב-iCount בלי להקליד">🧾 הפקת מסמך ב-iCount</button>`:""}${waBtn(o,"btn ghost")}${okMail(o.customer?.email)&&!["lead","quote","won","lost"].includes(o.status)?`<button class="btn ghost" id="oMail" title="שולח ללקוח במייל את ההודעה של השלב הנוכחי">📧 עדכון במייל</button>`:""}${o.status==="approved"&&fulNext(o)?`<button class="btn gold" id="oAdv">${esc(fulNextLabel(o))}</button>`:""}${o.status==="pending"?`<button class="btn danger" id="oCancel">בוטלה</button><button class="btn gold" id="oApprove">✓ אישור סופי</button>`:o.status==="approved"?`<button class="btn ghost" id="oUnapprove">ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button><button class="btn gold" id="oQuoteOk">✓ הלקוח אישר – הפוך להזמנה</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button><button class="btn gold" id="oRestore">הלקוח הזמין ← העברה לממתינה</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`}</div></div>
   ${o.status==="pending"?`<p class="warn" style="font-weight:700">🔒 כלל ברזל: ההזמנה לא תיכנס ל"בעבודה", לרשימת הליקוט או לייצוא לשליח עד שתלחץ "✓ אישור סופי".</p>`:""}
   ${locked?`<p class="muted">${o.status==="approved"?`אושרה ב-${esc(new Date(o.approvedAt).toLocaleDateString("he-IL"))}. העלות "הוקפאה" ביום האישור. כדי לשנות: "ביטול אישור".`:o.status==="quote"?"הצעת מחיר שהלקוח הוריד מהבונה. לא נספרת ברווח ובמלאי. כדאי לחזור אליו, ואם הזמין: \"הלקוח הזמין\".":o.status==="lead"?`💾 הלקוח שמר את המארז בבונה ועוד לא הזמין. לא נספר ברווח ובמלאי. כדאי להתקשר אליו${o.link?` · <a href="${esc(o.link)}" target="_blank" rel="noopener">פתיחת המארז שלו</a>`:""}.`:"ההזמנה בוטלה ולא נספרת."}</p>`:""}
   ${(()=>{const b=num(o.boxes)||0,items=c.lines.filter(l=>!l.isPack),packL=c.lines.find(l=>l.isPack),old=c.fixed.pack===undefined;
@@ -1413,6 +1451,7 @@ function renderOrder(){
   if($("#oReopen"))$("#oReopen").onclick=async()=>{delete o.lostAt;setSt("quote","ההצעה נפתחה מחדש");};
   if($("[data-goref]"))document.querySelectorAll("[data-goref]").forEach(a=>a.onclick=async e=>{e.preventDefault();const x=db.orders.find(y=>y.ref===a.dataset.goref);if(x){selOrder=x.id;renderOrder();}else toast("לא נמצאה");});
   $("#oPrint").onclick=()=>printOrder(o);
+  $("#oShare").onclick=()=>shareOrder(o);
   if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
   if($("#oShip"))$("#oShip").onclick=()=>shipEditor(o);
   document.querySelectorAll("[data-shipedit]").forEach(b=>b.onclick=()=>shipEditor(o));
