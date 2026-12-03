@@ -1317,7 +1317,7 @@ function orderShareText(o,withPrices){
   const items=tps?tps.map(t=>`🎁 ${t.name} – ${num(t.boxes)} מארזים${withPrices&&num(t.per)?` · ${money(num(t.per))} למארז`:""}\n`+c.lines.filter(l=>l.type===t.name).map(item).join("\n")).join("\n\n"):c.lines.map(item).join("\n");
   const sn=num(o.shipCharge)/V,per=b?Math.round((num(c.net)-(c.shipAtCost?num(c.fixed?.ship):0))/b*100)/100:0;
   const sec=[`🎁 נויה במתנה · הזמנה ${o.ref||""}${o.status==="approved"?" ✓ מאושרת":""}`,
-    [`🏢 ${[cu.org,cu.name].filter(Boolean).join(" · ")}`,cu.phone?`📞 ${cu.phone}`:"",cu.email?`✉️ ${cu.email}`:""].filter(Boolean).join("\n"),
+    [`🏢 ${[cu.org,cu.name].filter(Boolean).join(" · ")}`,cu.phone?`📞 ${cu.phone}`:"",cu.email?`✉️ ${cu.email}`:"",o.agent?`🧑‍💼 יועץ/ת המארזים: ${o.agent}`:""].filter(Boolean).join("\n"),
     [`📦 ${b} מארזים${o.date?` · תאריך רצוי: ${new Date(o.date).toLocaleDateString("he-IL")}`:""}`,items,[o.engrave?"✨ חריטת לוגו":"",o.card?"💌 כרטיס ברכה ממותג":""].filter(Boolean).join(" · ")].filter(Boolean).join("\n"),
     `🚚 ${dl}`,
     withPrices?`💰 ${money(per)} למארז · סה״כ ${money(Math.round(num(c.net)))} לפני מע״מ${sn>0?` (כולל משלוח ${money(Math.round(sn*100)/100)})`:""}\nסה״כ לתשלום כולל מע״מ: ${money(Math.round(num(o.gross)))}`:"",
