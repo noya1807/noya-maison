@@ -44,6 +44,11 @@ h1{font-family:var(--display);font-size:26px;margin:0 0 4px}h2{font-family:var(-
 .card .brk{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--cocoa)}.card .brk li{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:3px 0}
 .card .brk li span:first-child{color:var(--soft)}
 .card.pf-ok{background:#eef6ee;border-color:#9cc59f}.card.pf-mid{background:#fff5e6;border-color:#f0c27a}.card.pf-bad{background:#fbeceb;border-color:#e3a39c}.card.pf-na{background:#f2f0ed;border-color:#d6d0c8}
+.pe-btn{margin-top:8px;background:linear-gradient(135deg,#e7cf98,#c9a24f);color:#2b1d14;border:0;font-weight:700}
+.pe-wrap{position:fixed;inset:0;background:rgba(30,20,12,.45);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
+.pe-box{background:#fffdf9;border-radius:16px;padding:20px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.pe-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pe-cmp table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}.pe-cmp th,.pe-cmp td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}.pe-cmp th{color:var(--soft);font-weight:600}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
 table{width:100%;border-collapse:collapse;background:var(--paper)}
 th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
@@ -1231,6 +1236,35 @@ async function checkPayments(manual){
     if(manual)toast(changed?`✓ עודכנו ${changed} הזמנות לפי התשלומים ב-iCount`:"אין תשלומים חדשים ב-iCount");
   }catch(e){if(manual)toast("לא הצלחתי לבדוק תשלומים ב-iCount");}finally{checkPayments.busy=false;}}
 const paidPill=o=>o.paid?.full?` <span class="pill st-wh" title="קבלה ב-iCount: ₪${o.paid.sum.toLocaleString("he-IL")} · ${o.paid.date||""}">💰 שולם</span>`:o.paid?` <span class="pill st-port" title="שולם חלקית לפי iCount">💰 חלקי ₪${o.paid.sum.toLocaleString("he-IL")}</span>`:(o.status==="approved"&&o.icount&&fulOf(o)==="shipped"?` <span class="pill st-prod">לא שולם</span>`:"");
+// ---------- "✏️ שינוי מחיר": change the price of a pending order before approval (discount or increase), see the profit live ----------
+function priceEditor(o){
+  const c0=orderCalc(o),b=num(o.boxes)||1,V=1+VATR(),shipNet=c0.shipAtCost?num(c0.fixed.ship):0,per0=Math.round((c0.net-shipNet)/b*100)/100;
+  const calc=per=>{const g=(per*b+shipNet)*V;const c=orderCalc({...o,gross:g});return {g,c};};
+  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true"><b style="font-size:19px">✏️ שינוי מחיר להזמנה</b>
+    <p class="muted" style="margin:4px 0 12px">${esc(o.customer?.org||o.customer?.name||"")} · ${b} מארזים · המחירים לפני מע״מ${shipNet?" · המשלוח לא משתנה":""}</p>
+    <div class="pe-row"><label class="f">מחיר למארז לפני מע״מ (₪)<input id="pePer" inputmode="decimal" dir="ltr" value="${per0}"></label>
+      <label class="f">או הנחה באחוזים<input id="pePct" inputmode="decimal" dir="ltr" placeholder="למשל 10"></label></div>
+    <div class="pe-cmp" id="peCmp"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:8px"><button class="btn ghost" id="peNo">ביטול</button><button class="btn" id="peOk">שמירת המחיר</button></div></div>`;
+  document.body.appendChild(m);
+  const per=()=>Math.max(0,num($("#pePer").value)||0);
+  const draw=()=>{const a=c0,{g,c}=calc(per()),cls=x=>pfText(x);
+    $("#peCmp").innerHTML=`<table><tr><th></th><th>עכשיו</th><th>אחרי השינוי</th></tr>
+      <tr><td>מחיר למארז</td><td>${money(per0)}</td><td><b>${money(Math.round(per()*100)/100)}</b></td></tr>
+      <tr><td>סה״כ ללקוח כולל מע״מ</td><td>${money(Math.round(num(o.gross)))}</td><td><b>${money(Math.round(g))}</b></td></tr>
+      <tr><td>רווח גולמי</td><td class="${cls(a)}">${money(Math.round(a.profit))} · ${Math.round(a.margin*100)}%</td><td class="${cls(c)}"><b>${money(Math.round(c.profit))} · ${Math.round(c.margin*100)}%</b></td></tr></table>`;};
+  $("#pePer").oninput=()=>{$("#pePct").value="";draw();};
+  $("#pePct").oninput=()=>{const p=num($("#pePct").value)||0;$("#pePer").value=Math.round(per0*(1-p/100)*100)/100;draw();};
+  const close=()=>m.remove();$("#peNo").onclick=close;m.onclick=e=>{if(e.target===m)close();};
+  $("#peOk").onclick=()=>{const p=per();if(!(p>0)){toast("צריך מחיר למארז");return;}
+    const {g}=calc(p),from=num(o.gross);
+    // several box types: every type's price moves by the same ratio, so the iCount lines still add up
+    if(Array.isArray(o.types)&&o.types.length>1&&per0>0){const k=p/per0;o.types.forEach(t=>{if(num(t.per))t.per=Math.round(num(t.per)*k*100)/100;});}
+    if(!o.priceEdit)o.priceEdit={from};o.priceEdit.to=Math.round(g*100)/100;o.priceEdit.at=new Date().toISOString();
+    if(Math.abs(o.priceEdit.to-o.priceEdit.from)<0.5)delete o.priceEdit;
+    o.gross=Math.round(g*100)/100;touch();close();renderOrder();toast(`✓ המחיר עודכן: ${money(Math.round(g))} כולל מע״מ`);};
+  draw();$("#pePer").focus();$("#pePer").select();}
 function renderOrder(){
   const o=db.orders.find(x=>x.id===selOrder);if(!o){selOrder=null;return render();}
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
@@ -1243,7 +1277,9 @@ function renderOrder(){
   ${(()=>{const b=num(o.boxes)||0,items=c.lines.filter(l=>!l.isPack),packL=c.lines.find(l=>l.isPack),old=c.fixed.pack===undefined;
     const ex=[["pack",`אריזת מארז${c.boxVal?` (שווי ${money(Math.round(c.boxVal))} ← ${money(c.packRate)})`:""}`],["carton","קרטון גדול"],["filler","מילוי וסרט"],["labor","עבודת אריזה"],["card","כרטיס ברכה"],["engrave","חריטה"],["ship",c.shipAtCost?"משלוח (בלי רווח)":"משלוח"]].filter(([k])=>num(c.fixed[k])>0);
     return `<div class="cards ord4">
-    <div class="card"><div class="k">סה״כ ללקוח (כולל מע״מ)</div><div class="v" style="font-size:22px">${money(Math.round(num(o.gross)))}</div><div class="k">לפני מע״מ: ${money(Math.round(c.net))}${b?` · ${b} מארזים`:""}</div></div>
+    <div class="card"><div class="k">סה״כ ללקוח (כולל מע״מ)</div><div class="v" style="font-size:22px">${money(Math.round(num(o.gross)))}</div><div class="k">לפני מע״מ: ${money(Math.round(c.net))}${b?` · ${b} מארזים`:""}</div>
+      ${o.priceEdit?`<div class="k" style="margin-top:4px">✏️ המחיר שונה ידנית מ-${money(Math.round(o.priceEdit.from))}</div>`:""}
+      ${o.status==="pending"?`<button class="btn sm pe-btn" id="oPrice">✏️ שינוי מחיר</button>`:""}</div>
     <div class="card"><div class="k">מוצרים ואריזה</div><div class="v" style="font-size:22px">${money(Math.round(c.goodsCost))}</div>
       <div class="k">${items.length} פריטים${packL?` + ${esc(packL.name.replace(/^אריזה:\s*/,""))}`:""}${b?` · ${money(Math.round(c.goodsCost/b*100)/100)} למארז`:""}</div>
       ${c.missing?`<div class="k warn">⚠ חסרה עלות ל-${c.missing} פריטים</div>`:""}</div>
@@ -1319,6 +1355,7 @@ function renderOrder(){
   if($("#oReopen"))$("#oReopen").onclick=async()=>{delete o.lostAt;setSt("quote","ההצעה נפתחה מחדש");};
   if($("[data-goref]"))document.querySelectorAll("[data-goref]").forEach(a=>a.onclick=async e=>{e.preventDefault();const x=db.orders.find(y=>y.ref===a.dataset.goref);if(x){selOrder=x.id;renderOrder();}else toast("לא נמצאה");});
   $("#oPrint").onclick=()=>printOrder(o);
+  if($("#oPrice"))$("#oPrice").onclick=()=>priceEditor(o);
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
   if($("#oFulBack"))$("#oFulBack").onclick=async()=>{const order=[o.engrave?"engrave":null,"packing","ready","shipped"].filter(Boolean);const i=order.indexOf(fulOf(o));if(i>0){o.ful=order[i-1];touch();renderOrder();}};
 }
