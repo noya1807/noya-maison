@@ -27,8 +27,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-of
 .btn.ghost{background:transparent;color:var(--cocoa)}.btn.sm{padding:4px 11px;font-size:13px}.btn.gold{background:var(--gold);border-color:var(--gold)}
 .btn.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
-.subnav{display:flex;gap:10px;margin:-4px 0 18px;flex-wrap:wrap}.subnav button{flex:1 1 140px;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:13px 12px;font:inherit;font-size:16px;font-weight:700;color:var(--cocoa);cursor:pointer}
-.subnav button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.subnav button b{display:inline-block;margin-inline-start:6px;background:rgba(201,162,79,.25);border-radius:999px;padding:0 8px;font-size:13px}
+.subnav{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:-4px 0 20px}
+.subnav button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:start;border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:18px 18px;font:inherit;color:var(--cocoa);cursor:pointer;min-height:92px;transition:border-color .15s}
+.subnav button:hover{border-color:#c9a24f}.subnav button i{grid-row:1/3;font-style:normal;font-size:32px;line-height:1}.subnav button span{font-size:17px;font-weight:700}.subnav button b{font-family:var(--display);font-size:26px;line-height:1.1}
+.subnav button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
+@media (max-width:760px){.subnav{grid-template-columns:1fr 1fr;gap:8px}.subnav button{min-height:74px;padding:12px;column-gap:8px}.subnav button i{font-size:24px}.subnav button span{font-size:14.5px}.subnav button b{font-size:20px}}
 .fu-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #efe4d2;flex-wrap:wrap}.fu-row:last-child{border-bottom:0}.fu-row .who{flex:1;min-width:200px}.fu-row small{color:var(--soft)}
 .gsearch{position:relative;flex:1 1 260px;max-width:420px}.gsearch input{width:100%;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px}
 #gRes{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fffdf9;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.15);max-height:420px;overflow:auto;z-index:50}
@@ -315,12 +318,17 @@ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"|
 $("#whoBtn").onclick=pickWho;drawWho();
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
 // 5 main tabs; related screens sit as small tabs under them
-const NAV_GROUPS={today:[["today","🏠 היום"],["cc","🧭 צוות ה-AI"]],orders:[["orders","הזמנות"]],custs:[["custs","👥 כל הלקוחות"],["links","🔗 קישורים אישיים"]],prods:[["prods","מוצרים"],["stock","מלאי"],["ships","מכולות ויבוא"],["sups","ספקים"]],cash:[["cash","תזרים ותשלומים"],["dash","📊 לוח בקרה ורווחיות"],["agents","🧑‍💼 לפי יועץ/ת"]],settings:[["settings","הגדרות"]]};
+// [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
+const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],
+  custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
+  prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
+  cash:[["cash","💸","תזרים ותשלומים",()=>""],["dash","📊","לוח בקרה ורווחיות",()=>""],["agents","🧑‍💼","לפי יועץ/ת",()=>""]],settings:[["settings","⚙️","הגדרות"]]};
+const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
 const groupOf=v=>Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(([k])=>k===v))||v;
 function render(){
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
   ({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderDash,cash:renderCash,ships:sel?renderShip:renderShips,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:renderAgents,links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
-  {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,l])=>`<button class="${k===view?"on":""}" data-sv="${k}">${l}</button>`).join("");
+  {const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}}
   bindExceptions();try{navBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
@@ -1121,7 +1129,7 @@ function renderOrders(){
   const S=work?stockAll():{};const pickRows=Object.values(pick).sort((a,b)=>b.qty-a.qty);
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>הזמנות</h1><p class="sub">כל הזמנה מהבונה נכנסת לכאן לבד כ"ממתינה". רק הזמנות שאישרת נספרות ברווח ובמלאי.</p></div>
     <div class="row"><button class="btn ghost" id="oPay" title="בודק ב-iCount אילו הזמנות כבר קיבלו קבלה">💰 בדיקת תשלומים</button><button class="btn ghost" id="oPull">בדיקת הזמנות חדשות</button><button class="btn" id="oNew">+ הזמנה ידנית</button></div></div>
-  <div class="subnav">${[["pending","⏳ לאישור"],["work","📦 בעבודה"],["done","✅ הסתיימו"]].map(([k,l])=>`<button class="${ordFilter===k?"on":""}" data-of="${k}">${l}<b>${cnt(k)}</b></button>`).join("")}</div>
+  <div class="subnav">${[["pending","⏳","לאישור"],["work","📦","בעבודה"],["done","✅","הסתיימו"]].map(([k,ic,l])=>tileBtn(k,ic,l,cnt(k),ordFilter===k,"data-of")).join("")}</div>
 
   <div id="jpBox" hidden style="margin:0 0 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(124,77,160,.10),rgba(124,77,160,.03));border:1px solid rgba(124,77,160,.25);color:#5b3a78"></div>
   <div class="row" style="margin-bottom:12px;gap:8px;align-items:center">
