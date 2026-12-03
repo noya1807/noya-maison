@@ -180,7 +180,7 @@ async function boot(){
   const j=await api("data");
   db=j.db||emptyDb();rev=j.rev||"";
   db.products??=[];db.shipments??=[];db.suppliers??=[];db.categories??=DEFAULT_CATS.map(c=>({...c}));db.seq??={};db.orders??=[];db.stockAdj??=[];db.settings={...DEFAULT_SETTINGS,...(db.settings||{})};
-  $("#login").hidden=true;$("#app").hidden=false;setSave(j.db?"שמור":"מערכת חדשה – הנתונים יישמרו אוטומטית");render();pullInbox();if(!whoAmI())setTimeout(pickWho,800);
+  $("#login").hidden=true;$("#app").hidden=false;setSave(j.db?"שמור":"מערכת חדשה – הנתונים יישמרו אוטומטית");render();pullInbox();setTimeout(whMerge,1500);if(!whoAmI())setTimeout(pickWho,800);
 }
 (async()=>{try{await api("me");await boot();}catch(e){showLogin();}})();
 
@@ -1787,10 +1787,23 @@ function bindNtfy(){if(!$("#setNtfy"))return;const save=v=>{db.settings.ntfyTopi
   $("#ntfyGen").onclick=()=>{const r=crypto.getRandomValues(new Uint8Array(6));const t="noya-orders-"+[...r].map(b=>b.toString(36).padStart(2,"0")).join("").slice(0,10);$("#setNtfy").value=t;save(t);toast("✓ נוצר ערוץ – הקלידו אותו באפליקציית ntfy");};
   $("#ntfyTest").onclick=async()=>{try{await save$();const j=await api("ntfytest",{method:"POST",body:{}});toast(j.ok?"✓ נשלחה התראת בדיקה":"לא נשלחה: "+(j.error||""),6000);}catch(e){toast("לא נשלחה: "+e.message,6000);}};}
 async function save$(){clearTimeout(touch.t);await save();}
+function bindWh(){if(!$("#whPinSave"))return;$("#whPinSave").onclick=async()=>{const p=$("#whPin").value.trim();if(!/^\d{6,12}$/.test(p)){toast("קוד של 6 עד 12 ספרות");return;}
+  const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("noya-wh:"+p)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  db.settings.whPinHash=h;$("#whPin").value="";touch();await save$();toast("✓ קוד המחסן נשמר");renderSettings();};}
+// warehouse → back office: stages, packers and problems marked on the tablet come into the orders
+async function whMerge(){try{const j=await api("whstate");let ch=0;
+  for(const [id,w] of Object.entries(j.orders||{})){const o=db.orders.find(x=>x.id===id);if(!o||o.status!=="approved")continue;
+    const lastAdmin=(o.fulLog||[]).slice(-1)[0]?.at||o.approvedAt||"";
+    if(w.ful&&String(w.at||"")>String(lastAdmin)&&w.ful!==fulOf(o)){o.ful=w.ful;(o.fulLog??=[]).push({ful:w.ful,at:w.at,by:w.by,wh:true});(o.log??=[]).push({at:w.at,who:(w.by||"")+" (מחסן)",t:"📦 "+((FUL[w.ful]||[])[0]||w.ful)});ch++;}
+    const known=new Set((o.log||[]).map(x=>x.at+"|"+x.t));
+    (w.issues||[]).forEach(x=>{const t="⚠️ מחסן: "+x.t;if(!known.has(x.at+"|"+t)){(o.log??=[]).push({at:x.at,who:(x.by||"")+" (מחסן)",t});ch++;}});
+    if(w.take&&w.take.at&&!known.has(w.take.at+"|🙋 התחיל לארוז")){(o.log??=[]).push({at:w.take.at,who:(w.take.by||"")+" (מחסן)",t:"🙋 התחיל לארוז"});ch++;}}
+  if(ch){touch();if(view==="orders"||view==="today")render();if(selOrder)renderOrder();}}catch(e){}}
+setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},90000);
 function bindWatch(){if(!$("#watchNow"))return;$("#watchNow").onclick=async()=>{const b=$("#watchNow"),out=$("#watchRes");b.disabled=true;b.textContent="בודק…";
   try{const j=await api("watch");out.innerHTML=`<ul class="chk">${(j.checks||[]).map(x=>`<li class="${x.ok?"":"x"}"><span>${x.ok?"✅":"⛔"}</span><b>${esc(x.name)}</b><span>${esc(x.note||"תקין")}${!x.ok&&x.fix?`<br><small>מה לעשות: ${esc(x.fix)}</small>`:""}</span></li>`).join("")}</ul>`;}
   catch(e){out.innerHTML=`<p class="bad">הבדיקה נכשלה: ${esc(e.message)}</p>`;}finally{b.disabled=false;b.textContent="🛡️ בדיקה עכשיו";}};}
-function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);setTimeout(bindWatch,0);
+function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);setTimeout(bindWatch,0);setTimeout(bindWh,0);
   $("#view").innerHTML=`<h1>הגדרות</h1><p class="sub">קטגוריות, גיבוי ויציאה.</p>
   <h2>🎉 השעון לחג (פס בראש הבונה)</h2><div class="panel">
     <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="seOn" ${db.settings.season?.on?"checked":""} style="width:18px;height:18px"> להציג את הפס בבונה</label>
@@ -1802,6 +1815,10 @@ function renderSettings(){setTimeout(bindAutoMail,0);setTimeout(bindNtfy,0);setT
     <div class="grid"><label class="f">לכמה ערים, יישובים וקיבוצים שלחנו (מוצג בכותרת)<input id="mapPlaces" inputmode="numeric" dir="ltr" value="${esc(db.settings.mapPlaces??200)}"></label>
       <label class="f">יישובים נוספים שאליהם שלחנו (מופרדים בפסיק)<input id="mapExtra" value="${esc(db.settings.mapExtra??"אילת")}"></label></div>
     <div class="row" style="justify-content:flex-start;gap:8px;margin-top:8px"><button class="btn" id="mapUpd">🔄 עדכון המפה עכשיו</button><span class="muted" id="mapSt">${db.settings.mapAt?`עודכן לאחרונה: ${new Date(db.settings.mapAt).toLocaleDateString("he-IL")}`:"עוד לא עודכנה"}</span></div></div>
+  <h2>📦 עמדת מחסן</h2><div class="panel"><p class="muted" style="margin-top:0">טאבלט במחסן: הצוות רואה רק הזמנות מאושרות לאריזה – בלי מחירים ובלי פרטי לקוחות – ומסמן פריטים, "מוכן" ו"יצא". כל סימון מגיע לכאן לבד.</p>
+    <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:220px">קוד מחסן (6 ספרות לפחות)<input id="whPin" type="password" inputmode="numeric" dir="ltr" placeholder="${db.settings.whPinHash?"••••••  (מוגדר)":"עוד לא הוגדר"}" autocomplete="new-password"></label>
+      <button class="btn ghost" id="whPinSave">שמירת קוד</button><a class="btn gold" href="/warehouse" target="_blank" rel="noopener">📦 פתיחת עמדת המחסן</a></div>
+    <p class="muted" style="font-size:12.5px;margin:6px 0 0">בטאבלט: נכנסים ל-<b dir="ltr">build.noyaglobal.com/warehouse</b>, מקלידים שם וקוד, ומוסיפים למסך הבית. החלפת הקוד מנתקת את כל הטאבלטים.</p></div>
   <h2>🛡️ שומר לילה</h2><div class="panel"><p class="muted" style="margin-top:0">כל בוקר ב-07:00 נבדקים כל השירותים שהאתר תלוי בהם. אם משהו לא תקין – מגיעה התראה במייל ובטלפון, עם הסבר מה לעשות.</p>
     <button class="btn ghost" id="watchNow">🛡️ בדיקה עכשיו</button><div id="watchRes" style="margin-top:10px"></div></div>
   <h2>🔔 התראות לטלפון</h2><div class="panel"><p class="muted" style="margin-top:0">כל הזמנה חדשה מהבונה תקפוץ כהתראה בטלפון (וגם אצל אפרת וליגי, אם ירצו). מתקינים פעם אחת את האפליקציה החינמית <b>ntfy</b> (Android / iPhone), לוחצים ➕ ומקלידים את שם הערוץ שכאן.</p>

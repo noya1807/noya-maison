@@ -17,11 +17,28 @@
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/warehouse",
+      "destination": "/warehouse.html"
     }
   ],
   "headers": [
     {
       "source": "/admin(.html)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/warehouse(.html)?",
       "headers": [
         {
           "key": "X-Robots-Tag",

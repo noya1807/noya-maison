@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2b1d14">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>📦 מחסן נויה</title>
+<link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="js/thanks-card.js" defer></script>
+<style>
+:root{--bg:#f5efe6;--paper:#fffdf9;--line:#e6d9c4;--cocoa:#2b1d14;--soft:#7a6656;--gold:#c9a24f;--ok:#2f7a4a;--bad:#b23a2e;--warn:#b26b00;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--cocoa);font-family:Assistant,"Segoe UI",Arial,sans-serif;font-size:17px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:18px;background:var(--cocoa);color:#fff;min-height:56px}
+.btn.gold{background:linear-gradient(135deg,#e7cf98,#c9a24f);color:var(--cocoa)}.btn.ghost{background:#fff;color:var(--cocoa);border:2px solid var(--line)}.btn.ok{background:var(--ok)}.btn.warn{background:#fff3e0;color:var(--warn);border:2px solid #f0c58a}
+.btn:disabled{opacity:.45}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--cocoa);color:#f6ead3}
+header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}header .me{font-size:15px;opacity:.85}header .btn{min-height:44px;padding:8px 14px;font-size:15px}
+#login{max-width:420px;margin:12vh auto;padding:28px;background:var(--paper);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.12);text-align:center}
+#login img{width:84px;border-radius:18px}#login h1{font-family:"Frank Ruhl Libre",serif;margin:10px 0 18px}
+#login input{width:100%;font:inherit;font-size:24px;padding:14px;border-radius:14px;border:2px solid var(--line);text-align:center;margin-bottom:12px;background:#fff}
+#login .btn{width:100%}.err{color:var(--bad);font-weight:700;min-height:24px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;padding:14px;align-items:start;overflow-x:auto}
+.col{background:#efe5d6;border-radius:18px;padding:10px;min-height:60vh}
+.col h2{margin:4px 6px 10px;font-size:19px;display:flex;justify-content:space-between}.col h2 span{background:#fff;border-radius:999px;padding:0 10px;font-size:16px}
+.card{background:var(--paper);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(43,29,20,.08);cursor:pointer;border:2px solid transparent}
+.card:active{transform:scale(.99)}.card.urgent{border-color:#e8a29a}.card .ref{font-size:13px;color:var(--soft)}.card .org{font-weight:800;font-size:19px;margin:2px 0}
+.card .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--soft)}.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;background:#f3ead9;color:var(--cocoa)}
+.pill.red{background:#fde3df;color:var(--bad)}.pill.or{background:#fff0d9;color:var(--warn)}.pill.gr{background:#e1f2e6;color:var(--ok)}
+.bar{height:8px;border-radius:9px;background:#eee3d2;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.top{display:flex;gap:10px;padding:14px 14px 0;flex-wrap:wrap}
+#m{position:fixed;inset:0;background:rgba(30,20,12,.5);display:flex;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:14px}
+#m .box{background:var(--paper);border-radius:22px;max-width:760px;width:100%;padding:18px 18px 22px;margin:auto 0}
+.pic{width:100%;max-height:330px;object-fit:contain;border-radius:14px;background:#f1e9dc;display:block;margin:8px 0}
+.items{list-style:none;padding:0;margin:10px 0}.items li{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#faf4ea;margin-bottom:8px;font-size:19px}
+.items li.on{background:#e1f2e6;text-decoration:line-through;text-decoration-color:rgba(47,122,74,.5)}.items .ck{width:34px;height:34px;border-radius:10px;border:3px solid var(--gold);flex:0 0 auto;display:grid;place-items:center;font-size:22px;background:#fff}
+.items li.on .ck{background:var(--ok);border-color:var(--ok);color:#fff}.items .q{margin-inline-start:auto;font-weight:800;white-space:nowrap}.items small{display:block;color:var(--soft);font-size:14px}
+.note{background:#fff7e6;border:2px dashed #f0c58a;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:18px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.acts .full{grid-column:1/-1}
+.pick table{width:100%;border-collapse:collapse;font-size:19px}.pick td{padding:10px 6px;border-bottom:1px solid var(--line)}.pick td.n{text-align:left;font-weight:800;white-space:nowrap}
+.toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--cocoa);color:#fff;padding:12px 20px;border-radius:14px;z-index:30;font-weight:700}
+@media (max-width:900px){.board{grid-template-columns:repeat(4,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img src="img/icon-192.png" alt="">
+  <h1>📦 מחסן נויה</h1>
+  <input id="lName" placeholder="השם שלך" autocomplete="name">
+  <input id="lPin" type="password" inputmode="numeric" placeholder="קוד מחסן" autocomplete="off">
+  <div class="err" id="lErr"></div>
+  <button class="btn gold" id="lGo">כניסה</button>
+</div>
+<div id="app" hidden>
+  <header><b>📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><button class="btn ghost" id="pickBtn">🧺 רשימת ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
+  <div class="board" id="board"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API="api/office";let ORD=[],ME="",openId=null;
+async function api(a,body){const r=await fetch(`${API}?a=${a}`+(body&&body.qs||""),{method:body&&!body.qs?"POST":"GET",credentials:"same-origin",headers:body&&!body.qs?{"Content-Type":"application/json"}:{},body:body&&!body.qs?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(r.status===401&&a!=="whlogin"){showLogin();throw new Error("login");}if(!r.ok)throw new Error(j.error||("שגיאה "+r.status));return j;}
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200);}
+function showLogin(){$("#app").hidden=true;$("#login").hidden=false;try{$("#lName").value=localStorage.getItem("noya_wh_name")||"";}catch(e){}}
+$("#lGo").onclick=async()=>{const name=$("#lName").value.trim(),pin=$("#lPin").value.trim();if(!name){$("#lErr").textContent="כתבו את השם שלכם";return;}
+  try{await api("whlogin",{name,pin});try{localStorage.setItem("noya_wh_name",name);}catch(e){}$("#lPin").value="";$("#lErr").textContent="";load();}catch(e){$("#lErr").textContent=e.message;}};
+$("#lPin").onkeydown=e=>{if(e.key==="Enter")$("#lGo").click();};
+const daysTo=d=>d?Math.round((new Date(String(d).slice(0,10)+"T00:00")-new Date(new Date().toDateString()))/864e5):null;
+const DLV={ship:"🏢 לכתובת אחת",indiv:"🏠 לכל מקבל",vip:"⭐ VIP לכל מקבל",pickup:"🏬 איסוף עצמי",custom:"🤝 משלוח בתיאום"};
+const colOf=o=>o.ful==="shipped"?"out":o.ful==="ready"?"ready":o.take?"doing":"todo";
+const COLS=[["todo","לאריזה"],["doing","באריזה"],["ready","מוכן ✅"],["out","יצא היום 🚚"]];
+const nItems=o=>o.lines.length,nDone=o=>Object.keys(o.checks||{}).filter(k=>+k<o.lines.length).length;
+function draw(){const by={todo:[],doing:[],ready:[],out:[]};ORD.forEach(o=>by[colOf(o)].push(o));
+  Object.values(by).forEach(L=>L.sort((a,b)=>(daysTo(a.date)??999)-(daysTo(b.date)??999)));
+  $("#board").innerHTML=COLS.map(([k,l])=>`<section class="col"><h2>${l}<span>${by[k].length}</span></h2>${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+function card(o){const d=daysTo(o.date),urg=d!==null&&d<=1&&o.ful!=="shipped",p=nItems(o)?Math.round(nDone(o)/nItems(o)*100):0;
+  return `<div class="card${urg?" urgent":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}</div><div class="org">${esc(o.org)}</div>
+    <div class="meta"><span class="pill">📦 ${o.boxes} מארזים</span>${d!==null?`<span class="pill ${d<0?"red":d<=1?"red":d<=3?"or":""}">⏰ ${d<0?`באיחור ${-d} ימים`:d===0?"היום":d===1?"מחר":`עוד ${d} ימים`}</span>`:""}${o.ful==="engrave"?'<span class="pill or">✨ מחכה לחריטה</span>':""}
+    ${o.take&&o.ful!=="shipped"?`<span class="pill gr">👤 ${esc(o.take.by)}</span>`:""}${(o.issues||[]).length?'<span class="pill red">⚠️ בעיה</span>':""}</div>
+    ${o.ful!=="shipped"&&o.ful!=="ready"&&nItems(o)?`<div class="bar"><i style="width:${p}%"></i></div>`:""}</div>`;}
+async function load(){try{const j=await api("whorders",{qs:"&t="+Date.now()});ME=j.me;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;draw();if(openId)openOrder(openId,true);}catch(e){if(e.message!=="login")toast("אין חיבור: "+e.message);}}
+$("#refBtn").onclick=load;setInterval(()=>{if(!$("#app").hidden&&!document.hidden)load();},30000);
+$("#board").onclick=e=>{const c=e.target.closest(".card");if(c)openOrder(c.dataset.id);};
+const imgCache={};
+async function boxImg(o){if(!o.hasImg)return "";if(imgCache[o.id])return imgCache[o.id];
+  try{const j=await api("whimg",{qs:"&id="+encodeURIComponent(o.id)});if(!j.ok)return "";const src=`data:${j.type};base64,${j.b64}`;
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
+    const cr=window.noyaBoxCrop?window.noyaBoxCrop(im):null;let out=src;   // only the box picture (the builder card below it shows prices)
+    if(cr){const c=document.createElement("canvas");c.width=cr[2];c.height=cr[3];c.getContext("2d").drawImage(im,0,0,cr[2],cr[3],0,0,cr[2],cr[3]);out=c.toDataURL("image/jpeg",.85);}
+    return imgCache[o.id]=out;}catch(e){return "";}}
+async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM();return;}openId=id;
+  let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}
+  const d=daysTo(o.date),mine=o.take&&o.take.by===ME,others=o.take&&!mine;
+  const grp=o.types&&o.types.length>1?o.types.map(t=>({t,ls:o.lines.map((l,i)=>[l,i]).filter(([l])=>l.type===t.name)})):[{t:null,ls:o.lines.map((l,i)=>[l,i])}];
+  m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}</div><div style="font-size:26px;font-weight:800">${esc(o.org)}</div>
+      <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">📦 ${o.boxes} מארזים</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null?`<span class="pill ${d<=1?"red":d<=3?"or":""}">⏰ ${d<0?`באיחור ${-d} ימים`:d===0?"היום":d===1?"מחר":new Date(o.date).toLocaleDateString("he-IL")}</span>`:""}</div></div>
+      <button class="btn ghost" id="mX" style="min-height:44px">✕</button></div>
+    <div id="mPic">${o.hasImg?'<div class="pic" style="display:grid;place-items:center;height:200px;color:#a8957f">טוען תמונה…</div>':""}</div>
+    ${o.engrave?'<div class="note">✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה</div>':""}${o.card?'<div class="note">💌 <b>כרטיס ברכה ממותג</b> בכל מארז</div>':""}
+    ${o.notes?`<div class="note">📝 ${esc(o.notes).replace(/\n/g,"<br>")}</div>`:""}
+    ${(o.issues||[]).map(x=>`<div class="note" style="background:#fde3df;border-color:#e8a29a">⚠️ ${esc(x.t)} <small>(${esc(x.by)})</small></div>`).join("")}
+    ${grp.map(({t,ls})=>`${t?`<h3 style="margin:14px 0 4px">🎁 ${esc(t.name)} · ${t.boxes} מארזים</h3>`:'<h3 style="margin:14px 0 4px">מה נכנס לכל מארז</h3>'}
+      <ul class="items">${ls.map(([l,i])=>`<li class="${o.checks&&o.checks[i]?"on":""}" data-ck="${i}"><span class="ck">${o.checks&&o.checks[i]?"✓":""}</span><span>${esc(l.name)}<small>${l.perBox?`${l.perBox} במארז · `:""}סה״כ ${l.qty.toLocaleString("he-IL")}</small></span><span class="q">× ${l.perBox||l.qty}</span></li>`).join("")}</ul>`).join("")}
+    <div class="acts">
+      ${o.ful==="shipped"?'<div class="note full" style="text-align:center">🚚 ההזמנה יצאה</div>'
+       :o.ful==="ready"?`<button class="btn ok full" data-stage="shipped">🚚 ${o.dlvMode==="pickup"?"נאסף":"יצא למשלוח"}</button><button class="btn ghost full" data-stage="packing">↩ החזרה לאריזה</button>`
+       :o.ful==="engrave"?`<button class="btn gold full" data-stage="packing">✨ החריטה מוכנה – לאריזה</button>`
+       :(!o.take?`<button class="btn gold full" id="take">🙋 אני אורז/ת את זו</button>`:others?`<div class="note full">👤 ${esc(o.take.by)} אורז/ת את ההזמנה הזו</div>`:"")
+        +(o.take?`<button class="btn ok full" data-stage="ready" ${nDone(o)<nItems(o)?"":""}>✅ מוכן${nDone(o)<nItems(o)?` (${nDone(o)}/${nItems(o)} סומנו)`:""}</button>`:"")}
+      <button class="btn warn" id="issue">⚠️ חסר / בעיה</button>${mine&&o.ful!=="ready"&&o.ful!=="shipped"?'<button class="btn ghost" id="release">שחרור ההזמנה</button>':"<span></span>"}
+    </div></div>`;
+  $("#mX").onclick=closeM;
+  m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])},true));
+  m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
+    if(f==="ready"&&nDone(o)<nItems(o)&&!confirm(`סומנו רק ${nDone(o)} מתוך ${nItems(o)} פריטים. לסמן מוכן בכל זאת?`))return;await act({action:"stage",id,ful:f});toast(f==="ready"?"✅ סומן מוכן":f==="shipped"?"🚚 סומן שיצא":"עודכן");if(f!=="packing")closeM();});
+  if($("#take"))$("#take").onclick=()=>act({action:"take",id});
+  if($("#release"))$("#release").onclick=()=>act({action:"take",id,release:true});
+  $("#issue").onclick=async()=>{const t=prompt("מה הבעיה? (למשל: חסרים 20 נרות ענבר)");if(!t||!t.trim())return;await act({action:"issue",id,text:t.trim()});toast("⚠️ הבעיה נשלחה למשה");};
+  if(o.hasImg&&!quiet||o.hasImg&&!$("#mPic img")){const src=await boxImg(o);const w=$("#mPic");if(w&&openId===id)w.innerHTML=src?`<img class="pic" src="${src}" alt="">`:"";}}
+function closeM(){openId=null;const m=$("#m");if(m)m.remove();}
+async function act(body,quick){try{const j=await api("whset",body);const i=ORD.findIndex(x=>x.id===body.id);if(i>=0&&j.order)ORD[i]=j.order;draw();if(openId===body.id)openOrder(body.id,true);}catch(e){if(e.message!=="login")toast("לא נשמר: "+e.message);}}
+$("#pickBtn").onclick=()=>{const L=ORD.filter(o=>["todo","doing"].includes(colOf(o))),sum={};
+  L.forEach(o=>o.lines.forEach(l=>{const k=l.sku||l.name;(sum[k]??={name:l.name,qty:0,n:0});sum[k].qty+=l.qty;sum[k].n++;}));
+  const rows=Object.values(sum).sort((a,b)=>b.qty-a.qty);
+  let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}openId=null;
+  m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">🧺 רשימת ליקוט</b><button class="btn ghost" onclick="closeM()" style="min-height:44px">✕</button></div>
+    <p style="color:#7a6656;margin:4px 0 10px">כל מה שצריך להוציא מהמדפים ל-${L.length} ההזמנות שלאריזה ובאריזה</p>
+    <table>${rows.map(r=>`<tr><td>${esc(r.name)}<br><small style="color:#7a6656">${r.n} הזמנות</small></td><td class="n">${r.qty.toLocaleString("he-IL")}</td></tr>`).join("")||"<tr><td>אין מה ללקט 🎉</td></tr>"}</table></div>`;};
+load();
+</script>
+</body>
+</html>

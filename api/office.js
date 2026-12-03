@@ -129,6 +129,40 @@ async function updateAi(fn) {
   }
   throw new Error("שמירת נתוני ה-AI נכשלה, נסו שוב");
 }
+// ---------- warehouse station (tablet): its own encrypted store (office/wh/), so packers never write the business database ----------
+const WH_PREFIX = "office/wh/";
+const WH_COOKIE = "noya_wh", WH_DAYS = 30;
+async function whVersions() { const { blobs } = await list({ prefix: WH_PREFIX + "state", limit: 1000 }); return blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)); }
+async function readWh() { const v = await whVersions(); if (!v.length) return { st: { orders: {} }, rev: "" };
+  const r = await fetch(v[0].url, { cache: "no-store" }); if (!r.ok) throw new Error("wh read " + r.status);
+  return { st: JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()), rev: v[0].pathname }; }
+async function updateWh(fn) {
+  for (let i = 0; i < 5; i++) { const { st, rev } = await readWh(); const next = await fn(JSON.parse(JSON.stringify(st)));
+    const v = await whVersions(); if ((v[0]?.pathname || "") !== rev) continue;
+    next.savedAt = new Date().toISOString();
+    await put(WH_PREFIX + "state.bin", encrypt(Buffer.from(JSON.stringify(next))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+    const old = v.slice(9).map(x => x.url); if (old.length) await del(old).catch(() => {}); return next; }
+  throw new Error("השמירה נכשלה, נסו שוב"); }
+const whKey = () => crypto.createHash("sha256").update("noya-wh-sess-v1:" + secretBase()).digest();
+function whToken(name, ph) { const body = b64u(JSON.stringify({ exp: Date.now() + WH_DAYS * 864e5, name: String(name || "").slice(0, 30), ph: String(ph || "").slice(0, 12) }));
+  return body + "." + crypto.createHmac("sha256", whKey()).update(body).digest("base64url"); }
+function whUser(req) { const t = cookieOf(req)[WH_COOKIE]; if (!t || !t.includes(".")) return null; const [body, sig] = t.split(".");
+  const good = crypto.createHmac("sha256", whKey()).update(body).digest("base64url");
+  if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+  try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() ? { name: j.name || "מחסן", ph: j.ph || "" } : null; } catch (e) { return null; } }
+const WH_STAGES = ["engrave", "packing", "ready", "shipped"];
+const whFulOf = o => o.ful || (o.engrave ? "engrave" : "packing");
+// the order's stage = the newest of the back office's stage and the warehouse's
+function whMerged(o, w) { const lastAdmin = (o.fulLog || []).slice(-1)[0]?.at || o.approvedAt || "";
+  return w && w.ful && String(w.at || "") > String(lastAdmin) ? w.ful : whFulOf(o); }
+// what a packer may see: no prices, no costs, no phones / e-mails
+function whOrder(o, w, db) { const nameOf = sku => (db.products || []).find(p => p.sku === sku)?.name || "";
+  const lines = (o.lines || []).map(l => ({ name: l.isPack ? String(l.name || "").replace(/^אריזה:\s*/, "📦 ") : (l.name || nameOf(l.sku) || l.sku || ""), sku: l.sku || "", perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack }));
+  const d = o.dlv || {};
+  return { id: o.id, ref: o.ref || "", org: o.customer?.org || o.customer?.name || "", boxes: +o.boxes || 0, date: o.date || "", dlvMode: o.dlvMode || "", city: d.city || "",
+    engrave: !!o.engrave, card: !!o.card, notes: String(o.notes || "").slice(0, 600), lines, types: Array.isArray(o.types) ? o.types.map(t => ({ name: t.name, boxes: +t.boxes || 0 })) : null,
+    hasImg: !!o.cardImg, ful: whMerged(o, w), take: w?.take || null, checks: w?.checks || {}, issues: (w?.issues || []).slice(-5) }; }
+let whFails = [], whLock = 0;
 // money / key problems with the AI model → one e-mail to Moshe a day + a banner in the Command Center
 const AI_MONEY = /credit balance|too low|billing|insufficient|quota|invalid x-api-key|authentication|permission|api key|ANTHROPIC_API_KEY/i;
 async function aiAlert(errors) {
@@ -541,6 +575,39 @@ export default async function handler(req, res) {
       res.status(200).json({ ok: true }); return;
     }
     if (a === "logout") { setCookie(res, "", 0); res.status(200).json({ ok: true }); return; }
+    // ----- warehouse station: own login with the warehouse code (set by Moshe in the back office) -----
+    if (a === "whlogin" && req.method === "POST") {
+      const now = Date.now(); if (now < whLock) { res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." }); return; }
+      const { pin, name } = await readBody(req) || {}; const { db } = await readDb();
+      const h = crypto.createHash("sha256").update("noya-wh:" + String(pin || "")).digest("hex");
+      if (!db?.settings?.whPinHash || h !== db.settings.whPinHash) { whFails = whFails.filter(t => now - t < 15 * 60e3); whFails.push(now); if (whFails.length >= 8) { whLock = now + 15 * 60e3; whFails = []; } res.status(401).json({ error: "קוד שגוי" }); return; }
+      res.setHeader("Set-Cookie", `${WH_COOKIE}=${whToken(name, db.settings.whPinHash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${WH_DAYS * 86400}`); res.status(200).json({ ok: true, name: String(name || "").slice(0, 30) }); return;
+    }
+    if (a === "whlogout") { res.setHeader("Set-Cookie", `${WH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
+    if (a === "whorders" || a === "whset" || a === "whimg") {
+      const u = authed(req) ? { name: "משה", owner: true } : whUser(req); if (!u) { res.status(401).json({ error: "צריך קוד מחסן" }); return; }
+      const okCode = db => u.owner || (!!db?.settings?.whPinHash && String(db.settings.whPinHash).slice(0, 12) === u.ph);   // a new code logs every tablet out
+      if (a === "whorders") { const [{ db }, { st }] = await Promise.all([readDb(), readWh()]); if (!okCode(db)) { res.status(401).json({ error: "הקוד הוחלף – צריך להתחבר מחדש" }); return; } const day = Date.now() - 20 * 3600e3;
+        const list = (db?.orders || []).filter(o => o.status === "approved").map(o => whOrder(o, st.orders[o.id], db))
+          .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
+        res.status(200).json({ ok: true, me: u.name, orders: list, at: new Date().toISOString() }); return; }
+      if (a === "whimg") { const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === String(req.query.id || "")); if (!o?.cardImg) { res.status(404).json({ error: "אין תמונה" }); return; }
+        try { let url = o.cardImg; if (!/\.(jpe?g|png|webp)(\?|$)/i.test(url)) { const h = await (await fetch(url)).text(); url = (h.match(/<img src="([^"]+)"/) || [])[1] || ""; if (url && url.startsWith("/")) url = new URL(url, o.cardImg).toString(); }
+          if (!/^https:\/\//.test(url)) throw new Error("no img"); const r = await fetch(url); const buf = Buffer.from(await r.arrayBuffer());
+          res.status(200).json({ ok: true, type: (r.headers.get("content-type") || "image/jpeg").split(";")[0], b64: buf.toString("base64") }); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
+      if (a === "whset" && req.method === "POST") { const b = await readBody(req) || {}; const id = String(b.id || ""); const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === id && x.status === "approved");
+        if (!o) { res.status(404).json({ error: "ההזמנה לא נמצאה" }); return; }
+        const at = new Date().toISOString(), who = u.name; let issue = null;
+        const st = await updateWh(s => { const w = s.orders[id] ??= { checks: {}, issues: [], log: [] };
+          if (b.action === "take") { w.take = b.release ? null : { by: who, at }; w.log.push({ at, by: who, t: b.release ? "שחרר את ההזמנה" : "התחיל לארוז" }); }
+          else if (b.action === "check") { const k = String(b.item ?? ""); if (b.on) w.checks[k] = { by: who, at }; else delete w.checks[k]; }
+          else if (b.action === "stage" && WH_STAGES.includes(b.ful)) { w.ful = b.ful; w.at = at; w.by = who; w.log.push({ at, by: who, t: "שלב: " + b.ful }); if (b.ful === "ready" || b.ful === "shipped") w.take = w.take || { by: who, at }; }
+          else if (b.action === "issue") { issue = { at, by: who, t: String(b.text || "").slice(0, 400) }; if (issue.t) { w.issues.push(issue); w.log.push({ at, by: who, t: "⚠️ " + issue.t }); } }
+          if (w.log.length > 100) w.log.splice(0, w.log.length - 100); return s; });
+        if (issue?.t) { const t = `⚠️ בעיה במחסן · ${o.ref} · ${o.customer?.org || o.customer?.name || ""}`;
+          await ntfyPush(t, `${issue.t} (${who})`).catch(() => {}); await notify(t, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p><b>${escH(t)}</b></p><p>${escH(issue.t)}</p><p>דווח ע״י ${escH(who)}</p></div>`).catch(() => {}); }
+        res.status(200).json({ ok: true, order: whOrder(o, st.orders[id], db) }); return; }
+    }
     if (!authed(req)) { res.status(401).json({ error: "צריך להתחבר" }); return; }
     if (a === "ai" && req.method === "GET") {   // the AI store for the Command Center
       const { store, rev } = await readAi();
@@ -635,6 +702,7 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true, doctype, docnum: d.docnum || d.doc_number || "", url: d.pdf_link || d.doc_url || "", client_id: clientId }); return;
       } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }
     }
+    if (a === "whstate") { const { st } = await readWh(); res.status(200).json({ ok: true, orders: st.orders || {} }); return; }
     if (a === "ntfytest" && req.method === "POST") { const r = await ntfyPush("🔔 בדיקה – נויה במתנה", "ההתראות על הזמנות חדשות פועלות ✓"); res.status(200).json(r); return; }
     if (a === "fetchfile" && req.method === "POST") {   // owner only: bring an iCount document (PDF) or a picture of ours into the back office, to attach it when sharing
       const b = await readBody(req) || {}; let u; try { u = new URL(String(b.url || "")); } catch (e) { res.status(400).json({ ok: false, error: "bad url" }); return; }
