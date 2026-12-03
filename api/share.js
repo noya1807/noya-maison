@@ -2,7 +2,7 @@
 // POST {image: dataURL (jpeg/png/webp, ≤ 3 MB)} → {url: short page link /s/<id> with a rich link preview, image: direct image URL}
 // GET ?ping=1 → {ok}
 // The box "recipe" (products, quantities, packaging, background) is saved next to the image, so the shared
-// page can offer "I want this box": GET ?box=<id> → {box:{items,pack,bg,variant,image}}
+// page can offer "I want this box": GET ?box=<id> → {box:{items,pack,packs,bg,variant,image}}
 import { put, head } from "@vercel/blob";
 
 const txt = v => String(v || "").replace(/[<>\u0000-\u001f]/g, "").slice(0, 120);
@@ -14,7 +14,11 @@ const cleanBox = (b, nested) => {
     .map(x => [String(x[0]), Math.max(1, Math.min(99, Math.round(+x[1] || 1)))]);
   if (!items.length) return null;
   const tag = v => (/^[a-z0-9_-]{1,16}$/i.test(String(v || "")) ? String(v) : "");
-  return { items, pack: tag(b.pack), bg: tag(b.bg), variant: Math.max(0, Math.min(99, Math.round(+b.variant || 0))),
+  // every chosen packaging [[id, qty per box], …], the primary (pictured) one first; pack stays the primary id for older pages
+  const packs = (Array.isArray(b.packs) ? b.packs : []).slice(0, 12)
+    .filter(x => Array.isArray(x) && tag(x[0]) && x[0] !== "none")
+    .map(x => [String(x[0]), Math.max(1, Math.min(99, Math.round(+x[1] || 1)))]);
+  return { items, pack: tag(b.pack), ...(packs.length ? { packs } : {}), bg: tag(b.bg), variant: Math.max(0, Math.min(99, Math.round(+b.variant || 0))),
     mode: b.mode === "spread" || b.mode === "order" ? b.mode : "consult", boxes: Math.max(1, Math.min(100000, Math.round(+b.boxes || 1))),
     // names and prices as shown when the box was shared, for the order card Noya opens after an approval
     names: Object.fromEntries(items.map(([id]) => [id, txt(b.names?.[id])])), prices: Object.fromEntries(items.map(([id]) => [id, num(b.prices?.[id])])),
