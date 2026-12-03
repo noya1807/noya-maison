@@ -1322,17 +1322,19 @@ function orderShareText(o,withPrices){
     `🚚 ${dl}`,
     withPrices?`💰 ${money(per)} למארז · סה״כ ${money(Math.round(num(c.net)))} לפני מע״מ${sn>0?` (כולל משלוח ${money(Math.round(sn*100)/100)})`:""}\nסה״כ לתשלום כולל מע״מ: ${money(Math.round(num(o.gross)))}`:"",
     o.notes?`📝 ${o.notes}`:"",
-    o.cardImg?`📸 תמונת המארז: ${o.cardImg}`:""];
+    o.cardImg&&withPrices?`📸 תמונת המארז: ${o.cardImg}`:""];
   return sec.filter(Boolean).join("\n\n");}
 async function shareOrder(o){
   let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
   m.innerHTML=`<div class="pe-box" role="dialog" aria-modal="true" style="max-width:600px"><b style="font-size:19px">📤 שיתוף ההזמנה ${esc(o.ref||"")}</b>
     <div id="shImgW" class="muted" style="margin:10px 0">טוען תמונה…</div>
     <label class="row" style="gap:6px;cursor:pointer;margin-bottom:6px"><input type="checkbox" id="shPr" checked style="width:auto"> לכלול מחירים <span class="muted">(בלי מחירים – למחסן / לספק)</span></label>
+    <p class="warn" id="shNoImg" hidden style="margin:0 0 6px;font-size:13px">בלי מחירים התמונה לא תצורף, כי מופיעים עליה המחיר למארז והסה״כ.</p>
     <textarea id="shTx" rows="12" style="width:100%;font:inherit;font-size:14px"></textarea>
     <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="shCl">סגירה</button><button class="btn ghost" id="shCp">📋 העתקה</button><button class="btn ghost" id="shWa">💬 וואטסאפ</button><button class="btn" id="shGo">📤 שיתוף עם התמונה</button></div></div>`;
   document.body.appendChild(m);
-  const fill=()=>{$("#shTx").value=orderShareText(o,$("#shPr").checked);};fill();$("#shPr").onchange=fill;
+  // the box picture from the builder also shows the price, so it is attached only when sharing with prices
+  const fill=()=>{$("#shTx").value=orderShareText(o,$("#shPr").checked);const n=$("#shNoImg");if(n)n.hidden=$("#shPr").checked;};fill();$("#shPr").onchange=fill;
   const close=()=>m.remove();$("#shCl").onclick=close;m.onclick=e=>{if(e.target===m)close();};
   $("#shCp").onclick=async()=>{try{await navigator.clipboard.writeText($("#shTx").value);toast("✓ הועתק");}catch(e){$("#shTx").select();document.execCommand("copy");toast("✓ הועתק");}};
   $("#shWa").onclick=()=>window.open(`https://wa.me/?text=${encodeURIComponent($("#shTx").value)}`,"_blank","noopener");
@@ -1341,7 +1343,8 @@ async function shareOrder(o){
     try{const bl=await (await fetch(img)).blob();file=new File([bl],`noya-${o.ref||"order"}.${(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg")}`,{type:bl.type||"image/jpeg"});}catch(e){}}
   else $("#shImgW").textContent=o.cardImg?"":"אין תמונה להזמנה הזו (נשלחה בלי תמונת מארז).";
   $("#shGo").onclick=async()=>{const text=$("#shTx").value;
-    try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text,title:`הזמנה ${o.ref||""}`});return;}
+    const f=$("#shPr").checked?file:null;
+    try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text,title:`הזמנה ${o.ref||""}`});return;}
       if(navigator.share){await navigator.share({text,title:`הזמנה ${o.ref||""}`});return;}}catch(e){if(e&&e.name==="AbortError")return;}
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,"_blank","noopener");};}
 function renderOrder(){
