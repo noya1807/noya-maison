@@ -17,9 +17,26 @@
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/quote",
+      "destination": "/quote.html"
     }
   ],
   "headers": [
+    {
+      "source": "/quote(.html)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
     {
       "source": "/admin(.html)?",
       "headers": [
