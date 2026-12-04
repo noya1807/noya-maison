@@ -2031,7 +2031,7 @@ function renderOrder(){
     ${(()=>{const docs=o.icountDocs||(o.icount?[o.icount]:[]),hasInv=docs.some(d=>d.doctype!=="order"&&d.doctype!=="offer"),f=fulOf(o);
     // ONE primary action for the current stage; everything else goes to "⋯ עוד"
     let prim="",icInMenu=o.status==="approved";
-    if(o.status==="pending")prim=`<button class="btn gold big-act" id="oApprove">✓ אישור סופי</button>`;
+    if(o.status==="pending")prim=`<button class="btn danger" id="oCancel">✕ ביטול הזמנה</button><button class="btn gold big-act" id="oApprove">✓ אישור סופי</button>`;
     else if(o.status==="quote")prim=`<button class="btn gold big-act" id="oQuoteOk">✓ הלקוח אישר – הפוך להזמנה</button>`;
     else if(o.status==="lead")prim=`<button class="btn gold big-act" id="oRestore">הלקוח הזמין ← העברה לממתינה</button>`;
     else if(o.status==="approved"&&fulNext(o))prim=`<button class="btn gold big-act" id="oAdv">${esc(fulNextLabel(o))}</button>`;
@@ -2040,7 +2040,7 @@ function renderOrder(){
     const menu=[`<button class="btn ghost" id="oShare">📤 שיתוף ההזמנה</button>`,`<button class="btn ghost" id="oPrint">🖨 הדפסת הזמנה</button>`,
       o.status==="approved"?`<button class="btn ghost" data-dup="${esc(o.id)}">📋 שכפול</button>`:"",icInMenu?`<button class="btn ghost" id="oIcount">🧾 הפקת מסמך ב-iCount</button>`:"",
       waBtn(o,"btn ghost"),okMail(o.customer?.email)&&!["lead","quote","won","lost"].includes(o.status)?`<button class="btn ghost" id="oMail">📧 עדכון במייל</button>`:"",
-      o.status==="pending"?`<button class="btn danger" id="oCancel">✕ בוטלה</button>`:o.status==="approved"?`<button class="btn ghost" id="oUnapprove">↩ ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`].filter(Boolean);
+      o.status==="pending"?"":o.status==="approved"?`<button class="btn ghost" id="oUnapprove">↩ ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`].filter(Boolean);
     return `<div class="row act-row">${docs.map((d,di)=>`<span class="doc-chip"><a class="btn ghost" ${d.url?`href="${esc(d.url)}" target="_blank" rel="noopener"`:""}>${d.doctype==="delcert"?"🚚":"🧾"} ${esc(IC_TYPES[d.doctype]||"")} ${esc(d.docnum||"")}</a>${d.doctype!=="order"?`<button class="btn gold doc-sh" data-docsh="${di}" title="שליחה ללקוח במייל או בוואטסאפ, עם כרטיס תודה והקובץ">📤 שליחה ללקוח</button>`:""}</span>`).join("")}
       <details class="more-menu"><summary class="btn ghost">⋯ עוד</summary><div class="mm">${menu.join("")}</div></details>${prim}</div>`;})()}</div></div>
   ${o.status==="cancelled"?"":profitLight(o,c)}${agreedNote(o)}
@@ -2132,7 +2132,7 @@ function renderOrder(){
   const setSt=(st,msg)=>{const was=o.status;logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
   if($("#oApprove"))$("#oApprove").onclick=async()=>{const short=c.lines.filter(l=>l.sku&&(S[l.sku]?.available??0)<0);
     approveChecklist(o,()=>setSt("approved","ההזמנה אושרה ✓"));};
-  if($("#oCancel"))$("#oCancel").onclick=async()=>{if(await askC("לסמן את ההזמנה כבוטלה?"))setSt("cancelled","ההזמנה סומנה כבוטלה");};
+  if($("#oCancel"))$("#oCancel").onclick=async()=>{if(await askC("לבטל את ההזמנה? המוצרים ששוריינו יחזרו למלאי. אפשר להחזיר אותה אחר כך דרך הסינון 'בוטלו'."))setSt("cancelled","ההזמנה סומנה כבוטלה");};
   if($("#oUnapprove"))$("#oUnapprove").onclick=async()=>{if(await askC("לבטל את האישור? ההזמנה תחזור ל'ממתינה', המוצרים יחזרו למלאי והעלות תחושב מחדש."))setSt("pending","האישור בוטל");};
   document.querySelectorAll("[data-dup]").forEach(b=>b.onclick=async()=>{const src=db.orders.find(x=>x.id===b.dataset.dup);if(!src)return;
     if(!await askC(`ליצור הזמנה חדשה (ממתינה) לפי ${src.ref}?\nאותם מוצרים, כמויות, לקוח ואספקה. אחרי זה בודקים ומאשרים כרגיל.`))return;const n=duplicateOrder(src);selOrder=n.id;renderOrder();toast("✓ נוצרה הזמנה חדשה – בדקו ואשרו");});
