@@ -242,7 +242,10 @@ async function trWrite(map) { try { const { blobs: old } = await list({ prefix: 
 async function aiTranslate(texts, to) {
   const key = process.env.OPENAI_API_KEY; if (!key || !texts.length) return null;
   const models = [process.env.WH_TR_MODEL, "gpt-4.1-mini", "gpt-4o-mini"].filter(Boolean);
-  const sys = `You translate short texts for warehouse workers who pack corporate gift boxes in Israel. Translate each item from ${to === "he" ? "Arabic or English" : "Hebrew"} into ${TR_LANGS[to]}. Product names: natural, short, clear for a packer (keep sizes, colors, numbers, brand words like NOYA, Classic, HOME as they are). Keep emojis. Never add explanations. Reply with JSON {"items":[...]} – same count and order as the input.`;
+  const rule = to === "ar" ? "Write everything in Arabic script only – no Latin letters at all: transliterate brand and model words into Arabic letters (NOYA → نويا, HOME → هوم, Classic → كلاسيك, VIP → في آي بي). Keep digits 0-9 and sizes (e.g. 25 سم, 500 مل)."
+    : to === "en" ? "Product names: natural, short, clear for a packer; keep brand words (NOYA, HOME, Classic) and numbers."
+    : "Write in Hebrew; keep numbers.";
+  const sys = `You translate short texts for warehouse workers who pack corporate gift boxes in Israel. Translate each item from ${to === "he" ? "Arabic or English" : "Hebrew"} into ${TR_LANGS[to]}. ${rule} Keep emojis. Never add explanations. Reply with JSON {"items":[...]} – same count and order as the input.`;
   for (const model of models) {
     try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
       const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: ctl.signal, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -254,7 +257,7 @@ async function aiTranslate(texts, to) {
 async function trMap(texts, to) {
   const want = [...new Set(texts.map(t => String(t || "").trim()).filter(t => t && (to === "he" ? !/[\u0590-\u05FF]/.test(t) : /[\u0590-\u05FF]/.test(t))))];
   if (!want.length || !TR_LANGS[to]) return {};
-  const map = await trRead(), m = map[to] = map[to] || {}; const miss = want.filter(t => !(t in m)).slice(0, 120);
+  const bucket = to === "ar" ? "ar2" : to, map = await trRead(), m = map[bucket] = map[bucket] || {}; const miss = want.filter(t => !(t in m)).slice(0, 120);
   if (miss.length) { let ch = false; for (let i = 0; i < miss.length; i += 40) { const part = miss.slice(i, i + 40), out = await aiTranslate(part, to);
       if (out) { part.forEach((t, k) => { if (out[k]) { m[t] = out[k]; ch = true; } }); } else break; }
     if (ch) await trWrite(map); }
