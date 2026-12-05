@@ -367,7 +367,7 @@ async function ntfyPush(title, body, topic, click) {
     return { ok: r.ok, error: r.ok ? "" : "status " + r.status };
   } catch (e) { return { ok: false, error: String(e.message || e) }; } }
 function orderPush(o) { const c = o.customer || {}, n = Math.max(1, +o.boxes || 1), goods = Math.round((+o.perBox || 0) * n), q = o.kind === "quote";
-  return ntfyPush(`${o.test ? "🧪 תרגול · " : ""}${q ? "📝 הצעת מחיר" : "🎁 הזמנה חדשה"} · ${c.org || c.name || "לקוח"}`, `${o.ref} · ${n} מארזים${goods ? ` · ₪${goods.toLocaleString("he-IL")} לפני מע״מ` : ""}${o.agent ? ` · ${String(o.agent).slice(0, 40)}` : ""}`); }
+  return ntfyPush(`${o.test ? "🧪 תרגול · " : ""}${q ? "📝 הצעת מחיר" : "🎁 הזמנה חדשה"} · ${c.org || c.name || "לקוח"}`, `${o.ref} · ${n} מארזים${goods ? ` · ₪${goods.toLocaleString("he-IL")} לפני מע״מ` : ""}${o.agent ? ` · ${String(o.agent).slice(0, 40)}` : ""}`, undefined, "https://build.noyaglobal.com/admin?ref=" + encodeURIComponent(o.ref)); }
 // e-mail to the owner on every new order / quote from the builder (same Resend key as the 777 alert)
 const mailedRefs = new Set();
 const escH = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
