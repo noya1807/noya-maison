@@ -1407,7 +1407,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px
 .sku{color:#8a7563;font-size:12px}tr.tp td{background:#f3ead9;font-weight:700;font-size:16px}img.pic{max-width:330px;max-height:330px;border-radius:10px;float:left;margin:0 0 10px 16px}.sign{margin-top:28px;display:flex;gap:40px}.sign div{flex:1;border-top:1px solid #999;padding-top:4px;font-size:13px;color:#555}
 @media print{body{margin:10mm}.noprint{display:none}}
 .sheet{page-break-after:always;break-after:page;padding-bottom:10px}.sheet:last-of-type{page-break-after:auto;break-after:auto}`;
-async function sheetImg(o){let img="";if(o.cardImg){try{const h=await (await fetch(o.cardImg.replace(/^https?:\/\/[^/]+/,""),{cache:"no-store"})).text();img=(h.match(/<img src="([^"]+)"/)||[])[1]||"";}catch(e){}}return img;}
+async function sheetImg(o){let img="";if(o.cardImg&&o.cardImg.includes("/office/wh/photo/")){try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(o.cardImg)});if(j.ok)return `data:${j.type};base64,${j.b64}`;}catch(e){}return "";}
+  if(o.cardImg){try{const h=await (await fetch(o.cardImg.replace(/^https?:\/\/[^/]+/,""),{cache:"no-store"})).text();img=(h.match(/<img src="([^"]+)"/)||[])[1]||"";}catch(e){}}return img;}
 function sheetHTML(o,img){
   const c=orderCalc(o),b=num(o.boxes)||0,d=o.dlv||{};
   const dl=o.dlvMode==="ship"?`כתובת: ${[d.street,d.city].filter(Boolean).join(", ")||"לא צוינה"}${d.addrNote?` · ${d.addrNote}`:""}<br>מקבל: ${d.rcvName||o.customer?.name||""} ${d.rcvPhone||o.customer?.phone||""}`
@@ -2059,7 +2060,7 @@ function renderOrder(){
     else if(o.status==="approved"&&fulNext(o))prim=`<button class="btn gold big-act" id="oAdv">${esc(fulNextLabel(o))}</button>`;
     else if(o.status==="approved"&&!hasInv){prim=`<button class="btn gold big-act" id="oIcount">🧾 חשבונית ושליחה ללקוח</button>`;icInMenu=false;}
     else if(o.status==="approved"&&!o.paid?.full)prim=`<button class="btn gold big-act" id="oPayChk">💰 בדיקה אם שולם</button>`;
-    const menu=[`<button class="btn ghost" id="oShare">📤 שיתוף ההזמנה</button>`,`<button class="btn ghost" id="oPrint">🖨 הדפסת הזמנה</button>`,`<button class="btn ghost" id="oTest">${o.test?"🧪 ביטול סימון תרגול":"🧪 סימון כהזמנת תרגול"}</button>`,
+    const menu=[`<button class="btn ghost" id="oShare">📤 שיתוף ההזמנה</button>`,`<button class="btn ghost" id="oPrint">🖨 הדפסת הזמנה</button>`,["pending","approved"].includes(o.status)?`<button class="btn ghost" id="oBoxImg">📸 ${o.cardImg?"החלפת":"העלאת"} תמונת מארז למחסן</button>`:"",`<button class="btn ghost" id="oTest">${o.test?"🧪 ביטול סימון תרגול":"🧪 סימון כהזמנת תרגול"}</button>`,
       o.status==="approved"?`<button class="btn ghost" data-dup="${esc(o.id)}">📋 שכפול</button>`:"",icInMenu?`<button class="btn ghost" id="oIcount">🧾 הפקת מסמך ב-iCount</button>`:"",
       waBtn(o,"btn ghost"),okMail(o.customer?.email)&&!["lead","quote","won","lost"].includes(o.status)?`<button class="btn ghost" id="oMail">📧 עדכון במייל</button>`:"",
       o.status==="pending"?"":o.status==="approved"?`<button class="btn ghost" id="oUnapprove">↩ ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`].filter(Boolean);
@@ -2109,7 +2110,7 @@ function renderOrder(){
     ${o.dlvMode==="custom"&&!o.shipSet&&["pending","approved"].includes(o.status)?(num(o.shipCharge)>0?`<p class="warn" style="margin:6px 0 0">⚠ בהזמנה הוקלד מחיר משלוח שסוכם: <b>${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לכל המשלוח לפני מע״מ</b>. לאשר או לשנות? <button class="btn sm" id="oShipOk">✓ מאשר</button> <button class="btn sm ghost" data-shipedit>שינוי</button></p>`
       :`<p class="warn" style="margin:6px 0 0">⚠ צריך לקבוע מחיר משלוח לפני האישור (או לסמן "ללא חיוב").</p>`):""}
     ${(o.engraveFiles||[]).length?`<p style="margin:6px 0 0">קובץ לוגו: ${o.engraveFiles.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(" · ")}</p>`:""}
-    ${o.cardImg?`<p style="margin:6px 0 0"><a href="${esc(o.cardImg)}" target="_blank" rel="noopener">📸 כרטיס ההזמנה (התמונה ששלח הלקוח)</a></p>`:""}
+    ${o.cardImg&&o.cardImg.includes("/office/wh/photo/")?`<p style="margin:6px 0 0"><button class="btn sm ghost" data-whpic="${esc(o.cardImg)}">📸 תמונת המארז (הועלתה למחסן)</button></p>`:o.cardImg?`<p style="margin:6px 0 0"><a href="${esc(o.cardImg)}" target="_blank" rel="noopener">📸 כרטיס ההזמנה (התמונה ששלח הלקוח)</a></p>`:""}
   </div>
   <h2>לקוח <button class="btn sm ghost" id="oCust" style="margin-inline-start:8px">🏢 כרטיס לקוח${(()=>{const n=custOrders(o).length;return n>1?` · ${n} הזמנות`:"";})()}</button></h2><div class="panel"><div class="grid">
     ${[["name","שם"],["org","ארגון"],["vat","ח.פ / ע.מ"],["phone","טלפון"],["email","מייל"]].map(([k,l])=>`<label class="f">${l}<input data-cu="${k}" value="${esc(o.customer?.[k]||"")}" ${dis} ${["phone","email","vat"].includes(k)?'dir="ltr"':""}></label>`).join("")}
@@ -2161,6 +2162,7 @@ function renderOrder(){
   if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());
   if($("#oTest"))$("#oTest").onclick=async()=>{if(!o.test&&o.icount?.docnum&&!await askC("להזמנה הזו כבר נוצר מסמך ב-iCount. לסמן אותה כתרגול בכל זאת? (את המסמך צריך לבטל ב-iCount בנפרד)"))return;
     o.test=!o.test;logAct(o,o.test?"🧪 סומנה כהזמנת תרגול":"סימון התרגול בוטל");touch();renderOrder();toast(o.test?"🧪 סומנה כתרגול – לא נספרת ברווח, במלאי וב-iCount":"ההזמנה נספרת שוב כרגיל");};
+  if($("#oBoxImg"))$("#oBoxImg").onclick=()=>boxImgUpload(o,"").then(ok=>{if(ok)renderOrder();});
   if($("#oAddrOk"))$("#oAddrOk").onchange=e=>{o.addrOk=e.target.checked;logAct(o,o.addrOk?"📎 משה אישר שהכתובות אצלו":"📎 אישור הכתובות בוטל");touch();renderOrder();toast(o.addrOk?"✓ המחסן יכול לסמן יציאה":"המחסן יחכה לקובץ הכתובות");};
   bindWhPanel(o);
   if($("#oCancel"))$("#oCancel").onclick=async()=>{if(await askC("לבטל את ההזמנה? המוצרים ששוריינו יחזרו למלאי. אפשר להחזיר אותה אחר כך דרך הסינון 'בוטלו'."))setSt("cancelled","ההזמנה סומנה כבוטלה");};
@@ -2549,6 +2551,8 @@ function orderChecks(o,S){
     if(buy[l.sku])add("info","buy:"+l.sku,`🛒 הזמנת ${nm} (חסרים ${short})`);
     else if(x.transit>=short&&x.eta&&(!nb||x.eta<=nb))add("info","eta:"+l.sku,`📦 חסרים ${short} ${nm} – מגיעים במכולה ב-${fmtDate(x.eta)}, בזמן`);
     else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${o.test?"":""}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]],short);});
+  const tps=o.types&&o.types.length>1?o.types:null,noImg=tps?tps.filter(t=>!t.cardImg).map(t=>t.name):(o.cardImg?[]:[""]);
+  noImg.forEach(t=>add("bad","img:"+t,`📸 אין תמונת מארז${t?" ל"+t:""} – המחסנאי חייב לראות איך המארז נראה`,[["📸 העלאת תמונה","boximg",t]]));
   if(o.dlvMode==="custom"&&!o.shipSet)add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
   if(["indiv","vip"].includes(o.dlvMode)&&!(num(o.shipCharge)>0)&&!o.shipSet){const r=num(db.settings["custShip_"+o.dlvMode])||CUST_SHIP[o.dlvMode];
     add("bad","ship",`🚚 משלוח ${o.dlvMode==="vip"?"VIP ":""}לכל מקבל – ללא חיוב`,[[`החל ${b} × ${money(r)} = ${money(b*r)}`,"ship",r],["ללא חיוב (עלינו)","shipfree"]]);}
@@ -2577,9 +2581,17 @@ function runFix(o,act,arg,val){const V=1+VATR(),b=num(o.boxes)||1;
   else if(act==="date"){if(!val)return false;o.date=val;logAct(o,"📅 תאריך אספקה: "+fmtDate(val));}
   else if(act==="shipedit"){openOrder(o.id);setTimeout(()=>shipEditor(o),60);return false;}
   else if(act==="open"){openOrder(o.id);return false;}
+  else if(act==="boximg"){boxImgUpload(o,arg).then(ok=>{if(ok&&typeof val==="function")val();});return false;}
   touch();return true;}
-function bindChecks(root,o,after,leave){root.querySelectorAll("[data-fx]").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.fx;if(["open","shipedit"].includes(a)&&leave)leave();if(runFix(o,a,b.dataset.arg))after();});
+function bindChecks(root,o,after,leave){root.querySelectorAll("[data-fx]").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.fx;if(["open","shipedit"].includes(a)&&leave)leave();if(runFix(o,a,b.dataset.arg,a==="boximg"?after:undefined))after();});
   root.querySelectorAll("[data-fxdate]").forEach(i=>i.onchange=()=>{if(runFix(o,"date",null,i.value))after();});}
+// a picture of the box for the warehouse (when the order came without one): taken / chosen here, stored encrypted
+function boxImgUpload(o,type){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.style.display="none";document.body.appendChild(i);
+  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return ok(false);toast("מעלה תמונה…");
+    try{const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.82));};im.onerror=rej;im.src=fr.result;};fr.onerror=rej;fr.readAsDataURL(f);});
+      const j=await api("whphoto",{method:"POST",body:{id:o.id,data}});if(!j.url)throw new Error("");
+      const tp=type&&o.types?o.types.find(t=>t.name===type):null;if(tp)tp.cardImg=j.url;else o.cardImg=j.url;logAct(o,`📸 הועלתה תמונת מארז${type?" ל"+type:""} למחסן`);touch();await save$();toast("✓ התמונה נשמרה – המחסן רואה אותה");ok(true);}
+    catch(e){toast("התמונה לא הועלתה",5000);ok(false);}};i.click();});}
 function approveNow(o){logAct(o,"✓ אישור סופי");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();touch();
   setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}
 const waitH=o=>Math.max(0,(Date.now()-new Date(o.createdAt).getTime())/36e5);

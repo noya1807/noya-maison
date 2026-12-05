@@ -203,7 +203,7 @@ function whOrder(o, w, db) {
   const ships = (w?.ships || []).map(x => ({ id: x.id, at: x.at, by: x.by, boxes: +x.boxes || 0, cartons: +x.cartons || 0, courier: x.courier || "", track: x.track || "", photo: !!x.photo }));
   return { id: o.id, ref: o.ref || "", org: o.customer?.org || o.customer?.name || "", boxes: +o.boxes || 0, date: o.date || "", packBy: packByOf(o, db), dlvMode: o.dlvMode || "", city: d.city || "",
     engrave: !!o.engrave, card: !!o.card, notes: String(o.notes || "").slice(0, 600), lines, types: Array.isArray(o.types) ? o.types.map(t => ({ name: t.name, boxes: +t.boxes || 0 })) : null,
-    hasImg: !!o.cardImg, ful: o.status === "approved" ? whMerged(o, w) : "", paused: o.status !== "approved", test: !!o.test, needAddr: whNeedAddr(o),
+    hasImg: !!o.cardImg || (o.types || []).some(t => t.cardImg), imgs: Array.isArray(o.types) && o.types.length > 1 ? o.types.map((t, i) => ({ type: t.name || "", i, has: !!t.cardImg })) : null, ful: o.status === "approved" ? whMerged(o, w) : "", paused: o.status !== "approved", test: !!o.test, needAddr: whNeedAddr(o),
     take: w?.take || null, checks, stale, ver, changed: !!(w?.take && w.seen && w.seen !== ver) || stale.length > 0,
     needSample: whNeedSample(o), sampleOk: whSampleOk(o, w), needCarton: whNeedCarton(o), carton: !!w?.carton?.photo,
     samples: whTypes(o).map(t => { const x = w?.samples?.[t]; return { type: t, boxes: t ? (+(o.types || []).find(y => y.name === t)?.boxes || 0) : (+o.boxes || 0), st: x?.st || "", note: x?.note || "", by: x?.by || "", at: x?.at || "" }; }),
@@ -679,8 +679,10 @@ export default async function handler(req, res) {
         const list = (db?.orders || []).filter(o => o.status === "approved" || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
           .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
         res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString() }); return; }
-      if (a === "whimg") { const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === String(req.query.id || "")); if (!o?.cardImg) { res.status(404).json({ error: "אין תמונה" }); return; }
-        try { let url = o.cardImg; if (!/\.(jpe?g|png|webp)(\?|$)/i.test(url)) { const h = await (await fetch(url)).text(); url = (h.match(/<img src="([^"]+)"/) || [])[1] || ""; if (url && url.startsWith("/")) url = new URL(url, o.cardImg).toString(); }
+      if (a === "whimg") { const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === String(req.query.id || "")); const ti = req.query.t !== undefined && req.query.t !== "" ? +req.query.t : -1;
+        const src = ti >= 0 ? (o?.types || [])[ti]?.cardImg : (o?.cardImg || (o?.types || []).find(t => t.cardImg)?.cardImg); if (!src) { res.status(404).json({ error: "אין תמונה" }); return; }
+        if (whPhotoOk(src)) { try { const r = await fetch(src, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer())); res.status(200).json({ ok: true, type: buf[0] === 0x89 ? "image/png" : "image/jpeg", b64: buf.toString("base64"), plain: true }); } catch (e) { res.status(200).json({ ok: false }); } return; }
+        try { let url = src; if (!/\.(jpe?g|png|webp)(\?|$)/i.test(url)) { const h = await (await fetch(url)).text(); url = (h.match(/<img src="([^"]+)"/) || [])[1] || ""; if (url && url.startsWith("/")) url = new URL(url, src).toString(); }
           if (!/^https:\/\//.test(url)) throw new Error("no img"); const r = await fetch(url); const buf = Buffer.from(await r.arrayBuffer());
           res.status(200).json({ ok: true, type: (r.headers.get("content-type") || "image/jpeg").split(";")[0], b64: buf.toString("base64") }); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
       if (a === "whphoto" && req.method === "POST") {   // proof picture of a shipment (stored encrypted; only Moshe sees it in the back office)
