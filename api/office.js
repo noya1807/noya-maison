@@ -208,7 +208,7 @@ function whOrder(o, w, db) {
     needSample: whNeedSample(o), sampleOk: whSampleOk(o, w), needCarton: whNeedCarton(o), carton: !!w?.carton?.photo,
     samples: whTypes(o).map(t => { const x = w?.samples?.[t]; return { type: t, boxes: t ? (+(o.types || []).find(y => y.name === t)?.boxes || 0) : (+o.boxes || 0), st: x?.st || "", note: x?.note || "", by: x?.by || "", at: x?.at || "" }; }),
     packed: Math.min(+o.boxes || 0, +w?.packed || 0), shipped: ships.reduce((t, x) => t + x.boxes, 0), ships,
-    issues: (w?.issues || []).slice(-20).map(x => ({ id: x.id || x.at, at: x.at, by: x.by, t: x.t || "", kind: x.kind || "other", name: x.name || "", qty: +x.qty || 0, st: x.st || "open", reply: x.reply || "" })) }; }
+    issues: (w?.issues || []).slice(-20).map(x => ({ id: x.id || x.at, at: x.at, by: x.by, t: x.t || "", ...(x.orig ? { orig: x.orig } : {}), kind: x.kind || "other", name: x.name || "", qty: +x.qty || 0, st: x.st || "open", reply: x.reply || "" })) }; }
 // the customer's update e-mail when the warehouse marks an order ready / shipped (same wording as the back office)
 function custText(o, f) {
   const first = (o.customer?.name || "").trim().split(" ")[0], org = o.customer?.org ? ` של ${o.customer.org}` : "", hi = `שלום${first ? " " + first : ""},`;
@@ -227,6 +227,38 @@ async function sendCustMail(to, subject, text) {
       body: JSON.stringify({ from, to: [to], reply_to: process.env.NOTIFY_EMAIL || "moshe@noyaglobal.com", subject, html, text }) });
     const j = await r.json().catch(() => ({})); return r.ok ? { ok: true } : { ok: false, error: j.message || ("status " + r.status) }; } catch (e) { return { ok: false, error: String(e.message || e) }; } }
 const WH_PHOTO = "office/wh/photo/";
+// ---------- translation for the packing station (English / Arabic) ----------
+// product names, box types, notes and messages are translated once by AI and kept (encrypted) – the next time they come from the cache
+const TR_PREFIX = "office/wh/i18n/", TR_LANGS = { en: "English", ar: "Arabic", he: "Hebrew" };
+let trMem = null, trMemAt = 0;
+async function trRead() {
+  if (trMem && Date.now() - trMemAt < 60e3) return trMem;
+  try { const { blobs } = await list({ prefix: TR_PREFIX }); const b = blobs.sort((x, y) => new Date(y.uploadedAt) - new Date(x.uploadedAt))[0];
+    trMem = b ? JSON.parse(decrypt(Buffer.from(await (await fetch(b.url, { cache: "no-store" })).arrayBuffer())).toString()) : {}; } catch (e) { trMem = trMem || {}; }
+  trMemAt = Date.now(); return trMem; }
+async function trWrite(map) { try { const { blobs: old } = await list({ prefix: TR_PREFIX });
+    await put(TR_PREFIX + "map.bin", encrypt(Buffer.from(JSON.stringify(map))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+    const del0 = old.map(b => b.url); if (del0.length) await del(del0).catch(() => {}); trMem = map; trMemAt = Date.now(); } catch (e) {} }
+async function aiTranslate(texts, to) {
+  const key = process.env.OPENAI_API_KEY; if (!key || !texts.length) return null;
+  const models = [process.env.WH_TR_MODEL, "gpt-4.1-mini", "gpt-4o-mini"].filter(Boolean);
+  const sys = `You translate short texts for warehouse workers who pack corporate gift boxes in Israel. Translate each item from ${to === "he" ? "Arabic or English" : "Hebrew"} into ${TR_LANGS[to]}. Product names: natural, short, clear for a packer (keep sizes, colors, numbers, brand words like NOYA, Classic, HOME as they are). Keep emojis. Never add explanations. Reply with JSON {"items":[...]} – same count and order as the input.`;
+  for (const model of models) {
+    try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+      const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", signal: ctl.signal, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: sys }, { role: "user", content: JSON.stringify({ items: texts }) }] }) });
+      clearTimeout(tm); if (!r.ok) continue; const j = await r.json(); const out = JSON.parse(j.choices?.[0]?.message?.content || "{}").items;
+      if (Array.isArray(out) && out.length === texts.length) return out.map(x => String(x || "").slice(0, 800)); } catch (e) {} }
+  return null; }
+// texts → their translation (from the cache; what's missing is translated now, up to ~120 per request)
+async function trMap(texts, to) {
+  const want = [...new Set(texts.map(t => String(t || "").trim()).filter(t => t && (to === "he" ? !/[\u0590-\u05FF]/.test(t) : /[\u0590-\u05FF]/.test(t))))];
+  if (!want.length || !TR_LANGS[to]) return {};
+  const map = await trRead(), m = map[to] = map[to] || {}; const miss = want.filter(t => !(t in m)).slice(0, 120);
+  if (miss.length) { let ch = false; for (let i = 0; i < miss.length; i += 40) { const part = miss.slice(i, i + 40), out = await aiTranslate(part, to);
+      if (out) { part.forEach((t, k) => { if (out[k]) { m[t] = out[k]; ch = true; } }); } else break; }
+    if (ch) await trWrite(map); }
+  return Object.fromEntries(want.filter(t => m[t]).map(t => [t, m[t]])); }
 const whPhotoOk = u => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.endsWith(".blob.vercel-storage.com") && x.pathname.startsWith("/" + WH_PHOTO); } catch (e) { return false; } };
 let whFails = [], whLock = 0;
 // money / key problems with the AI model → one e-mail to Moshe a day + a banner in the Command Center
@@ -678,7 +710,11 @@ export default async function handler(req, res) {
         // approved orders + orders Moshe took back for a change while they were already being packed (shown as paused, never silently gone)
         const list = (db?.orders || []).filter(o => o.status === "approved" || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
           .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
-        res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString() }); return; }
+        const lang = ["en", "ar"].includes(String(req.query.lang || "")) ? String(req.query.lang) : ""; let tr = {};
+        if (lang) { const T = []; list.forEach(o => { o.lines.forEach(l => T.push(l.name, l.cat)); (o.types || []).forEach(t => T.push(t.name)); T.push(o.notes);
+            o.issues.forEach(x => T.push(x.name, x.t, x.reply)); (o.samples || []).forEach(x => T.push(x.type, x.note)); });
+          try { tr = await trMap(T, lang); } catch (e) { tr = {}; } }
+        res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString(), tr }); return; }
       if (a === "whimg") { const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === String(req.query.id || "")); const ti = req.query.t !== undefined && req.query.t !== "" ? +req.query.t : -1;
         const src = ti >= 0 ? (o?.types || [])[ti]?.cardImg : (o?.cardImg || (o?.types || []).find(t => t.cardImg)?.cardImg); if (!src) { res.status(404).json({ error: "אין תמונה" }); return; }
         if (whPhotoOk(src)) { try { const r = await fetch(src, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer())); res.status(200).json({ ok: true, type: buf[0] === 0x89 ? "image/png" : "image/jpeg", b64: buf.toString("base64"), plain: true }); } catch (e) { res.status(200).json({ ok: false }); } return; }
@@ -710,6 +746,8 @@ export default async function handler(req, res) {
           if (!b.photo && o.dlvMode !== "pickup") { res.status(400).json({ error: "📸 צריך תמונה של המשלוח" }); return; } }
         if (b.action === "issue" && !String(b.text || "").trim() && !line(b.key)) { res.status(400).json({ error: "מה הבעיה?" }); return; }
         let issue = null, ship = null, mail = "", sample = null, carton = false;
+        let issueHe = "", issueOrig = ""; if (b.action === "issue" && ["en", "ar"].includes(b.lang) && String(b.text || "").trim()) { issueOrig = String(b.text).slice(0, 400);
+          try { issueHe = (await trMap([issueOrig], "he"))[issueOrig.trim()] || ""; } catch (e) {} }
         const st = await updateWh(s => { const w = s.orders[id] ??= { checks: {}, issues: [], log: [] }; w.checks ??= {}; w.issues ??= []; w.log ??= []; w.ships ??= []; w.mailed ??= {};
           s.u ??= []; if (s.u.includes(uid)) return s;   // this action was already saved (retry after a lost connection)
           if (b.action === "take") { w.take = b.release ? null : { by: who, at }; if (!b.release) w.seen = ver; w.log.push({ at, by: who, t: b.release ? "שחרר את ההזמנה" : "התחיל לארוז" }); }
@@ -724,7 +762,7 @@ export default async function handler(req, res) {
             if (ship.full) { w.ful = "shipped"; w.at = at; w.by = who; w.take = w.take || { by: who, at }; if (!w.mailed.shipped) { w.mailed.shipped = at; mail = "shipped"; } } }
           else if (b.action === "sample") { const t = String(b.type || ""); (w.samples ??= {})[t] = { photo: b.photo, at, by: who, st: "wait" }; sample = t; w.take = w.take || { by: who, at }; w.log.push({ at, by: who, t: `📸 מארז דוגמה${t ? " – " + t : ""} נשלח לאישור` }); }
           else if (b.action === "carton") { w.carton = { photo: b.photo, at, by: who }; carton = true; w.log.push({ at, by: who, t: "📦 צולם הקרטון הגדול הראשון" }); }
-          else if (b.action === "issue") { const l = line(b.key); issue = { id: uid, at, by: who, kind: ["missing", "damaged", "other"].includes(b.kind) ? b.kind : "other", key: l?.key || "", name: l?.name || "", qty: Math.max(0, Math.round(+b.qty || 0)), t: String(b.text || "").slice(0, 400), st: "open" };
+          else if (b.action === "issue") { const l = line(b.key); issue = { id: uid, at, by: who, kind: ["missing", "damaged", "other"].includes(b.kind) ? b.kind : "other", key: l?.key || "", name: l?.name || "", qty: Math.max(0, Math.round(+b.qty || 0)), t: issueHe || String(b.text || "").slice(0, 400), ...(issueHe ? { orig: issueOrig } : {}), st: "open" };
             w.issues.push(issue); w.log.push({ at, by: who, t: "⚠️ " + [issue.name, issue.qty ? `חסרים ${issue.qty}` : "", issue.t].filter(Boolean).join(" · ") }); }
           s.u.push(uid); if (s.u.length > 400) s.u.splice(0, s.u.length - 400);
           if (w.log.length > 100) w.log.splice(0, w.log.length - 100); if (w.issues.length > 40) w.issues.splice(0, w.issues.length - 40); return s; }, uid);
