@@ -2534,7 +2534,7 @@ const CUST_SHIP={indiv:65,vip:99};   // customer price per box before VAT, when 
 const minOrderNet=()=>num(db.settings.minOrder)||1500;
 function orderChecks(o,S){
   S=S||stockAll();const c=orderCalc(o),b=num(o.boxes)||0,R={bad:[],warn:[],info:[]},ack=o.ack||{},buy=o.buy||{},nb=o.date?String(o.date).slice(0,10):"";
-  const add=(lvl,k,t,fix)=>{if(lvl==="warn"&&ack[k])return;R[lvl].push({k,t,fix:fix||[]});};
+  const add=(lvl,k,t,fix,n)=>{if(lvl==="warn"&&ack[k])return;R[lvl].push({k,t,fix:fix||[],n:n||0});};
   if(!(num(o.gross)>0))add("bad","price","💰 אין מחיר להזמנה",[["✏️ קביעת מחיר","open"]]);
   const seen=new Set();
   c.lines.forEach(l=>{if(l.isPack&&!l.sku)return;
@@ -2542,11 +2542,12 @@ function orderChecks(o,S){
         if(buy[key])add("info","buy:"+key,`🛒 הזמנת: ${nm}`);else add("bad","buy:"+key,`✦ פריט בהתאמה אישית – לתמחר ולהזמין: ${nm}`,[["🛒 הזמנתי","buy",key]]);}
       else if(l.name)add("warn","link:"+l.name,`🔗 פריט לא מקושר למלאי: ${l.name}`,[["✓ בסדר","ack","link:"+l.name],["פתיחה","open"]]);return;}
     if(seen.has(l.sku))return;seen.add(l.sku);
-    const x=S[l.sku]||{available:0,transit:0,eta:""},short=Math.min(num(l.qty),Math.max(0,-Math.round(x.available)));if(!short)return;
+    const x=S[l.sku]||{available:0,transit:0,eta:""},q=c.lines.filter(y=>y.sku===l.sku).reduce((t,y)=>t+num(y.qty),0);
+    const short=o.test?Math.max(0,q-Math.max(0,Math.round(x.available))):Math.min(q,Math.max(0,-Math.round(x.available)));if(!short)return;   // a practice order reserves nothing, so it is compared with what is free
     const nm=prodBySku(l.sku)?.name||l.name;
     if(buy[l.sku])add("info","buy:"+l.sku,`🛒 הזמנת ${nm} (חסרים ${short})`);
     else if(x.transit>=short&&x.eta&&(!nb||x.eta<=nb))add("info","eta:"+l.sku,`📦 חסרים ${short} ${nm} – מגיעים במכולה ב-${fmtDate(x.eta)}, בזמן`);
-    else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]]);});
+    else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${o.test?"":""}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]],short);});
   if(o.dlvMode==="custom"&&!o.shipSet)add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
   if(["indiv","vip"].includes(o.dlvMode)&&!(num(o.shipCharge)>0)&&!o.shipSet){const r=num(db.settings["custShip_"+o.dlvMode])||CUST_SHIP[o.dlvMode];
     add("bad","ship",`🚚 משלוח ${o.dlvMode==="vip"?"VIP ":""}לכל מקבל – ללא חיוב`,[[`החל ${b} × ${money(r)} = ${money(b*r)}`,"ship",r],["ללא חיוב (עלינו)","shipfree"]]);}
@@ -2559,7 +2560,7 @@ function orderChecks(o,S){
   if(o.agreed&&!o.agreed.ok)add("warn","agreed",`🤝 המחיר מ${o.agreed.by} לא אומת`,[["✓ בסדר","ack","agreed"]]);
   if(!o.customer?.phone&&!o.customer?.email)add("warn","contact","☎️ אין טלפון או מייל ללקוח",[["✓ בסדר","ack","contact"],["פתיחה","open"]]);
   const dup=db.orders.find(x=>x.id!==o.id&&!!x.test===!!o.test&&!["cancelled","lead","quote","lost","won"].includes(x.status)&&Math.abs(new Date(x.createdAt)-new Date(o.createdAt))<72*36e5&&sameCustomer(o,x));
-  if(dup)add("warn","dup",`👯 אולי כפולה עם ${dup.ref} (${num(dup.boxes)} מארזים, ${money(Math.round(num(dup.gross)))})`,[["✓ לא כפולה","ack","dup"]]);
+  if(dup)add("warn","dup",`👯 אותו לקוח שלח עוד הזמנה ב-3 הימים האחרונים: ${dup.customer?.org||dup.ref} · ${num(dup.boxes)} מארזים · ${money(Math.round(num(dup.gross)))}. אם הוא לא שלח פעמיים בטעות – "✓ לא כפולה"`,[["✓ לא כפולה","ack","dup"]]);
   if(["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length&&!o.addrOk)add("info","addrf","📎 קובץ הכתובות עוד לא הגיע – אפשר לאשר, המחסן יחכה לו");
   if(o.test)add("info","test","🧪 הזמנת תרגול – לא נספרת בשום מקום");
   R.ready=!R.bad.length&&!R.warn.length;R.n=R.bad.length+R.warn.length;return R;}
@@ -2618,7 +2619,7 @@ function reviewMode(startId){if(!startId)return;
       $("#rvX").onclick=close;if($("#rvAgain"))$("#rvAgain").onclick=()=>{i=0;draw();};return;}
     const o=db.orders.find(x=>x.id===Q[i]),c=orderCalc(o),S=stockAll(),k=orderChecks(o,S),b=num(o.boxes)||0,V=1+VATR();
     const items=c.lines.filter(l=>!l.isPack),packL=c.lines.find(l=>l.isPack),types=o.types&&o.types.length>1?o.types.map(t=>t.name):[""];
-    const li=l=>{const x=l.sku?S[l.sku]:null,short=x?Math.max(0,-Math.round(x.available)):0;return `<li>${l.perBox?`<b>${num(l.perBox)} ×</b> `:""}${esc(l.sku?(prodBySku(l.sku)?.name||l.name):l.name)}${short?` <span class="bad" style="font-size:12px">· חסרים ${short}</span>`:""}</li>`;};
+    const li=l=>{const x=l.sku?S[l.sku]:null,short=!x?0:o.test?Math.max(0,num(l.qty)-Math.max(0,Math.round(x.available))):Math.max(0,-Math.round(x.available));return `<li>${l.perBox?`<b>${num(l.perBox)} ×</b> `:""}${esc(l.sku?(prodBySku(l.sku)?.name||l.name):l.name)}${short?` <span class="bad" style="font-size:12px">· חסרים ${short}</span>`:""}</li>`;};
     m.innerHTML=`<div class="pe-box rv"><div class="row" style="justify-content:space-between;align-items:center"><span class="muted">הזמנה ${i+1} מתוך ${Q.length} · ${esc(o.ref||"")}</span><button class="btn sm ghost" id="rvX">✕ סגירה</button></div>
       <h2>${esc(o.customer?.org||o.customer?.name||"")}${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}</h2>
       <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}</div>
@@ -2640,9 +2641,9 @@ function reviewMode(startId){if(!startId)return;
   draw();}
 // what has to be ordered for open orders (pending + approved): one list, one tap "🛒 הזמנתי" per item, copy / WhatsApp
 function buyRows(S){S=S||stockAll();const rows={};
-  db.orders.filter(o=>!o.test&&["pending","approved"].includes(o.status)&&fulOf(o)!=="shipped").forEach(o=>orderChecks(o,S).bad.filter(x=>x.k.startsWith("buy:")).forEach(x=>{const key=x.k.slice(4),cu=key.startsWith("n:"),p=cu?null:prodBySku(key);
-    const r=rows[key]??={key,custom:cu,name:cu?key.slice(2).replace(/^✦\s*/,""):(p?.name||key),sup:p?.supplierName||p?.supplier||"",orders:[]};r.orders.push(o);}));
-  return Object.values(rows).map(r=>({...r,short:r.custom?0:Math.max(0,-Math.round(S[r.key]?.available??0)),transit:r.custom?0:(S[r.key]?.transit||0),eta:r.custom?"":(S[r.key]?.eta||"")}));}
+  db.orders.filter(o=>["pending","approved"].includes(o.status)&&fulOf(o)!=="shipped").forEach(o=>orderChecks(o,S).bad.filter(x=>x.k.startsWith("buy:")).forEach(x=>{const key=x.k.slice(4),cu=key.startsWith("n:"),p=cu?null:prodBySku(key);
+    const r=rows[key]??={key,custom:cu,name:cu?key.slice(2).replace(/^✦\s*/,""):(p?.name||key),sup:p?.supplierName||p?.supplier||"",orders:[],testShort:0};r.orders.push(o);if(o.test)r.testShort+=x.n;}));
+  return Object.values(rows).map(r=>({...r,short:r.custom?0:Math.max(0,-Math.round(S[r.key]?.available??0))+r.testShort,transit:r.custom?0:(S[r.key]?.transit||0),eta:r.custom?"":(S[r.key]?.eta||"")}));}
 function buyList(){let m=document.getElementById("bpM");if(m)m.remove();m=document.createElement("div");m.id="bpM";m.className="pe-wrap";document.body.appendChild(m);
   const close=()=>{m.remove();render();};m.onclick=e=>{if(e.target===m)close();};
   const draw=()=>{const R=buyRows();const text=R.map(r=>`• ${r.name}${r.short?` – ${r.short} יח׳`:""}${r.sup?` (${r.sup})`:""}`).join("\n");
@@ -2650,7 +2651,7 @@ function buyList(){let m=document.getElementById("bpM");if(m)m.remove();m=docume
       <p class="muted" style="margin:4px 0 10px">מכל ההזמנות הפתוחות (ממתינות ומאושרות). מה שמגיע בזמן במכולה לא מופיע כאן. "🛒 הזמנתי" מסמן את הפריט בכל ההזמנות שלו.</p>
       ${R.length?`<div class="tablewrap" style="max-height:none"><table><thead><tr><th>פריט</th><th class="num">חסר</th><th>בדרך</th><th>ספק</th><th>להזמנות</th><th></th></tr></thead><tbody>
       ${R.map(r=>`<tr><td>${r.custom?"✦ ":""}${esc(r.name)}</td><td class="num"><b>${r.custom?"—":r.short.toLocaleString("he-IL")}</b></td><td>${r.transit?`${r.transit} · ${r.eta?esc(fmtDate(r.eta)):"בלי תאריך"}`:'<span class="muted">—</span>'}</td><td>${esc(r.sup||"—")}</td>
-        <td style="white-space:normal">${r.orders.map(o=>esc(o.customer?.org||o.ref)).join(", ")}</td><td><button class="btn sm gold" data-bk="${esc(r.key)}">🛒 הזמנתי</button></td></tr>`).join("")}</tbody></table></div>
+        <td style="white-space:normal">${r.orders.map(o=>(o.test?"🧪 ":"")+esc(o.customer?.org||o.ref)).join(", ")}</td><td><button class="btn sm gold" data-bk="${esc(r.key)}">🛒 הזמנתי</button></td></tr>`).join("")}</tbody></table></div>
       <div class="row" style="gap:8px;margin-top:10px;justify-content:flex-start"><button class="btn ghost" id="bpCopy">📋 העתקת הרשימה</button><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("להזמין:\n"+text)}">💬 שליחה בוואטסאפ</a></div>`
       :'<div class="ck-ready">✅ אין מה להזמין – יש מלאי (או שכבר סימנת שהזמנת) לכל ההזמנות הפתוחות</div>'}</div>`;
     $("#bpX").onclick=close;
