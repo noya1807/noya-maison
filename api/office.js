@@ -188,6 +188,12 @@ function whLines(o, db) {
       perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack, cat: l.isPack ? "אריזה" : (catOf(l.sku) || "אחר") }; }); }
 const whVer = (o, lines) => crypto.createHash("sha1").update(JSON.stringify([+o.boxes || 0, lines.map(l => [l.key, l.qty])])).digest("hex").slice(0, 10);
 const whNeedAddr = o => ["indiv", "vip"].includes(o.dlvMode) && !(o.addrFiles || []).length && !o.addrOk;
+// quality steps: one sample box per box type photographed and approved by Moshe before the rest are packed; a photo of the first big carton
+const whTypes = o => Array.isArray(o.types) && o.types.length > 1 ? o.types.map(t => String(t.name || "")) : [""];
+const whNeedSample = o => (+o.boxes || 0) >= 2;
+const whNeedCarton = o => (+o.boxes || 0) >= 2 && o.dlvMode !== "pickup";
+const whSampleOk = (o, w) => !whNeedSample(o) || whTypes(o).every(t => w?.samples?.[t]?.st === "ok");
+const whOrderLink = id => "https://build.noyaglobal.com/admin?order=" + encodeURIComponent(id);
 const whActive = w => !!w && (!!w.take || +w.packed > 0 || Object.keys(w.checks || {}).length > 0 || (w.ships || []).length > 0);
 // what a packer may see: no prices, no costs, no phones / e-mails
 function whOrder(o, w, db) {
@@ -199,6 +205,8 @@ function whOrder(o, w, db) {
     engrave: !!o.engrave, card: !!o.card, notes: String(o.notes || "").slice(0, 600), lines, types: Array.isArray(o.types) ? o.types.map(t => ({ name: t.name, boxes: +t.boxes || 0 })) : null,
     hasImg: !!o.cardImg, ful: o.status === "approved" ? whMerged(o, w) : "", paused: o.status !== "approved", test: !!o.test, needAddr: whNeedAddr(o),
     take: w?.take || null, checks, stale, ver, changed: !!(w?.take && w.seen && w.seen !== ver) || stale.length > 0,
+    needSample: whNeedSample(o), sampleOk: whSampleOk(o, w), needCarton: whNeedCarton(o), carton: !!w?.carton?.photo,
+    samples: whTypes(o).map(t => { const x = w?.samples?.[t]; return { type: t, boxes: t ? (+(o.types || []).find(y => y.name === t)?.boxes || 0) : (+o.boxes || 0), st: x?.st || "", note: x?.note || "", by: x?.by || "", at: x?.at || "" }; }),
     packed: Math.min(+o.boxes || 0, +w?.packed || 0), shipped: ships.reduce((t, x) => t + x.boxes, 0), ships,
     issues: (w?.issues || []).slice(-20).map(x => ({ id: x.id || x.at, at: x.at, by: x.by, t: x.t || "", kind: x.kind || "other", name: x.name || "", qty: +x.qty || 0, st: x.st || "open", reply: x.reply || "" })) }; }
 // the customer's update e-mail when the warehouse marks an order ready / shipped (same wording as the back office)
@@ -352,10 +360,10 @@ const jackMail = (w, test) => notify((test ? "בדיקה: " : "") + "🎰 יצא
    <p>זמן: ${new Date(w.at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}</p>
    <p>אחרי שהעברת את התרומה: ממשק הניהול ← הזמנות ← "✓ העברנו את התרומה". רק אז המונה באתר עולה ב-21.</p></div>`);
 // phone push on every new order (ntfy.sh – free app; the topic name is set in the back office settings, empty = off)
-async function ntfyPush(title, body, topic) {
+async function ntfyPush(title, body, topic, click) {
   try { if (!topic) { const { db } = await readDb(); topic = db?.settings?.ntfyTopic; }
     topic = String(topic || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60); if (!topic) return { ok: false, error: "אין ערוץ" };
-    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: String(title).slice(0, 200), message: String(body).slice(0, 1000), tags: ["gift"], priority: 4, click: "https://build.noyaglobal.com/admin" }) });
+    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: String(title).slice(0, 200), message: String(body).slice(0, 1000), tags: ["gift"], priority: 4, click: click || "https://build.noyaglobal.com/admin" }) });
     return { ok: r.ok, error: r.ok ? "" : "status " + r.status };
   } catch (e) { return { ok: false, error: String(e.message || e) }; } }
 function orderPush(o) { const c = o.customer || {}, n = Math.max(1, +o.boxes || 1), goods = Math.round((+o.perBox || 0) * n), q = o.kind === "quote";
@@ -687,13 +695,19 @@ export default async function handler(req, res) {
         if (o.status !== "approved" && !(b.action === "take" && b.release)) { res.status(409).json({ error: "⏸ משה החזיר את ההזמנה לבדיקה. לא ממשיכים עד שתאושר שוב." }); return; }
         const uid = String(b.uid || crypto.randomUUID()).replace(/[^A-Za-z0-9-]/g, "").slice(0, 40), at = new Date().toISOString(), who = u.name;
         const lines = whLines(o, db), ver = whVer(o, lines), line = k => lines.find(l => l.key === String(k || ""));
+        { const { st: cur } = await readWh(); const w0 = cur.orders[id] || {};
+          if (b.action === "packed" && +b.delta > 0 && !whSampleOk(o, w0)) { res.status(409).json({ error: "📸 קודם מארז דוגמה – ממשיכים רק אחרי שמשה מאשר אותו" }); return; }
+          if ((b.action === "ship" || (b.action === "stage" && b.ful === "ready")) && !whSampleOk(o, w0)) { res.status(409).json({ error: "📸 מארז הדוגמה עוד לא אושר ע״י משה" }); return; }
+          if ((b.action === "ship" || (b.action === "stage" && b.ful === "ready")) && whNeedCarton(o) && !w0.carton?.photo) { res.status(409).json({ error: "📦 חסרה תמונה של הקרטון הגדול הראשון" }); return; }
+          if ((b.action === "sample" || b.action === "carton") && !whPhotoOk(b.photo)) { res.status(400).json({ error: "📸 צריך תמונה" }); return; }
+          if (b.action === "sample" && !whTypes(o).includes(String(b.type || ""))) { res.status(400).json({ error: "סוג מארז לא מוכר" }); return; } }
         if (b.action === "ship") {
           if (whNeedAddr(o)) { res.status(409).json({ error: "📎 עוד לא הגיע קובץ הכתובות – אי אפשר לסמן יציאה. משה צריך לאשר שהכתובות אצלו." }); return; }
           if (!(+b.boxes > 0)) { res.status(400).json({ error: "כמה מארזים יוצאים?" }); return; }
           if (b.photo && !whPhotoOk(b.photo)) { res.status(400).json({ error: "תמונה לא תקינה" }); return; }
           if (!b.photo && o.dlvMode !== "pickup") { res.status(400).json({ error: "📸 צריך תמונה של המשלוח" }); return; } }
         if (b.action === "issue" && !String(b.text || "").trim() && !line(b.key)) { res.status(400).json({ error: "מה הבעיה?" }); return; }
-        let issue = null, ship = null, mail = "";
+        let issue = null, ship = null, mail = "", sample = null, carton = false;
         const st = await updateWh(s => { const w = s.orders[id] ??= { checks: {}, issues: [], log: [] }; w.checks ??= {}; w.issues ??= []; w.log ??= []; w.ships ??= []; w.mailed ??= {};
           s.u ??= []; if (s.u.includes(uid)) return s;   // this action was already saved (retry after a lost connection)
           if (b.action === "take") { w.take = b.release ? null : { by: who, at }; if (!b.release) w.seen = ver; w.log.push({ at, by: who, t: b.release ? "שחרר את ההזמנה" : "התחיל לארוז" }); }
@@ -706,6 +720,8 @@ export default async function handler(req, res) {
             w.ships.push(ship); const total = w.ships.reduce((t, x) => t + (+x.boxes || 0), 0); ship.full = total >= (+o.boxes || 0); ship.total = total;
             w.packed = Math.max(+w.packed || 0, Math.min(+o.boxes || 0, total)); w.log.push({ at, by: who, t: `🚚 יצאו ${n} מארזים (${total}/${+o.boxes || 0})` });
             if (ship.full) { w.ful = "shipped"; w.at = at; w.by = who; w.take = w.take || { by: who, at }; if (!w.mailed.shipped) { w.mailed.shipped = at; mail = "shipped"; } } }
+          else if (b.action === "sample") { const t = String(b.type || ""); (w.samples ??= {})[t] = { photo: b.photo, at, by: who, st: "wait" }; sample = t; w.take = w.take || { by: who, at }; w.log.push({ at, by: who, t: `📸 מארז דוגמה${t ? " – " + t : ""} נשלח לאישור` }); }
+          else if (b.action === "carton") { w.carton = { photo: b.photo, at, by: who }; carton = true; w.log.push({ at, by: who, t: "📦 צולם הקרטון הגדול הראשון" }); }
           else if (b.action === "issue") { const l = line(b.key); issue = { id: uid, at, by: who, kind: ["missing", "damaged", "other"].includes(b.kind) ? b.kind : "other", key: l?.key || "", name: l?.name || "", qty: Math.max(0, Math.round(+b.qty || 0)), t: String(b.text || "").slice(0, 400), st: "open" };
             w.issues.push(issue); w.log.push({ at, by: who, t: "⚠️ " + [issue.name, issue.qty ? `חסרים ${issue.qty}` : "", issue.t].filter(Boolean).join(" · ") }); }
           s.u.push(uid); if (s.u.length > 400) s.u.splice(0, s.u.length - 400);
@@ -713,6 +729,8 @@ export default async function handler(req, res) {
         const org = o.customer?.org || o.customer?.name || "", tst = o.test ? "🧪 תרגול · " : "";
         if (issue) { const K = { missing: "חסר", damaged: "פגום", other: "בעיה" }[issue.kind], t = `${tst}⚠️ ${K} במחסן · ${o.ref} · ${org}`, body = [issue.name, issue.qty ? `${issue.qty} יח׳` : "", issue.t].filter(Boolean).join(" · ");
           await ntfyPush(t, `${body} (${who})`).catch(() => {}); await notify(t, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p><b>${escH(t)}</b></p><p>${escH(body)}</p><p>דווח ע״י ${escH(who)}. לטיפול: ממשק הניהול ← ההזמנה ← "📦 מהמחסן".</p></div>`).catch(() => {}); }
+        if (sample !== null) await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. לחיצה פותחת את ההזמנה – ✓ מאשר או ✕ לתקן. עד האישור לא אורזים את השאר.`, undefined, whOrderLink(id)).catch(() => {});
+        if (carton) await ntfyPush(`${tst}📦 קרטון ראשון צולם · ${o.ref}`, `${org} · ${who}. התמונה בהזמנה ← 📦 מהמחסן.`, undefined, whOrderLink(id)).catch(() => {});
         if (ship) await ntfyPush(`${tst}🚚 ${ship.full ? "יצאה" : "יצא חלק"} · ${o.ref} · ${org}`, `${ship.boxes} מארזים${ship.full ? "" : ` · יצאו עד עכשיו ${ship.total} מתוך ${+o.boxes || 0}`}${ship.cartons ? ` · ${ship.cartons} קרטונים` : ""}${ship.courier ? ` · ${ship.courier}` : ""} (${who})`).catch(() => {});
         if (mail && db?.settings?.autoCustMail && o.customer?.email) await sendCustMail(o.customer.email, `נויה במתנה · עדכון להזמנה ${o.ref}`, custText(o, mail)).catch(() => {});
         res.status(200).json({ ok: true, order: whOrder(o, st.orders[id], db) }); return; }
@@ -817,6 +835,13 @@ export default async function handler(req, res) {
       const st = await updateWh(s => { const x = (s.orders[id]?.issues || []).find(y => String(y.id || y.at) === iid); if (!x) return s;
         if (b.st === "done" || b.st === "open") { x.st = b.st; if (b.st === "done") { x.doneAt = new Date().toISOString(); x.doneBy = "משה"; } }
         if (typeof b.reply === "string") x.reply = b.reply.slice(0, 300); (s.u ??= []).push(uid); return s; }, uid);
+      res.status(200).json({ ok: true, w: st.orders[id] || null }); return; }
+    if (a === "whsample" && req.method === "POST") {   // Moshe: ✓ the sample box is right / ✕ fix it (with a note the tablet shows)
+      const b = await readBody(req) || {}; const id = String(b.id || ""), t = String(b.type || ""), uid = "adm-" + crypto.randomUUID().slice(0, 20);
+      const st = await updateWh(s => { const x = s.orders[id]?.samples?.[t]; if (!x) return s; x.st = b.st === "ok" ? "ok" : "fix"; x.note = String(b.note || "").slice(0, 300); x.decidedAt = new Date().toISOString();
+        if (x.st === "ok") { const w = s.orders[id]; w.packed = Math.max(+w.packed || 0, Object.values(w.samples).filter(y => y.st === "ok").length); }   // the sample box itself is one of the boxes
+        (s.orders[id].log ??= []).push({ at: x.decidedAt, by: "משה", t: x.st === "ok" ? `✓ מארז הדוגמה${t ? " – " + t : ""} אושר` : `✕ מארז הדוגמה${t ? " – " + t : ""}: לתקן${x.note ? " – " + x.note : ""}` });
+        (s.u ??= []).push(uid); return s; }, uid);
       res.status(200).json({ ok: true, w: st.orders[id] || null }); return; }
     if (a === "whphotoget") { const url = String(req.query.u || ""); if (!whPhotoOk(url)) { res.status(400).json({ ok: false }); return; }
       try { const r = await fetch(url, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer()));

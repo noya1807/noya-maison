@@ -142,6 +142,7 @@ function card(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready",
   return `<div class="card${urg?" urgent":""}${o.paused?" paused":""}${o.test?" test":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}${o.test?" · 🧪 תרגול":""}</div><div class="org">${esc(o.org)}</div>
     <div class="meta">${o.paused?'<span class="pill or">⏸ הוחזרה למשה</span>':""}<span class="pill">📦 ${o.boxes} מארזים</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${packTxt(d)}</span>`:""}
     ${o.ful==="engrave"?'<span class="pill or">✨ מחכה לחריטה</span>':""}${o.changed?'<span class="pill or">🔄 עודכנה</span>':""}${o.needAddr?'<span class="pill or">📎 ממתין לכתובות</span>':""}
+    ${o.needSample&&!o.sampleOk&&!o.paused?(o.samples.some(x=>x.st==="fix")?'<span class="pill red">✕ לתקן מארז דוגמה</span>':o.samples.some(x=>x.st==="wait")?'<span class="pill or">📸 מחכה לאישור דוגמה</span>':o.take?'<span class="pill or">📸 צריך מארז דוגמה</span>':""):""}
     ${o.shipped>0&&o.ful!=="shipped"?`<span class="pill gr">🚚 יצאו ${o.shipped}/${o.boxes}</span>`:""}${o.take&&o.ful!=="shipped"?`<span class="pill gr">👤 ${esc(o.take.by)}</span>`:""}${ni?`<span class="pill red">⚠️ ${ni} בעיות</span>`:""}</div>
     ${o.ful!=="shipped"&&o.ful!=="ready"&&!o.paused&&(nItems(o)||o.packed)?`<div class="bar"><i style="width:${prog}%"></i></div>${o.packed?`<div style="font-size:14px;color:var(--soft);margin-top:3px">נארזו ${o.packed} מתוך ${o.boxes}</div>`:""}`:""}</div>`;}
 const imgCache={};
@@ -166,7 +167,8 @@ async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM(
     <div id="mPic">${o.hasImg?'<div class="pic" style="display:grid;place-items:center;height:200px;color:#a8957f">טוען תמונה…</div>':""}</div>
     ${o.engrave?'<div class="note">✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה</div>':""}${o.card?'<div class="note">💌 <b>כרטיס ברכה ממותג</b> בכל מארז</div>':""}
     ${o.notes?`<div class="note">📝 ${esc(o.notes).replace(/\n/g,"<br>")}</div>`:""}
-    ${live&&o.ful!=="engrave"&&o.take?`<div class="cnt" dir="rtl"><span class="n">נארזו ${o.packed||0} / ${o.boxes}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button><button class="btn ghost" data-pk="all">הכל</button></div>`:""}
+    ${live&&o.ful==="packing"&&o.take?qSteps(o):""}
+    ${live&&o.ful!=="engrave"&&o.take&&(!o.needSample||o.sampleOk)?`<div class="cnt" dir="rtl"><span class="n">נארזו ${o.packed||0} / ${o.boxes}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button><button class="btn ghost" data-pk="all">הכל</button></div>`:""}
     ${(o.ships||[]).length?`<div class="note">🚚 ${o.ships.map(x=>`${new Date(x.at).toLocaleDateString("he-IL")} – ${x.boxes} מארזים${x.cartons?` · ${x.cartons} קרטונים`:""}${x.courier?" · "+esc(x.courier):""} (${esc(x.by)})`).join("<br>")}</div>`:""}
     ${grp.map(({t,ls})=>`${t?`<h3 style="margin:14px 0 4px">🎁 ${esc(t.name)} · ${t.boxes} מארזים</h3>`:'<h3 style="margin:14px 0 4px">מה נכנס לכל מארז</h3>'}
       <ul class="items">${ls.map(l=>{const on=o.checks&&o.checks[l.key],st=(o.stale||[]).includes(l.key);return `<li class="${on?"on":""}${st?" stale":""}" data-ck="${esc(l.key)}"><span class="ck">${on?"✓":""}</span><span>${esc(l.name)}<small>${st?"🔄 הכמות השתנתה – לבדוק ולסמן מחדש · ":""}${l.perBox?`${l.perBox} במארז · `:""}סה״כ ${l.qty.toLocaleString("he-IL")}</small></span><span class="q">× ${l.perBox||l.qty}</span></li>`;}).join("")}</ul>`).join("")}
@@ -183,16 +185,35 @@ async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM(
   if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>{if(!o.take){toast("קודם לוחצים \"אני אורז/ת את זו\"");return;}act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
   m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const v=b.dataset.pk,delta=v==="all"?o.boxes-(o.packed||0):+v;if(delta)act({action:"packed",id,delta});});
   m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
+    if(f==="ready"&&o.needSample&&!o.sampleOk){toast("📸 מארז הדוגמה עוד לא אושר ע״י משה",5000);return;}
+    if(f==="ready"&&o.needCarton&&!o.carton){toast("📦 קודם מצלמים את הקרטון הגדול הראשון",5000);return;}
     if(f==="ready"&&nDone(o)<nItems(o)&&!confirm(`סומנו רק ${nDone(o)} מתוך ${nItems(o)} פריטים. לסמן מוכן בכל זאת?`))return;
     if(f==="ready"&&o.changed&&!confirm("ההזמנה עודכנה ועוד לא אישרתם שבדקתם שוב. לסמן מוכן בכל זאת?"))return;
     await act({action:"stage",id,ful:f});toast(f==="ready"?"✅ סומן מוכן":"עודכן");if(f!=="packing")closeM();});
   if($("#ack"))$("#ack").onclick=()=>act({action:"ack",id});
+  m.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>photoStep(o,b,{action:"sample",type:b.dataset.sample},"📸 נשלח למשה לאישור. עד האישור לא אורזים את השאר."));
+  if($("#carton"))$("#carton").onclick=e=>photoStep(o,e.currentTarget,{action:"carton"},"📦 תמונת הקרטון נשמרה");
   if($("#take"))$("#take").onclick=()=>act({action:"take",id});
   if($("#release"))$("#release").onclick=()=>act({action:"take",id,release:true});
   if($("#ship"))$("#ship").onclick=()=>shipForm(o);
   if($("#issue"))$("#issue").onclick=()=>issueForm(o);
   if(o.hasImg&&(!quiet||!$("#mPic img"))){const src=await boxImg(o);const w=$("#mPic");if(w&&openId===id)w.innerHTML=src?`<img class="pic" src="${src}" alt="">`:"";}}
 function closeM(){openId=null;const m=$("#m");if(m)m.remove();}
+// ---------- quality steps: 1) one sample box per box type, photographed, approved by Moshe  2) a photo of the first big carton ----------
+function qSteps(o){const S=o.needSample?o.samples.map(x=>{const nm=x.type?` – ${esc(x.type)}`:"";
+    if(x.st==="ok")return `<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">✅ מארז הדוגמה${nm} אושר – אורזים את כל השאר בדיוק לפיו</div>`;
+    if(x.st==="wait")return `<div class="ban or">⏳ מארז הדוגמה${nm} נשלח – מחכים לאישור של משה. בינתיים לא אורזים את השאר.<button class="btn ghost" data-sample="${esc(x.type)}">📸 צילום מחדש</button></div>`;
+    if(x.st==="fix")return `<div class="ban red">✕ משה ביקש לתקן את מארז הדוגמה${nm}${x.note?`: <b>${esc(x.note)}</b>`:""}<button class="btn gold" data-sample="${esc(x.type)}">📸 תיקנתי – צילום ושליחה שוב</button></div>`;
+    return `<div class="ban bl">📸 <b>שלב 1 – מארז דוגמה${nm}:</b> אורזים מארז אחד בדיוק כמו שהלקוח יקבל אותו (מעוצב, סגור, עם כל התוספות) ומצלמים.<button class="btn gold" data-sample="${esc(x.type)}">📸 צילום מארז הדוגמה ושליחה למשה</button></div>`;}).join(""):"";
+  const C=o.needCarton&&(!o.needSample||o.sampleOk)?(o.carton?'<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">✅ הקרטון הגדול הראשון צולם</div>'
+    :`<div class="ban bl">📦 <b>שלב 2 – הקרטון הגדול:</b> כשהקרטון הראשון מלא (4–10 מארזים), מצלמים אותו פתוח מלמעלה, לפני שסוגרים.<button class="btn gold" id="carton">📸 צילום הקרטון הראשון</button></div>`):"";
+  return S+C;}
+function pickPhoto(){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.capture="environment";i.style.display="none";document.body.appendChild(i);
+  i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return ok("");try{ok(await compress(f));}catch(e){toast("לא הצלחתי לקרוא את התמונה");ok("");}};i.click();});}
+async function photoStep(o,btn,body,done){if(!navigator.onLine){toast("צריך חיבור לאינטרנט כדי לשלוח תמונה");return;}
+  const data=await pickPhoto();if(!data)return;const t=btn.textContent;btn.disabled=true;btn.textContent="שולח…";
+  try{const j=await api("whphoto",{id:o.id,data});if(await act({...body,id:o.id,photo:j.url},{online:true}))toast(done,5000);}catch(e){toast("לא נשלח: "+e.message,5000);}
+  btn.disabled=false;btn.textContent=t;}
 // ---------- problem: which product, how many, what kind ----------
 function issueForm(o){const m=modal();let kind="missing";
   m.innerHTML=`<div class="box"><b style="font-size:24px">⚠️ דיווח על בעיה · ${esc(o.org)}</b>
@@ -212,6 +233,8 @@ function compress(file){return new Promise((ok,no)=>{const fr=new FileReader();f
 function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=!pick;let photo="";
   let couriers=[];try{couriers=JSON.parse(localStorage.getItem("noya_wh_cour")||"[]");}catch(e){}
   if(o.needAddr){toast("📎 עוד לא הגיע קובץ הכתובות – משה צריך לאשר לפני יציאה",6000);return;}
+  if(o.needSample&&!o.sampleOk){toast("📸 מארז הדוגמה עוד לא אושר ע״י משה",5000);return;}
+  if(o.needCarton&&!o.carton){toast("📦 קודם מצלמים את הקרטון הגדול הראשון",5000);return;}
   m.innerHTML=`<div class="box"><b style="font-size:24px">🚚 ${pick?"איסוף":"יציאה למשלוח"} · ${esc(o.org)}</b>
     <label class="f"><span>כמה מארזים ${pick?"נאספים":"יוצאים"} עכשיו? (נשארו ${left})</span><input id="sB" inputmode="numeric" dir="ltr" value="${left}"></label>
     <label class="f"><span>כמה קרטונים / חבילות פיזיות?</span><input id="sC" inputmode="numeric" dir="ltr" placeholder="למשל 12"></label>
