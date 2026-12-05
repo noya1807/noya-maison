@@ -363,17 +363,17 @@ async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM(
   const grp=o.types&&o.types.length>1?o.types.map(t=>({t,ls:o.lines.filter(l=>l.type===t.name)})):[{t:null,ls:o.lines}];
   const bar=live&&ci>=0||now==="done"?`<div class="steps">${ST.map((k,i)=>`<i class="${now==="done"||i<ci?"done":i===ci?"cur":""}"></i>`).join("")}</div><div class="stepn">${ST.map((k,i)=>`<span class="${i===ci?"cur":""}">${L(STEP_NAME[k])}</span>`).join("")}</div>`:"";
   // the one big action of this moment
-  let act="";
+  let actHtml="";
   if(now==="join")act=o.take?`<div class="act1">${L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o)))}<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button></div>`
     :`<div class="act1">${L("🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.")}<button class="btn gold" id="take">${L("🙋 אני אורז/ת את זו")}</button></div>`;
-  else if(now==="engrave")act=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button></div>`;
-  else if(now==="pick")act=`<div class="act1">${L("🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}<button class="btn ghost" id="skipPick">${L("⏭ הליקוט כבר נעשה – להמשיך")}</button></div>`;
-  else if(now==="sample")act=qSteps({...o,needCarton:false});
-  else if(now==="pack")act=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה, ומעדכנים כאן כמה נארזו.")}
+  else if(now==="engrave")actHtml=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button></div>`;
+  else if(now==="pick")actHtml=`<div class="act1">${L("🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}<button class="btn ghost" id="skipPick">${L("⏭ הליקוט כבר נעשה – להמשיך")}</button></div>`;
+  else if(now==="sample")actHtml=qSteps({...o,needCarton:false});
+  else if(now==="pack")actHtml=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה, ומעדכנים כאן כמה נארזו.")}
       <div class="cnt"><span class="n">${L("נארזו {0} / {1}",o.packed||0,o.boxes)}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button></div>
       ${o.needCarton?qSteps({...o,needSample:false}):""}
       <button class="btn ok" data-stage="ready">${L("✅ סיימנו – כל {0} המארזים ארוזים",o.boxes)}</button></div>`;
-  else if(now==="ship")act=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.")}<button class="btn ok" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button></div>`;
+  else if(now==="ship")actHtml=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.")}<button class="btn ok" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button></div>`;
   const pickNow=now==="pick"||now==="join";
   m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 הזמנת תרגול"):""}</div><div style="font-size:26px;font-weight:800">${esc(o.org)}</div>
       <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${L("📦 {0} מארזים",o.boxes)}</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${d<=1?packTxt(d):L("⏰ לארוז עד {0}",fD(o.packBy||o.date))}</span>`:""}</div>
@@ -384,7 +384,7 @@ async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM(
     ${o.changed&&!o.paused?`<div class="ban or">${L("🔄 ההזמנה עודכנה אחרי שהתחלתם לארוז. בדקו שוב את השורות המסומנות בכתום.")}<button class="btn gold" id="ack">${L("👀 ראיתי – בדקתי שוב")}</button></div>`:""}
     ${o.needAddr&&o.ful!=="shipped"?`<div class="ban bl">${L("📎 משלוח לכל מקבל – עוד לא הגיע קובץ הכתובות. אפשר לארוז, אבל אי אפשר לסמן יציאה עד שמשה מאשר שהכתובות אצלו.")}</div>`:""}
     ${openIss(o).concat((o.issues||[]).filter(x=>x.st==="done").slice(-2)).map(x=>`<div class="iss ${x.st==="done"?"done":""}">${x.st==="done"?L("✅ טופל"):"⚠️ "+KIND[x.kind]}: ${esc([N(x.name),x.qty?L("{0} יח׳",x.qty):"",x.orig||N(x.t)].filter(Boolean).join(" · "))}${x.photo?" · "+L("📸 יש תמונה"):""} <small>(${esc(x.by)})</small>${x.reply?`<span class="rp">${L("💬 משה: {0}",esc(N(x.reply)))}</span>`:""}</div>`).join("")}
-    ${act}
+    ${actHtml}
     ${o.imgs?"":`<div id="mPic">${o.hasImg?`<div class="pic" style="display:grid;place-items:center;height:200px;color:#a8957f">${L("טוען תמונה…")}</div>`:`<div class="ban red">${L("📸 אין תמונה של המארז – לא מתחילים לארוז לפי ניחוש. בקשו ממשה להעלות תמונה.")}</div>`}</div>`}
     ${o.engrave?`<div class="note">${L("✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה")}</div>`:""}${o.card?`<div class="note">${L("💌 <b>כרטיס ברכה ממותג</b> בכל מארז")}</div>`:""}
     ${o.notes?`<div class="note">📝 ${esc(N(o.notes)).replace(/\n/g,"<br>")}</div>`:""}
