@@ -191,7 +191,7 @@ const whNeedAddr = o => ["indiv", "vip"].includes(o.dlvMode) && !(o.addrFiles ||
 // quality steps: one sample box per box type photographed and approved by Moshe before the rest are packed; a photo of the first big carton
 const whTypes = o => Array.isArray(o.types) && o.types.length > 1 ? o.types.map(t => String(t.name || "")) : [""];
 const whNeedSample = o => (+o.boxes || 0) >= 2;
-const whNeedCarton = o => (+o.boxes || 0) >= 2 && o.dlvMode !== "pickup";
+const whNeedCarton = o => (+o.boxes || 0) >= 2;   // also for self-pickup
 const whSampleOk = (o, w) => !whNeedSample(o) || whTypes(o).every(t => w?.samples?.[t]?.st === "ok");
 const whOrderLink = id => "https://build.noyaglobal.com/admin?order=" + encodeURIComponent(id);
 const whActive = w => !!w && (!!w.take || +w.packed > 0 || Object.keys(w.checks || {}).length > 0 || (w.ships || []).length > 0);
