@@ -242,7 +242,7 @@ async function trWrite(map) { try { const { blobs: old } = await list({ prefix: 
 async function aiTranslate(texts, to) {
   const key = process.env.OPENAI_API_KEY; if (!key || !texts.length) return null;
   const models = [process.env.WH_TR_MODEL, "gpt-4.1-mini", "gpt-4o-mini"].filter(Boolean);
-  const rule = to === "ar" ? "Write everything in Arabic script only – no Latin letters at all: transliterate brand and model words into Arabic letters (NOYA → نويا, HOME → هوم, Classic → كلاسيك, VIP → في آي بي). Keep digits 0-9 and sizes (e.g. 25 سم, 500 مل)."
+  const rule = to === "ar" ? "Write everything in Arabic script only – no Latin letters at all: transliterate brand and model words into Arabic letters (NOYA → نويا, HOME → هوم, Classic → كلاسيك, VIP → في آي بي). Keep digits 0-9 and sizes (e.g. 25 سم, 500 مل). Names of companies, organizations, people and Israeli cities: write them so they can be read aloud – transliterate the name (תל אביב → تل أبيب, מזרחי טפחות → مزراحي طفحوت) and translate only common words such as בנק → بنك, עיריית → بلدية."
     : to === "en" ? "Product names: natural, short, clear for a packer; keep brand words (NOYA, HOME, Classic) and numbers."
     : "Write in Hebrew; keep numbers.";
   const sys = `You translate short texts for warehouse workers who pack corporate gift boxes in Israel. Translate each item from ${to === "he" ? "Arabic or English" : "Hebrew"} into ${TR_LANGS[to]}. ${rule} Keep emojis. Never add explanations. Reply with JSON {"items":[...]} – same count and order as the input.`;
@@ -717,7 +717,7 @@ export default async function handler(req, res) {
         const list = (db?.orders || []).filter(o => o.status === "approved" || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
           .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
         const lang = ["en", "ar"].includes(String(req.query.lang || "")) ? String(req.query.lang) : ""; let tr = {};
-        if (lang) { const T = []; list.forEach(o => { o.lines.forEach(l => T.push(l.name, l.cat)); (o.types || []).forEach(t => T.push(t.name)); T.push(o.notes);
+        if (lang) { const T = []; list.forEach(o => { o.lines.forEach(l => T.push(l.name, l.cat)); (o.types || []).forEach(t => T.push(t.name)); T.push(o.notes, o.org, o.city);
             o.issues.forEach(x => T.push(x.name, x.t, x.reply)); (o.samples || []).forEach(x => T.push(x.type, x.note)); });
           try { tr = await trMap(T, lang); } catch (e) { tr = {}; } }
         res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString(), tr }); return; }
