@@ -185,7 +185,7 @@ function whLines(o, db) {
   const seen = {};
   return (o.lines || []).map(l => { const base = `${l.type || ""}|${l.sku || l.name || l.bid || ""}`, k = seen[base] = (seen[base] || 0) + 1;
     return { key: k > 1 ? base + "#" + k : base, name: l.isPack ? String(l.name || "").replace(/^אריזה:\s*/, "📦 ") : (l.name || prod(l.sku)?.name || l.sku || ""), sku: l.sku || "",
-      perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack, cat: l.isPack ? "אריזה" : (catOf(l.sku) || "אחר") }; }); }
+      perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack, cat: l.isPack ? "אריזה" : (catOf(l.sku) || "אחר"), loc: String(prod(l.sku)?.loc || "").slice(0, 20) }; }); }
 const whVer = (o, lines) => crypto.createHash("sha1").update(JSON.stringify([+o.boxes || 0, lines.map(l => [l.key, l.qty])])).digest("hex").slice(0, 10);
 const whNeedAddr = o => ["indiv", "vip"].includes(o.dlvMode) && !(o.addrFiles || []).length && !o.addrOk;
 // quality steps: one sample box per box type photographed and approved by Moshe before the rest are packed; a photo of the first big carton
@@ -204,11 +204,11 @@ function whOrder(o, w, db) {
   return { id: o.id, ref: o.ref || "", org: o.customer?.org || o.customer?.name || "", boxes: +o.boxes || 0, date: o.date || "", packBy: packByOf(o, db), dlvMode: o.dlvMode || "", city: d.city || "",
     engrave: !!o.engrave, card: !!o.card, notes: String(o.notes || "").slice(0, 600), lines, types: Array.isArray(o.types) ? o.types.map(t => ({ name: t.name, boxes: +t.boxes || 0 })) : null,
     hasImg: !!o.cardImg || (o.types || []).some(t => t.cardImg), imgs: Array.isArray(o.types) && o.types.length > 1 ? o.types.map((t, i) => ({ type: t.name || "", i, has: !!t.cardImg })) : null, ful: o.status === "approved" ? whMerged(o, w) : "", paused: o.status !== "approved", test: !!o.test, needAddr: whNeedAddr(o),
-    take: w?.take || null, checks, stale, ver, changed: !!(w?.take && w.seen && w.seen !== ver) || stale.length > 0,
+    take: w?.take || null, team: (w?.team || []).slice(0, 12), checks, stale, ver, changed: !!(w?.take && w.seen && w.seen !== ver) || stale.length > 0,
     needSample: whNeedSample(o), sampleOk: whSampleOk(o, w), needCarton: whNeedCarton(o), carton: !!w?.carton?.photo,
     samples: whTypes(o).map(t => { const x = w?.samples?.[t]; return { type: t, boxes: t ? (+(o.types || []).find(y => y.name === t)?.boxes || 0) : (+o.boxes || 0), st: x?.st || "", note: x?.note || "", by: x?.by || "", at: x?.at || "" }; }),
     packed: Math.min(+o.boxes || 0, +w?.packed || 0), shipped: ships.reduce((t, x) => t + x.boxes, 0), ships,
-    issues: (w?.issues || []).slice(-20).map(x => ({ id: x.id || x.at, at: x.at, by: x.by, t: x.t || "", ...(x.orig ? { orig: x.orig } : {}), kind: x.kind || "other", name: x.name || "", qty: +x.qty || 0, st: x.st || "open", reply: x.reply || "" })) }; }
+    issues: (w?.issues || []).slice(-20).map(x => ({ id: x.id || x.at, at: x.at, by: x.by, t: x.t || "", ...(x.orig ? { orig: x.orig } : {}), photo: !!x.photo, kind: x.kind || "other", name: x.name || "", qty: +x.qty || 0, st: x.st || "open", reply: x.reply || "" })) }; }
 // the customer's update e-mail when the warehouse marks an order ready / shipped (same wording as the back office)
 function custText(o, f) {
   const first = (o.customer?.name || "").trim().split(" ")[0], org = o.customer?.org ? ` של ${o.customer.org}` : "", hi = `שלום${first ? " " + first : ""},`;
@@ -693,9 +693,12 @@ export default async function handler(req, res) {
       const now = Date.now(); if (now < whLock) { res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." }); return; }
       const { pin, name } = await readBody(req) || {}; const { db } = await readDb();
       const h = crypto.createHash("sha256").update("noya-wh:" + String(pin || "")).digest("hex");
+      const team = (db?.settings?.whTeam || []).map(x => String(x).trim()).filter(Boolean);
+      if (team.length && !team.includes(String(name || "").trim())) { res.status(401).json({ error: "השם לא ברשימת הצוות – בקשו ממשה להוסיף אתכם" }); return; }
       if (!db?.settings?.whPinHash || h !== db.settings.whPinHash) { whFails = whFails.filter(t => now - t < 15 * 60e3); whFails.push(now); if (whFails.length >= 8) { whLock = now + 15 * 60e3; whFails = []; } res.status(401).json({ error: "קוד שגוי" }); return; }
       res.setHeader("Set-Cookie", `${WH_COOKIE}=${whToken(name, db.settings.whPinHash)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${WH_DAYS * 86400}`); res.status(200).json({ ok: true, name: String(name || "").slice(0, 30) }); return;
     }
+    if (a === "whteam") { const { db } = await readDb(); res.status(200).json({ ok: true, team: (db?.settings?.whTeam || []).map(x => String(x).trim()).filter(Boolean).slice(0, 40) }); return; }   // names only, for the sign-in list
     if (a === "aglogin" && req.method === "POST") {
       const now = Date.now(); if (now < agLock) { res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." }); return; }
       const { pin, name } = await readBody(req) || {}; const { db } = await readDb(); const nm = String(name || "").slice(0, 30);
@@ -709,7 +712,7 @@ export default async function handler(req, res) {
     if (a === "whorders" || a === "whset" || a === "whimg" || a === "whphoto") {
       const u = authed(req) ? { name: "משה", owner: true } : whUser(req); if (!u) { res.status(401).json({ error: "צריך קוד מחסן" }); return; }
       const okCode = db => u.owner || (!!db?.settings?.whPinHash && String(db.settings.whPinHash).slice(0, 12) === u.ph);   // a new code logs every tablet out
-      if (a === "whorders") { const [{ db }, { st }] = await Promise.all([readDb(), readWh()]); if (!okCode(db)) { res.status(401).json({ error: "הקוד הוחלף – צריך להתחבר מחדש" }); return; } const day = Date.now() - 20 * 3600e3;
+      if (a === "whorders") { const [{ db }, { st }] = await Promise.all([readDb(), readWh()]); if (!okCode(db)) { res.status(401).json({ error: "הקוד הוחלף – צריך להתחבר מחדש" }); return; } const day = Date.now() - 7 * 86400e3;   // shipped orders stay 7 days (search / history)
         // approved orders + orders Moshe took back for a change while they were already being packed (shown as paused, never silently gone)
         const list = (db?.orders || []).filter(o => o.status === "approved" || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
           .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
@@ -748,16 +751,19 @@ export default async function handler(req, res) {
           if (b.photo && !whPhotoOk(b.photo)) { res.status(400).json({ error: "תמונה לא תקינה" }); return; }
           if (!b.photo && o.dlvMode !== "pickup") { res.status(400).json({ error: "📸 צריך תמונה של המשלוח" }); return; } }
         if (b.action === "issue" && !String(b.text || "").trim() && !line(b.key)) { res.status(400).json({ error: "מה הבעיה?" }); return; }
+        if (b.action === "issue" && b.photo && !whPhotoOk(b.photo)) { res.status(400).json({ error: "תמונה לא תקינה" }); return; }
         let issue = null, ship = null, mail = "", sample = null, carton = false;
         let issueHe = "", issueOrig = ""; if (b.action === "issue" && ["en", "ar"].includes(b.lang) && String(b.text || "").trim()) { issueOrig = String(b.text).slice(0, 400);
           try { issueHe = (await trMap([issueOrig], "he"))[issueOrig.trim()] || ""; } catch (e) {} }
         const st = await updateWh(s => { const w = s.orders[id] ??= { checks: {}, issues: [], log: [] }; w.checks ??= {}; w.issues ??= []; w.log ??= []; w.ships ??= []; w.mailed ??= {};
           s.u ??= []; if (s.u.includes(uid)) return s;   // this action was already saved (retry after a lost connection)
-          if (b.action === "take") { w.take = b.release ? null : { by: who, at }; if (!b.release) w.seen = ver; w.log.push({ at, by: who, t: b.release ? "שחרר את ההזמנה" : "התחיל לארוז" }); }
+          w.team ??= []; if (!(b.action === "take" && b.release) && !w.team.includes(who)) { w.team.push(who); if (w.team.length > 12) w.team.shift(); }   // everyone who works on the order is on its team
+          if (b.action === "join") { w.log.push({ at, by: who, t: "🙋 הצטרף/ה לאריזה" }); w.take = w.take || { by: who, at }; }
+          if (b.action === "take") { if (b.release) w.team = w.team.filter(x => x !== who); w.take = b.release ? (w.team.length ? { by: w.team[0], at } : null) : { by: who, at }; if (!b.release) w.seen = ver; w.log.push({ at, by: who, t: b.release ? "שחרר את ההזמנה" : "התחיל לארוז" }); }
           else if (b.action === "check") { const l = line(b.item); if (l) { if (b.on) w.checks[l.key] = { by: who, at, q: l.qty }; else delete w.checks[l.key]; } }
           else if (b.action === "ack") { w.seen = ver; Object.keys(w.checks).forEach(k => { const l = line(k); if (!l || +w.checks[k].q !== l.qty) delete w.checks[k]; }); w.log.push({ at, by: who, t: "🔄 ראה את השינוי בהזמנה" }); }
           else if (b.action === "packed") { const n = Math.round(+b.delta || 0); w.packed = Math.max(0, Math.min(+o.boxes || 0, (+w.packed || 0) + n)); }
-          else if (b.action === "stage" && ["packing", "ready"].includes(b.ful)) { w.ful = b.ful; w.at = at; w.by = who; w.log.push({ at, by: who, t: "שלב: " + b.ful }); if (b.ful === "ready") { w.take = w.take || { by: who, at }; if (!w.mailed.ready) { w.mailed.ready = at; mail = "ready"; } } }
+          else if (b.action === "stage" && ["packing", "ready"].includes(b.ful)) { w.ful = b.ful; w.at = at; w.by = who; w.log.push({ at, by: who, t: "שלב: " + b.ful }); if (b.ful === "ready") { w.packed = Math.max(+w.packed || 0, +o.boxes || 0); w.take = w.take || { by: who, at }; if (!w.mailed.ready) { w.mailed.ready = at; mail = "ready"; } } }
           else if (b.action === "ship" && Math.max(0, (+o.boxes || 0) - w.ships.reduce((t, x) => t + (+x.boxes || 0), 0)) > 0) { const left = Math.max(0, (+o.boxes || 0) - w.ships.reduce((t, x) => t + (+x.boxes || 0), 0)), n = Math.min(left, Math.round(+b.boxes));
             ship = { id: uid, at, by: who, boxes: n, cartons: Math.max(0, Math.round(+b.cartons || 0)), courier: String(b.courier || "").slice(0, 60), track: String(b.track || "").slice(0, 80), photo: b.photo || "" };
             w.ships.push(ship); const total = w.ships.reduce((t, x) => t + (+x.boxes || 0), 0); ship.full = total >= (+o.boxes || 0); ship.total = total;
@@ -765,7 +771,7 @@ export default async function handler(req, res) {
             if (ship.full) { w.ful = "shipped"; w.at = at; w.by = who; w.take = w.take || { by: who, at }; if (!w.mailed.shipped) { w.mailed.shipped = at; mail = "shipped"; } } }
           else if (b.action === "sample") { const t = String(b.type || ""); (w.samples ??= {})[t] = { photo: b.photo, at, by: who, st: "wait" }; sample = t; w.take = w.take || { by: who, at }; w.log.push({ at, by: who, t: `📸 מארז דוגמה${t ? " – " + t : ""} נשלח לאישור` }); }
           else if (b.action === "carton") { w.carton = { photo: b.photo, at, by: who }; carton = true; w.log.push({ at, by: who, t: "📦 צולם הקרטון הגדול הראשון" }); }
-          else if (b.action === "issue") { const l = line(b.key); issue = { id: uid, at, by: who, kind: ["missing", "damaged", "other"].includes(b.kind) ? b.kind : "other", key: l?.key || "", name: l?.name || "", qty: Math.max(0, Math.round(+b.qty || 0)), t: issueHe || String(b.text || "").slice(0, 400), ...(issueHe ? { orig: issueOrig } : {}), st: "open" };
+          else if (b.action === "issue") { const l = line(b.key); issue = { id: uid, at, by: who, kind: ["missing", "damaged", "other"].includes(b.kind) ? b.kind : "other", key: l?.key || "", name: l?.name || "", qty: Math.max(0, Math.round(+b.qty || 0)), t: issueHe || String(b.text || "").slice(0, 400), ...(issueHe ? { orig: issueOrig } : {}), ...(b.photo ? { photo: b.photo } : {}), st: "open" };
             w.issues.push(issue); w.log.push({ at, by: who, t: "⚠️ " + [issue.name, issue.qty ? `חסרים ${issue.qty}` : "", issue.t].filter(Boolean).join(" · ") }); }
           s.u.push(uid); if (s.u.length > 400) s.u.splice(0, s.u.length - 400);
           if (w.log.length > 100) w.log.splice(0, w.log.length - 100); if (w.issues.length > 40) w.issues.splice(0, w.issues.length - 40); return s; }, uid);

@@ -60,6 +60,20 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 @media print{body>*:not(#m){display:none!important}#m{position:static;background:none;padding:0}#m .box{box-shadow:none;max-width:none}.noprint{display:none!important}}
 .langs{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.langs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .langs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.langs.sm{margin:0}header .langs button{background:transparent;color:#f7ead8;border-color:#6b5443}header .langs button.on{background:#d8b371;color:#2b1d14;border-color:#d8b371}.langs.sm button{padding:6px 10px;font-size:14px}
+#alertBar{position:fixed;top:0;inset-inline:0;z-index:50;padding:18px 20px;font-size:22px;font-weight:800;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer}
+.alert-ok{background:#2f8a4f;color:#fff}.alert-new{background:#d8b371;color:#2b1d14}.alert-bad{background:#c0392b;color:#fff}
+#zoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);overflow:auto;display:flex;align-items:flex-start;justify-content:center}#zoom[hidden]{display:none}
+#zoom img{width:100%;max-width:1100px;margin:auto;cursor:zoom-in}#zoom img.big{width:250%;max-width:none;cursor:zoom-out}img.pic{cursor:zoom-in}
+.tools{display:flex;gap:10px;padding:12px 14px 0;flex-wrap:wrap;align-items:center}.tools input{flex:1;min-width:200px;font:inherit;font-size:19px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.tools .btn{min-height:50px}.tabs{display:none;gap:6px;padding:12px 14px 0;overflow-x:auto}.tabs button{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:800;font-size:16px;white-space:nowrap;padding:0 10px}
+.tabs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.tabs button span{display:inline-block;min-width:24px;margin-inline-start:6px;border-radius:999px;background:#efe5d6;color:var(--cocoa);padding:0 6px}
+@media (max-width:900px){.tabs{display:flex}.board.one{display:block}.board.one .col{min-height:50vh}header b{font-size:20px}header .me{display:none}}
+.steps{display:flex;gap:4px;margin:12px 0 6px}.steps i{flex:1;height:8px;border-radius:9px;background:#e8dfd1}.steps i.done{background:var(--ok)}.steps i.cur{background:#d8b371}
+.stepn{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-bottom:6px;gap:4px}.stepn span{flex:1;text-align:center}.stepn span.cur{color:var(--cocoa);font-weight:800}
+.act1{background:#fff8ec;border:2px solid #e8c79a;border-radius:16px;padding:14px;margin:10px 0}.act1 .btn{width:100%;margin-top:10px;min-height:60px;font-size:21px}
+.act1 .cnt .btn{width:auto;flex:1;margin-top:0;min-height:54px;font-size:20px;padding:6px 8px}.act1 .cnt .n{flex-basis:100%;text-align:center}.act1 .ban .btn{width:100%}
+.loc{display:inline-block;background:#2b1d14;color:#fff;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:800;margin-inline-start:6px}
+.team{font-size:15px;color:var(--soft);margin:6px 0}
 </style>
 </head>
 <body>
@@ -67,7 +81,7 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
   <div class="langs"><button data-lang="he">עברית</button><button data-lang="en">English</button><button data-lang="ar">العربية</button></div>
   <img src="img/wh-icon-192.png" alt="">
   <h1 data-l="📦 מחסן נויה">📦 מחסן נויה</h1>
-  <input id="lName" placeholder="השם שלך" data-lph="השם שלך" autocomplete="name">
+  <input id="lName" placeholder="השם שלך" data-lph="השם שלך" autocomplete="name"><select id="lSel" hidden style="width:100%;font:inherit;font-size:24px;padding:14px;border-radius:14px;border:2px solid var(--line);margin-bottom:12px;background:#fff"></select>
   <input id="lPin" type="password" inputmode="numeric" placeholder="קוד מחסן" data-lph="קוד מחסן" autocomplete="off">
   <div class="err" id="lErr"></div>
   <button class="btn gold" id="lGo" data-l="כניסה">כניסה</button>
@@ -75,6 +89,8 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 <div id="app" hidden>
   <header><b data-l="📦 מחסן נויה">📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><span class="langs sm"><button data-lang="he">עב</button><button data-lang="en">EN</button><button data-lang="ar">ع</button></span><button class="btn ghost" id="pickBtn" data-l="🧺 ליקוט">🧺 ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
   <div id="net"></div>
+  <div class="tools"><button class="btn gold" id="nextBtn" data-l="▶ המשימה הבאה">▶ המשימה הבאה</button><input id="q" type="search" placeholder="🔍 חיפוש: מספר הזמנה או לקוח" data-lph="🔍 חיפוש: מספר הזמנה או לקוח"></div>
+  <div class="tabs" id="tabs"></div>
   <div class="day" id="day"></div>
   <div class="board" id="board"></div>
 </div>
@@ -189,13 +205,71 @@ function applyLang(){document.documentElement.lang=LANG;document.documentElement
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));}
 function setLang(l){LANG=l;try{localStorage.setItem("noya_wh_lang",l);}catch(e){}applyLang();if(!$("#app").hidden){TRX={};load();}}
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+// ===== new UI strings (English / Arabic) =====
+Object.assign(I18N.en,{"בחרו את השם שלכם":"Choose your name","השם לא ברשימת הצוות – בקשו ממשה להוסיף אתכם":"Your name isn't on the team list – ask Moshe to add you",
+"🔍 חיפוש: מספר הזמנה או לקוח":"🔍 Search: order number or customer","▶ המשימה הבאה":"▶ Next task","אין כרגע הזמנה פנויה לאריזה 🎉":"No free order to pack right now 🎉",
+"🆕 {0} הזמנות חדשות לאריזה":"🆕 {0} new orders to pack","🆕 הזמנה חדשה לאריזה: {0}":"🆕 New order to pack: {0}","✅ משה אישר את מארז הדוגמה – ממשיכים לארוז! ({0})":"✅ Moshe approved the sample box – keep packing! ({0})",
+"✕ משה ביקש לתקן את מארז הדוגמה ({0})":"✕ Moshe asked to fix the sample box ({0})","👥 {0}":"👥 {0}","🙋 מצטרף/ת לאריזה":"🙋 Join the packing","הצטרפת לאריזה":"You joined the packing",
+"ליקוט":"Pick","דוגמה":"Sample","אריזה":"Pack","מוכן":"Ready","משלוח":"Ship","🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.":"🙋 <b>Who is packing?</b> Tap to start working on this order.",
+"👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.":"👥 Packing now: <b>{0}</b>. You can join and work together.",
+"🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.":"🧺 <b>Step 1 – picking:</b> bring the full quantity of every product in the list below to your station, and tick ✓ each product once all of it is there.",
+"⏭ הליקוט כבר נעשה – להמשיך":"⏭ Picking already done – continue","🧺 מה להביא לעמדה":"🧺 What to bring to the station","{0} במארז · ":"{0} per box · ","להביא {0} יח׳":"Bring {0} pcs","📍 {0}":"📍 {0}",
+"📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה, ומעדכנים כאן כמה נארזו.":"📦 <b>Packing:</b> pack all boxes exactly like the sample, and update here how many are packed.",
+"✅ סיימנו – כל {0} המארזים ארוזים":"✅ Done – all {0} boxes are packed","נספרו {0} מתוך {1} מארזים. לסמן שהכל ארוז?":"{0} of {1} boxes were counted. Mark everything as packed?",
+"🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.":"🚚 <b>Shipping:</b> everything is packed. When the shipment leaves (or is picked up) – take a photo and confirm.",
+"✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.":"✨ <b>Engraving:</b> waiting for the products to come back engraved with the logo.","📸 צילום הבעיה (לא חובה)":"📸 Photo of the problem (optional)",
+"🔎 תוצאות חיפוש ({0})":"🔎 Search results ({0})","לא נמצאו הזמנות":"No orders found","📸 יש תמונה":"📸 Photo attached","שלב {0} מתוך {1}":"Step {0} of {1}","שחרור ההזמנה":"Release the order","🚚 משלוח חלקי":"🚚 Partial shipment"});
+Object.assign(I18N.ar,{"בחרו את השם שלכם":"اختر اسمك","השם לא ברשימת הצוות – בקשו ממשה להוסיף אתכם":"اسمك ليس في قائمة الفريق – اطلب من موشيه إضافتك",
+"🔍 חיפוש: מספר הזמנה או לקוח":"🔍 بحث: رقم الطلب أو الزبون","▶ המשימה הבאה":"▶ المهمة التالية","אין כרגע הזמנה פנויה לאריזה 🎉":"لا يوجد طلب متاح للتغليف الآن 🎉",
+"🆕 {0} הזמנות חדשות לאריזה":"🆕 {0} طلبات جديدة للتغليف","🆕 הזמנה חדשה לאריזה: {0}":"🆕 طلب جديد للتغليف: {0}","✅ משה אישר את מארז הדוגמה – ממשיכים לארוז! ({0})":"✅ وافق موشيه على علبة العينة – تابع التغليف! ({0})",
+"✕ משה ביקש לתקן את מארז הדוגמה ({0})":"✕ طلب موشيه تصحيح علبة العينة ({0})","👥 {0}":"👥 {0}","🙋 מצטרף/ת לאריזה":"🙋 انضم إلى التغليف","הצטרפת לאריזה":"انضممت إلى التغليف",
+"ליקוט":"تجميع","דוגמה":"عينة","אריזה":"تغليف","מוכן":"جاهز","משלוח":"شحن","🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.":"🙋 <b>من يغلّف؟</b> اضغط لتبدأ العمل على هذا الطلب.",
+"👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.":"👥 يغلّف الآن: <b>{0}</b>. يمكنك الانضمام والعمل معًا.",
+"🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.":"🧺 <b>الخطوة 1 – التجميع:</b> أحضر إلى محطتك الكمية الكاملة من كل منتج في القائمة أدناه، وأشّر ✓ على كل منتج وصل بالكامل.",
+"⏭ הליקוט כבר נעשה – להמשיך":"⏭ التجميع تم – متابعة","🧺 מה להביא לעמדה":"🧺 ماذا تُحضر إلى المحطة","{0} במארז · ":"{0} في العلبة · ","להביא {0} יח׳":"أحضر {0} قطعة","📍 {0}":"📍 {0}",
+"📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה, ומעדכנים כאן כמה נארזו.":"📦 <b>التغليف:</b> غلّف كل العلب تمامًا مثل العينة، وحدّث هنا كم تم تغليفه.",
+"✅ סיימנו – כל {0} המארזים ארוזים":"✅ انتهينا – كل الـ {0} علبة مغلّفة","נספרו {0} מתוך {1} מארזים. לסמן שהכל ארוז?":"تم عدّ {0} من {1} علبة. هل تريد تأشير أن الكل مغلّف؟",
+"🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.":"🚚 <b>الشحن:</b> كل شيء مغلّف. عندما تخرج الشحنة (أو تُستلم) – صوّر وأكّد.",
+"✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.":"✨ <b>الحفر:</b> بانتظار عودة المنتجات من الحفر مع الشعار.","📸 צילום הבעיה (לא חובה)":"📸 صورة للمشكلة (اختياري)",
+"🔎 תוצאות חיפוש ({0})":"🔎 نتائج البحث ({0})","לא נמצאו הזמנות":"لم يتم العثور على طلبات","📸 יש תמונה":"📸 توجد صورة","שלב {0} מתוך {1}":"الخطوة {0} من {1}","שחרור ההזמנה":"تحرير الطلب","🚚 משלוח חלקי":"🚚 شحنة جزئية"});
+
+// ===== feedback: sound + vibration + a big banner (audio unlocks on the first tap) =====
+let AC=null;document.addEventListener("pointerdown",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}},{passive:true});
+function chime(kind){try{if(!AC)return;const notes=kind==="ok"?[660,880,1320]:kind==="new"?[880,660,880]:[440,330];notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type="sine";
+  const t=AC.currentTime+i*.16;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.16);});}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(kind==="ok"?[120,60,120]:kind==="new"?[200]:[300,100,300]);}catch(e){}}
+function alertBar(text,kind,id){let a=$("#alertBar");if(!a){a=document.createElement("div");a.id="alertBar";document.body.appendChild(a);}
+  a.className="alert-"+(kind||"ok");a.innerHTML=text;a.hidden=false;a.onclick=()=>{a.hidden=true;if(id)openOrder(id);};chime(kind);clearTimeout(a._t);a._t=setTimeout(()=>{a.hidden=true;},9000);}
+// ===== who is on an order =====
+const inTeam=o=>(o.team||[]).includes(ME)||(o.take&&o.take.by===ME);
+const teamTxt=o=>{const t=(o.team&&o.team.length?o.team:o.take?[o.take.by]:[]);return t.length>2?t.slice(0,2).join(", ")+" +"+(t.length-2):t.join(", ");};
+// ===== what changed since the last refresh: new orders to pack, Moshe's answer on a sample =====
+let SEEN=null,SAMPLE={};
+function noticeChanges(){const todo=ORD.filter(o=>!o.paused&&colOf(o)==="todo");
+  if(SEEN){const fresh=todo.filter(o=>!SEEN.has(o.id));if(fresh.length===1)alertBar(L("🆕 הזמנה חדשה לאריזה: {0}",esc(fresh[0].org)),"new",fresh[0].id);else if(fresh.length>1)alertBar(L("🆕 {0} הזמנות חדשות לאריזה",fresh.length),"new");}
+  SEEN=new Set(ORD.map(o=>o.id));
+  ORD.forEach(o=>{const st=(o.samples||[]).map(x=>x.st).join(",");const was=SAMPLE[o.id];SAMPLE[o.id]=st;if(was===undefined||was===st||!inTeam(o))return;
+    if(/wait/.test(was)&&o.sampleOk)alertBar(L("✅ משה אישר את מארז הדוגמה – ממשיכים לארוז! ({0})",esc(o.org)),"ok",o.id);
+    else if((o.samples||[]).some(x=>x.st==="fix")&&!/fix/.test(was))alertBar(L("✕ משה ביקש לתקן את מארז הדוגמה ({0})",esc(o.org)),"bad",o.id);});}
+// while my sample waits for Moshe, look every 10 seconds (otherwise every 30)
+setInterval(()=>{if(!$("#app").hidden&&!document.hidden&&!Q.length&&ORD.some(o=>inTeam(o)&&(o.samples||[]).some(x=>x.st==="wait")))load();},10000);
+// ===== the next task: the most urgent order nobody took, else my own unfinished one =====
+function nextTask(){const free=ORD.filter(o=>!o.paused&&!o.take&&["packing","engrave",""].includes(o.ful||"")&&colOf(o)==="todo").sort((a,b)=>urgency(a)-urgency(b));
+  const mine=ORD.filter(o=>!o.paused&&inTeam(o)&&!["shipped"].includes(o.ful)).sort((a,b)=>urgency(a)-urgency(b));const o=free[0]||mine[0];
+  if(!o){toast(L("אין כרגע הזמנה פנויה לאריזה 🎉"));return;}openOrder(o.id);}
+// ===== zoom on any box photo =====
+document.addEventListener("click",e=>{const im=e.target.closest("img.pic");if(!im)return;let z=$("#zoom");if(!z){z=document.createElement("div");z.id="zoom";document.body.appendChild(z);}
+  z.innerHTML=`<img src="${im.src}" alt="">`;z.hidden=false;const zi=z.querySelector("img");zi.onclick=ev=>{ev.stopPropagation();zi.classList.toggle("big");};z.onclick=()=>{z.hidden=true;};});
+
 class NetErr extends Error{}
 async function api(a,body){let r;try{r=await fetch(`${API}?a=${a}`+(body&&body.qs||""),{method:body&&!body.qs?"POST":"GET",credentials:"same-origin",headers:body&&!body.qs?{"Content-Type":"application/json"}:{},body:body&&!body.qs?JSON.stringify(body):undefined});}catch(e){throw new NetErr(L("אין חיבור"));}
   const j=await r.json().catch(()=>({}));if(r.status===401&&a!=="whlogin"){showLogin();throw new Error("login");}if(!r.ok)throw new Error(LE(j.error)||L("שגיאה {0}",r.status));return j;}
 function toast(t,ms){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||3200);}
-function showLogin(){$("#app").hidden=true;$("#login").hidden=false;try{$("#lName").value=localStorage.getItem("noya_wh_name")||"";}catch(e){}}
-$("#lGo").onclick=async()=>{const name=$("#lName").value.trim(),pin=$("#lPin").value.trim();if(!name){$("#lErr").textContent=L("כתבו את השם שלכם");return;}
-  try{await api("whlogin",{name,pin});try{localStorage.setItem("noya_wh_name",name);}catch(e){}$("#lPin").value="";$("#lErr").textContent="";load();}catch(e){$("#lErr").textContent=e.message;}};
+function showLogin(){$("#app").hidden=true;$("#login").hidden=false;try{$("#lName").value=localStorage.getItem("noya_wh_name")||"";}catch(e){}
+  fetch(`${API}?a=whteam`).then(r=>r.json()).then(j=>{const T=j.team||[];if(!T.length)return;const sel=$("#lSel"),last=$("#lName").value;
+    sel.innerHTML=`<option value="">${L("בחרו את השם שלכם")}</option>`+T.map(n=>`<option ${n===last?"selected":""}>${esc(n)}</option>`).join("");sel.hidden=false;$("#lName").hidden=true;}).catch(()=>{});}
+$("#lGo").onclick=async()=>{const name=($("#lSel").hidden?$("#lName").value:$("#lSel").value).trim(),pin=$("#lPin").value.trim();if(!name){$("#lErr").textContent=L("כתבו את השם שלכם");return;}
+  try{await api("whlogin",{name,pin});try{localStorage.setItem("noya_wh_name",name);}catch(e){}$("#lPin").value="";$("#lErr").textContent="";load();}catch(e){$("#lErr").textContent=LE(e.message);}};
 $("#lPin").onkeydown=e=>{if(e.key==="Enter")$("#lGo").click();};
 const dayOf=iso=>iso?new Date(iso).toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"}):"";
 const daysTo=d=>d?Math.round((new Date(String(d).slice(0,10)+"T00:00")-new Date(TODAY+"T00:00"))/864e5):null;
@@ -203,7 +277,7 @@ const when=d=>d===null?"":d<0?(d===-1?L("באיחור של יום"):L("באיח�
 const packTxt=d=>d===null?"":d<0?"⏰ "+when(d):d===0?L("⏰ לארוז היום"):d===1?L("⏰ לארוז עד מחר"):L("⏰ לארוז תוך {0} ימים",d);
 const DLVH={ship:"🏢 לכתובת אחת",indiv:"🏠 לכל מקבל",vip:"⭐ VIP לכל מקבל",pickup:"🏬 איסוף עצמי",custom:"🤝 משלוח בתיאום"},DLV=new Proxy(DLVH,{get:(t,k)=>t[k]?L(t[k]):""});
 const KINDH={missing:"חסר",damaged:"פגום",other:"בעיה"},KIND=new Proxy(KINDH,{get:(t,k)=>t[k]?L(t[k]):undefined,ownKeys:t=>Reflect.ownKeys(t),getOwnPropertyDescriptor:(t,k)=>({...Reflect.getOwnPropertyDescriptor(t,k),value:L(t[k])})});
-const colOf=o=>o.paused?"todo":o.ful==="shipped"?"out":o.ful==="ready"?"ready":(o.take||o.packed>0||o.shipped>0)?"doing":"todo";
+const colOf=o=>o.paused?"todo":o.ful==="shipped"?((o.ships||[]).some(x=>dayOf(x.at)===TODAY)?"out":"old"):o.ful==="ready"?"ready":(o.take||o.packed>0||o.shipped>0)?"doing":"todo";
 const COLS=()=>[["todo",L("לאריזה")],["doing",L("באריזה")],["ready",L("מוכן ✅")],["out",L("יצא היום 🚚")]];
 const nItems=o=>o.lines.length,nDone=o=>o.lines.filter(l=>o.checks&&o.checks[l.key]).length,openIss=o=>(o.issues||[]).filter(x=>x.st!=="done");
 const urgency=o=>daysTo(o.packBy||o.date)??999;
@@ -219,10 +293,12 @@ async function flush(){if(flushing||!Q.length)return;flushing=true;try{while(Q.l
 window.addEventListener("online",()=>{netBar();flush().then(load);});window.addEventListener("offline",netBar);
 // the same change the server makes, so the screen updates at once even without a connection
 function applyLocal(o,b){const now=new Date().toISOString();
-  if(b.action==="take"){o.take=b.release?null:{by:ME,at:now};if(!b.release){o.changed=false;}}
+  if(b.action==="take"){o.team=(o.team||[]).filter(x=>x!==ME);if(!b.release){o.team.push(ME);o.changed=false;}o.take=b.release?(o.team.length?{by:o.team[0],at:now}:null):{by:ME,at:now};}
+  else if(b.action==="join"){o.team=[...new Set([...(o.team||[]),ME])];o.take=o.take||{by:ME,at:now};}
   else if(b.action==="check"){o.checks=o.checks||{};if(b.on)o.checks[b.item]={by:ME,at:now};else delete o.checks[b.item];o.stale=(o.stale||[]).filter(k=>k!==b.item);}
   else if(b.action==="ack"){o.changed=false;o.stale=[];}
-  else if(b.action==="packed"){o.packed=Math.max(0,Math.min(o.boxes,(o.packed||0)+b.delta));}
+  if(!["take","join"].includes(b.action)&&!(o.team||[]).includes(ME))o.team=[...(o.team||[]),ME];
+  if(b.action==="packed"){o.packed=Math.max(0,Math.min(o.boxes,(o.packed||0)+b.delta));}
   else if(b.action==="stage"){o.ful=b.ful;if(b.ful==="ready"&&!o.take)o.take={by:ME,at:now};}
   else if(b.action==="issue"){(o.issues=o.issues||[]).push({id:b.uid,at:now,by:ME,kind:b.kind,name:(o.lines.find(l=>l.key===b.key)||{}).name||"",qty:b.qty||0,t:b.text||"",st:"open"});}}
 async function act(body,opt){opt=opt||{};body.uid=body.uid||newUid();const o=ORD.find(x=>x.id===body.id);
@@ -231,7 +307,7 @@ async function act(body,opt){opt=opt||{};body.uid=body.uid||newUid();const o=ORD
   if(o)applyLocal(o,body);Q.push(body);saveQ();draw();if(openId===body.id)openOrder(body.id,true);await flush();return true;}
 // ---------- board ----------
 async function load(){if(Q.length){await flush();if(Q.length)return;}
-  try{const j=await api("whorders",{qs:"&t="+Date.now()+(LANG!=="he"?"&lang="+LANG:"")});ME=j.me;TRX=j.tr||{};TODAY=j.today||TODAY;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;draw();if(openId)openOrder(openId,true);}
+  try{const j=await api("whorders",{qs:"&t="+Date.now()+(LANG!=="he"?"&lang="+LANG:"")});ME=j.me;TRX=j.tr||{};TODAY=j.today||TODAY;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;noticeChanges();draw();if(openId)openOrder(openId,true);}
   catch(e){if(e.message!=="login"&&!(e instanceof NetErr))toast(L("אין חיבור: {0}",e.message));netBar();}}
 $("#refBtn").onclick=load;setInterval(()=>{if(!$("#app").hidden&&!document.hidden){if(Q.length)flush();else load();}},30000);
 $("#board").onclick=e=>{const c=e.target.closest(".card");if(c)openOrder(c.dataset.id);};
@@ -246,16 +322,26 @@ function drawDay(){const live=ORD.filter(o=>!o.paused),open=live.filter(o=>!["re
     <div class="t">${L("📦 בעבודה: {0} מארזים",n(left(open)))}<small>${L("{0} הזמנות פתוחות",open.length)}</small></div>
     <div class="t gr">${L("🚚 יצאו היום: {0}",n(outToday))}<small>${L("מארזים")}</small></div>
     ${iss?`<div class="t red">${L("⚠️ {0} בעיות פתוחות",iss)}<small>${L("מחכות לטיפול של משה")}</small></div>`:""}`;}
-function draw(){drawDay();const by={todo:[],doing:[],ready:[],out:[]};ORD.forEach(o=>by[colOf(o)].push(o));
-  Object.values(by).forEach(A=>A.sort((a,b)=>(a.paused-b.paused)||(urgency(a)-urgency(b))));
-  $("#board").innerHTML=COLS().map(([k,l])=>`<section class="col"><h2>${l}<span>${by[k].length}</span></h2>${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+let TAB=null;
+function draw(){drawDay();const by={todo:[],doing:[],ready:[],out:[],old:[]};ORD.forEach(o=>by[colOf(o)].push(o));
+  Object.values(by).forEach(A=>A.sort((a,b)=>(a.paused-b.paused)||(inTeam(b)-inTeam(a))||(urgency(a)-urgency(b))));
+  const q=($("#q")?.value||"").trim().toLowerCase(),narrow=window.innerWidth<900;
+  if(q){const hits=ORD.filter(o=>(o.ref+" "+o.org).toLowerCase().includes(q));$("#tabs").innerHTML="";$("#board").className="board one";
+    $("#board").innerHTML=`<section class="col"><h2>${L("🔎 תוצאות חיפוש ({0})",hits.length)}</h2>${hits.map(card).join("")||`<p style="text-align:center">${L("לא נמצאו הזמנות")}</p>`}</section>`;return;}
+  const C=COLS();if(!TAB)TAB=by.doing.some(inTeam)?"doing":"todo";
+  $("#tabs").innerHTML=C.map(([k,l])=>`<button data-tab="${k}" class="${k===TAB?"on":""}">${l}<span>${by[k].length}</span></button>`).join("");
+  $("#tabs").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;draw();});
+  const show=narrow?C.filter(([k])=>k===TAB):C;$("#board").className="board"+(narrow?" one":"");
+  $("#board").innerHTML=show.map(([k,l])=>`<section class="col">${narrow?"":`<h2>${l}<span>${by[k].length}</span></h2>`}${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+let rsz;window.addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$("#app").hidden)draw();},200);});
+$("#q").oninput=()=>draw();$("#nextBtn").onclick=nextTask;
 function card(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready","shipped"].includes(o.ful)&&!o.paused;
   const prog=o.packed>0?Math.round(o.packed/(o.boxes||1)*100):nItems(o)?Math.round(nDone(o)/nItems(o)*100):0,ni=openIss(o).length;
   return `<div class="card${urg?" urgent":""}${o.paused?" paused":""}${o.test?" test":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 תרגול"):""}</div><div class="org">${esc(o.org)}</div>
     <div class="meta">${o.paused?`<span class="pill or">${L("⏸ הוחזרה למשה")}</span>`:""}<span class="pill">${L("📦 {0} מארזים",o.boxes)}</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${packTxt(d)}</span>`:""}
     ${o.ful==="engrave"?`<span class="pill or">${L("✨ מחכה לחריטה")}</span>`:""}${o.changed?`<span class="pill or">${L("🔄 עודכנה")}</span>`:""}${o.needAddr?`<span class="pill or">${L("📎 ממתין לכתובות")}</span>`:""}
     ${!o.hasImg&&!o.paused&&o.ful!=="shipped"?`<span class="pill red">${L("📸 אין תמונת מארז")}</span>`:""}${o.needSample&&!o.sampleOk&&!o.paused?(o.samples.some(x=>x.st==="fix")?`<span class="pill red">${L("✕ לתקן מארז דוגמה")}</span>`:o.samples.some(x=>x.st==="wait")?`<span class="pill or">${L("📸 מחכה לאישור דוגמה")}</span>`:o.take?`<span class="pill or">${L("📸 צריך מארז דוגמה")}</span>`:""):""}
-    ${o.shipped>0&&o.ful!=="shipped"?`<span class="pill gr">${L("🚚 יצאו {0}/{1}",o.shipped,o.boxes)}</span>`:""}${o.take&&o.ful!=="shipped"?`<span class="pill gr">👤 ${esc(o.take.by)}</span>`:""}${ni?`<span class="pill red">${L("⚠️ {0} בעיות",ni)}</span>`:""}</div>
+    ${o.shipped>0&&o.ful!=="shipped"?`<span class="pill gr">${L("🚚 יצאו {0}/{1}",o.shipped,o.boxes)}</span>`:""}${o.take&&o.ful!=="shipped"?`<span class="pill gr">${L("👥 {0}",esc(teamTxt(o)))}</span>`:""}${ni?`<span class="pill red">${L("⚠️ {0} בעיות",ni)}</span>`:""}</div>
     ${o.ful!=="shipped"&&o.ful!=="ready"&&!o.paused&&(nItems(o)||o.packed)?`<div class="bar"><i style="width:${prog}%"></i></div>${o.packed?`<div style="font-size:14px;color:var(--soft);margin-top:3px">${L("נארזו {0} מתוך {1}",o.packed,o.boxes)}</div>`:""}`:""}</div>`;}
 const imgCache={};
 async function boxImg(o,t){if(!o.hasImg)return "";const ck=o.id+"|"+(t??"");if(imgCache[ck])return imgCache[ck];
@@ -266,46 +352,66 @@ async function boxImg(o,t){if(!o.hasImg)return "";const ck=o.id+"|"+(t??"");if(i
     return imgCache[ck]=out;}catch(e){return "";}}
 function modal(){let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}return m;}
 // ---------- one order ----------
+// ---------- one order: a progress bar of steps, and only the current step's action shown big ----------
+let SKIP_PICK=new Set();try{SKIP_PICK=new Set(JSON.parse(localStorage.getItem("noya_wh_skip")||"[]"));}catch(e){}
+function stepsOf(o){const S=["pick"];if(o.needSample)S.push("sample");S.push("pack","ship");return S;}
+function stepNow(o){if(o.paused)return "paused";if(o.ful==="shipped")return "done";if(o.ful==="engrave")return "engrave";if(!o.take||!inTeam(o))return "join";if(o.ful==="ready")return "ship";
+  if(nDone(o)<nItems(o)&&!SKIP_PICK.has(o.id)&&!(o.packed>0))return "pick";if(o.needSample&&!o.sampleOk)return "sample";return "pack";}
+const STEP_NAME={pick:"ליקוט",sample:"דוגמה",pack:"אריזה",ship:"משלוח"};
 async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM();return;}openId=id;const m=modal();
-  const d=daysTo(o.packBy||o.date),mine=o.take&&o.take.by===ME,others=o.take&&!mine,live=!o.paused&&o.ful!=="shipped",left=o.boxes-(o.shipped||0);
+  const d=daysTo(o.packBy||o.date),live=!o.paused&&o.ful!=="shipped",left=o.boxes-(o.shipped||0),now=stepNow(o),ST=stepsOf(o),ci=ST.indexOf(now);
   const grp=o.types&&o.types.length>1?o.types.map(t=>({t,ls:o.lines.filter(l=>l.type===t.name)})):[{t:null,ls:o.lines}];
+  const bar=live&&ci>=0||now==="done"?`<div class="steps">${ST.map((k,i)=>`<i class="${now==="done"||i<ci?"done":i===ci?"cur":""}"></i>`).join("")}</div><div class="stepn">${ST.map((k,i)=>`<span class="${i===ci?"cur":""}">${L(STEP_NAME[k])}</span>`).join("")}</div>`:"";
+  // the one big action of this moment
+  let act="";
+  if(now==="join")act=o.take?`<div class="act1">${L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o)))}<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button></div>`
+    :`<div class="act1">${L("🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.")}<button class="btn gold" id="take">${L("🙋 אני אורז/ת את זו")}</button></div>`;
+  else if(now==="engrave")act=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button></div>`;
+  else if(now==="pick")act=`<div class="act1">${L("🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}<button class="btn ghost" id="skipPick">${L("⏭ הליקוט כבר נעשה – להמשיך")}</button></div>`;
+  else if(now==="sample")act=qSteps({...o,needCarton:false});
+  else if(now==="pack")act=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה, ומעדכנים כאן כמה נארזו.")}
+      <div class="cnt"><span class="n">${L("נארזו {0} / {1}",o.packed||0,o.boxes)}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button></div>
+      ${o.needCarton?qSteps({...o,needSample:false}):""}
+      <button class="btn ok" data-stage="ready">${L("✅ סיימנו – כל {0} המארזים ארוזים",o.boxes)}</button></div>`;
+  else if(now==="ship")act=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.")}<button class="btn ok" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button></div>`;
+  const pickNow=now==="pick"||now==="join";
   m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 הזמנת תרגול"):""}</div><div style="font-size:26px;font-weight:800">${esc(o.org)}</div>
-      <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${L("📦 {0} מארזים",o.boxes)}</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${d<=1?packTxt(d):L("⏰ לארוז עד {0}",fD(o.packBy||o.date))}</span>`:""}${o.date?`<span class="pill">${L("🎁 אצל הלקוח: {0}",fD(o.date))}</span>`:""}</div></div>
+      <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${L("📦 {0} מארזים",o.boxes)}</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${d<=1?packTxt(d):L("⏰ לארוז עד {0}",fD(o.packBy||o.date))}</span>`:""}</div>
+      ${(o.team||[]).length?`<div class="team">${L("👥 {0}",esc(o.team.join(", ")))}</div>`:""}</div>
       <button class="btn ghost" id="mX" style="min-height:44px">✕</button></div>
+    ${bar}
     ${o.paused?`<div class="ban or">${L("⏸ משה החזיר את ההזמנה לבדיקה (כנראה שינוי של הלקוח). לא ממשיכים לארוז עד שהיא תחזור מאושרת.")}</div>`:""}
     ${o.changed&&!o.paused?`<div class="ban or">${L("🔄 ההזמנה עודכנה אחרי שהתחלתם לארוז. בדקו שוב את השורות המסומנות בכתום.")}<button class="btn gold" id="ack">${L("👀 ראיתי – בדקתי שוב")}</button></div>`:""}
     ${o.needAddr&&o.ful!=="shipped"?`<div class="ban bl">${L("📎 משלוח לכל מקבל – עוד לא הגיע קובץ הכתובות. אפשר לארוז, אבל אי אפשר לסמן יציאה עד שמשה מאשר שהכתובות אצלו.")}</div>`:""}
-    ${openIss(o).concat((o.issues||[]).filter(x=>x.st==="done").slice(-2)).map(x=>`<div class="iss ${x.st==="done"?"done":""}">${x.st==="done"?L("✅ טופל"):"⚠️ "+KIND[x.kind]}: ${esc([N(x.name),x.qty?L("{0} יח׳",x.qty):"",x.orig||N(x.t)].filter(Boolean).join(" · "))} <small>(${esc(x.by)})</small>${x.reply?`<span class="rp">${L("💬 משה: {0}",esc(N(x.reply)))}</span>`:""}</div>`).join("")}
+    ${openIss(o).concat((o.issues||[]).filter(x=>x.st==="done").slice(-2)).map(x=>`<div class="iss ${x.st==="done"?"done":""}">${x.st==="done"?L("✅ טופל"):"⚠️ "+KIND[x.kind]}: ${esc([N(x.name),x.qty?L("{0} יח׳",x.qty):"",x.orig||N(x.t)].filter(Boolean).join(" · "))}${x.photo?" · "+L("📸 יש תמונה"):""} <small>(${esc(x.by)})</small>${x.reply?`<span class="rp">${L("💬 משה: {0}",esc(N(x.reply)))}</span>`:""}</div>`).join("")}
+    ${act}
     ${o.imgs?"":`<div id="mPic">${o.hasImg?`<div class="pic" style="display:grid;place-items:center;height:200px;color:#a8957f">${L("טוען תמונה…")}</div>`:`<div class="ban red">${L("📸 אין תמונה של המארז – לא מתחילים לארוז לפי ניחוש. בקשו ממשה להעלות תמונה.")}</div>`}</div>`}
     ${o.engrave?`<div class="note">${L("✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה")}</div>`:""}${o.card?`<div class="note">${L("💌 <b>כרטיס ברכה ממותג</b> בכל מארז")}</div>`:""}
     ${o.notes?`<div class="note">📝 ${esc(N(o.notes)).replace(/\n/g,"<br>")}</div>`:""}
-    ${live&&o.ful==="packing"&&o.take?qSteps(o):""}
-    ${live&&o.ful!=="engrave"&&o.take&&(!o.needSample||o.sampleOk)?`<div class="cnt"><span class="n">${L("נארזו {0} / {1}",o.packed||0,o.boxes)}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button><button class="btn ghost" data-pk="all">${L("הכל")}</button></div>`:""}
     ${(o.ships||[]).length?`<div class="note">🚚 ${o.ships.map(x=>`${L("{0} – {1} מארזים",fD(x.at),x.boxes)}${x.cartons?L(" · {0} קרטונים",x.cartons):""}${x.courier?" · "+esc(x.courier):""} (${esc(x.by)})`).join("<br>")}</div>`:""}
-    ${grp.map(({t,ls},gi)=>`${t?`<h3 style="margin:14px 0 4px">${L("🎁 {0} · {1} מארזים",esc(N(t.name)),t.boxes)}</h3>${o.imgs?(o.imgs[gi]?.has?`<div data-tpic="${gi}"><div class="pic" style="display:grid;place-items:center;height:160px;color:#a8957f">${L("טוען תמונה…")}</div></div>`:`<div class="ban red">${L("📸 אין תמונה לסוג המארז הזה – בקשו ממשה")}</div>`):""}`:`<h3 style="margin:14px 0 4px">${L("מה נכנס לכל מארז")}</h3>`}
-      <ul class="items">${ls.map(l=>{const on=o.checks&&o.checks[l.key],st=(o.stale||[]).includes(l.key);return `<li class="${on?"on":""}${st?" stale":""}" data-ck="${esc(l.key)}"><span class="ck">${on?"✓":""}</span><span>${NM(l.name)}<small>${st?L("🔄 הכמות השתנתה – לבדוק ולסמן מחדש · "):""}${l.perBox?L("{0} במארז · ",l.perBox):""}${L("סה״כ {0}",l.qty.toLocaleString("en-US"))}</small></span><span class="q">× ${l.perBox||l.qty}</span></li>`;}).join("")}</ul>`).join("")}
+    ${grp.map(({t,ls},gi)=>`${t?`<h3 style="margin:14px 0 4px">${L("🎁 {0} · {1} מארזים",esc(N(t.name)),t.boxes)}</h3>${o.imgs?(o.imgs[gi]?.has?`<div data-tpic="${gi}"><div class="pic" style="display:grid;place-items:center;height:160px;color:#a8957f">${L("טוען תמונה…")}</div></div>`:`<div class="ban red">${L("📸 אין תמונה לסוג המארז הזה – בקשו ממשה")}</div>`):""}`:`<h3 style="margin:14px 0 4px">${pickNow?L("🧺 מה להביא לעמדה"):L("מה נכנס לכל מארז")}</h3>`}
+      <ul class="items">${ls.map(l=>{const on=o.checks&&o.checks[l.key],st=(o.stale||[]).includes(l.key);return `<li class="${on?"on":""}${st?" stale":""}" data-ck="${esc(l.key)}"><span class="ck">${on?"✓":""}</span><span>${NM(l.name)}${l.loc?`<span class="loc">${L("📍 {0}",esc(l.loc))}</span>`:""}<small>${st?L("🔄 הכמות השתנתה – לבדוק ולסמן מחדש · "):""}${l.perBox?L("{0} במארז · ",l.perBox):""}<b>${L("להביא {0} יח׳",l.qty.toLocaleString("en-US"))}</b></small></span><span class="q">× ${l.perBox||l.qty}</span></li>`;}).join("")}</ul>`).join("")}
     <div class="acts">
-      ${o.paused?(mine?`<button class="btn ghost full" id="release">${L("שחרור ההזמנה")}</button>`:"")
-       :o.ful==="shipped"?`<div class="note full" style="text-align:center">${L("🚚 ההזמנה יצאה")}</div>`
-       :o.ful==="ready"?`<button class="btn ok full" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button><button class="btn ghost full" data-stage="packing">${L("↩ החזרה לאריזה")}</button>`
-       :o.ful==="engrave"?`<button class="btn gold full" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button>`
-       :(!o.take?`<button class="btn gold full" id="take">${L("🙋 אני אורז/ת את זו")}</button>`:others?`<div class="note full">${L("👤 {0} אורז/ת את ההזמנה הזו",esc(o.take.by))}</div>`:"")
-        +(o.take?`<button class="btn ok full" data-stage="ready">${L("✅ מוכן")}${nDone(o)<nItems(o)?L(" ({0}/{1} סומנו)",nDone(o),nItems(o)):""}</button>${o.dlvMode!=="pickup"?`<button class="btn ghost full" id="ship">${L("🚚 משלוח חלקי – חלק מהמארזים יוצאים עכשיו")}</button>`:""}`:"")}
-      ${o.paused?"":`<button class="btn warn" id="issue">${L("⚠️ חסר / בעיה")}</button>`}${mine&&!o.paused&&o.ful!=="ready"&&o.ful!=="shipped"?`<button class="btn ghost" id="release">${L("שחרור ההזמנה")}</button>`:"<span></span>"}
+      ${o.paused?"":`<button class="btn warn" id="issue">${L("⚠️ חסר / בעיה")}</button>`}
+      ${now==="pack"&&o.dlvMode!=="pickup"&&(!o.needCarton||o.carton)&&o.packed>0?`<button class="btn ghost" id="ship">${L("🚚 משלוח חלקי")}</button>`:""}
+      ${o.ful==="ready"?`<button class="btn ghost" data-stage="packing">${L("↩ החזרה לאריזה")}</button>`:""}
+      ${inTeam(o)&&!["ready","shipped"].includes(o.ful)?`<button class="btn ghost" id="release">${L("שחרור ההזמנה")}</button>`:""}
     </div></div>`;
   $("#mX").onclick=closeM;
-  if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>{if(!o.take){toast(L("קודם לוחצים \"אני אורז/ת את זו\""));return;}act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
-  m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const v=b.dataset.pk,delta=v==="all"?o.boxes-(o.packed||0):+v;if(delta)act({action:"packed",id,delta});});
+  if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>{if(!inTeam(o)){toast(L("קודם לוחצים \"אני אורז/ת את זו\""));return;}act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
+  m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const delta=+b.dataset.pk;if(delta)act({action:"packed",id,delta});});
   m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
     if(f==="ready"&&o.needSample&&!o.sampleOk){toast(L("📸 מארז הדוגמה עוד לא אושר ע״י משה"),5000);return;}
     if(f==="ready"&&o.needCarton&&!o.carton){toast(L("📦 קודם מצלמים את הקרטון הגדול הראשון"),5000);return;}
-    if(f==="ready"&&nDone(o)<nItems(o)&&!confirm(L("סומנו רק {0} מתוך {1} פריטים. לסמן מוכן בכל זאת?",nDone(o),nItems(o))))return;
+    if(f==="ready"&&(o.packed||0)<o.boxes&&!confirm(L("נספרו {0} מתוך {1} מארזים. לסמן שהכל ארוז?",o.packed||0,o.boxes)))return;
     if(f==="ready"&&o.changed&&!confirm(L("ההזמנה עודכנה ועוד לא אישרתם שבדקתם שוב. לסמן מוכן בכל זאת?")))return;
-    await act({action:"stage",id,ful:f});toast(f==="ready"?L("✅ סומן מוכן"):L("עודכן"));if(f!=="packing")closeM();});
+    await act({action:"stage",id,ful:f});toast(f==="ready"?L("✅ סומן מוכן"):L("עודכן"));});
   if($("#ack"))$("#ack").onclick=()=>act({action:"ack",id});
+  if($("#skipPick"))$("#skipPick").onclick=()=>{SKIP_PICK.add(id);try{localStorage.setItem("noya_wh_skip",JSON.stringify([...SKIP_PICK].slice(-200)));}catch(e){}openOrder(id,true);};
   m.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>photoStep(o,b,{action:"sample",type:b.dataset.sample},L("📸 נשלח למשה לאישור. עד האישור לא אורזים את השאר.")));
   if($("#carton"))$("#carton").onclick=e=>photoStep(o,e.currentTarget,{action:"carton"},L("📦 תמונת הקרטון נשמרה"));
   if($("#take"))$("#take").onclick=()=>act({action:"take",id});
+  if($("#join"))$("#join").onclick=async()=>{await act({action:"join",id});toast(L("הצטרפת לאריזה"));};
   if($("#release"))$("#release").onclick=()=>act({action:"take",id,release:true});
   if($("#ship"))$("#ship").onclick=()=>shipForm(o);
   if($("#issue"))$("#issue").onclick=()=>issueForm(o);
@@ -334,12 +440,18 @@ function issueForm(o){const m=modal();let kind="missing";
     <label class="f"><span>${L("איזה מוצר?")}</span><select id="iK"><option value="">${L("— לא מוצר מסוים —")}</option>${o.lines.map(l=>`<option value="${esc(l.key)}">${esc(N(l.name))}${l.type?" · "+esc(N(l.type)):""}</option>`).join("")}</select></label>
     <label class="f" id="iQw"><span>${L("כמה יחידות?")}</span><input id="iQ" inputmode="numeric" dir="ltr"></label>
     <label class="f"><span>${L("פרטים (לא חובה)")}</span><textarea id="iT" rows="2" placeholder="${L("למשל: הקופסאות הגיעו מעוכות")}"></textarea></label>
+    <button class="btn ghost" id="iP" style="width:100%">${L("📸 צילום הבעיה (לא חובה)")}</button><img id="iPv" class="shot" hidden alt="">
     <div class="acts"><button class="btn ghost" id="iX">${L("ביטול")}</button><button class="btn warn" id="iGo">${L("שליחה למשה")}</button></div></div>`;
   m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kind=b.dataset.k;m.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x===b));});
-  $("#iX").onclick=()=>openOrder(o.id);
+  $("#iX").onclick=()=>openOrder(o.id);let iPhoto="";
+  $("#iP").onclick=async()=>{const d=await pickPhoto();if(!d)return;iPhoto=d;$("#iPv").src=d;$("#iPv").hidden=false;$("#iP").textContent=L("📸 צילום מחדש");};
   $("#iGo").onclick=async()=>{const key=$("#iK").value,qty=Math.max(0,Math.round(+$("#iQ").value||0)),text=$("#iT").value.trim();
     if(!key&&!text){toast(L("בחרו מוצר או כתבו מה הבעיה"));return;}
-    await act({action:"issue",id:o.id,kind,key,qty,text,lang:LANG});toast(L("⚠️ נשלח למשה"));openOrder(o.id);};}
+    if(iPhoto){if(!navigator.onLine){toast(L("צריך חיבור לאינטרנט כדי לשלוח תמונה"));return;}const b=$("#iGo");b.disabled=true;b.textContent=L("שולח…");
+      try{const j=await api("whphoto",{id:o.id,data:iPhoto});if(!await act({action:"issue",id:o.id,kind,key,qty,text,lang:LANG,photo:j.url},{online:true})){b.disabled=false;b.textContent=L("שליחה למשה");return;}}
+      catch(e){toast(L("לא נשלח: {0}",LE(e.message)),5000);b.disabled=false;b.textContent=L("שליחה למשה");return;}}
+    else await act({action:"issue",id:o.id,kind,key,qty,text,lang:LANG});
+    toast(L("⚠️ נשלח למשה"));openOrder(o.id);};}
 // ---------- shipping: how many boxes, cartons, who takes it, and a picture as proof ----------
 function compress(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
@@ -382,13 +494,14 @@ function pickChoose(){const Lo=ORD.filter(o=>!o.paused&&["todo","doing"].include
   $("#pAll").onclick=()=>{Lo.forEach(o=>pickSel.add(o.id));pickChoose();};$("#pGo").onclick=()=>pickList();}
 function pickList(){const tr=L,Ls=ORD.filter(o=>pickSel&&pickSel.has(o.id)),sum={};
   Ls.forEach(o=>o.lines.forEach(l=>{const multi=o.types&&o.types.length>1,need=multi||!o.packed?l.qty:Math.max(0,l.qty-Math.round((l.perBox||0)*o.packed));   // only what is still to pack
-    const k=l.sku||l.name;(sum[k]??={k,name:l.name,cat:l.cat||"אחר",qty:0,n:0});sum[k].qty+=need;sum[k].n++;}));
+    const k=l.sku||l.name;(sum[k]??={k,name:l.name,cat:l.cat||"אחר",loc:l.loc||"",qty:0,n:0});sum[k].qty+=need;sum[k].n++;}));
   const key="noya_wh_pick_"+[...pickSel].sort().join(",").slice(0,200);let done={};try{done=JSON.parse(localStorage.getItem(key)||"{}");}catch(e){}
-  const cats={};Object.values(sum).filter(r=>r.qty>0).forEach(r=>(cats[r.cat]??=[]).push(r));
+  const cats={},hasLoc=Object.values(sum).some(r=>r.loc);   // with shelf locations: grouped by aisle and sorted along the walking route
+  Object.values(sum).filter(r=>r.qty>0).forEach(r=>(cats[hasLoc?(r.loc?"📍 "+String(r.loc).split(/[-\s]/)[0]:"📍 —"):r.cat]??=[]).push(r));
   const m=modal();
   m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:24px">${L("🧺 רשימת ליקוט")}</b><span class="noprint"><button class="btn ghost" id="pPr" style="min-height:44px">${L("🖨 הדפסה")}</button> <button class="btn ghost" id="pX" style="min-height:44px">✕</button></span></div>
     <p style="color:#7a6656;margin:4px 0 10px">${tr("ל-{0} הזמנות: {1}. לוחצים על שורה כשהמוצר הוצא מהמדף.",Ls.length,Ls.map(o=>esc(o.org)).join(" · "))}${Ls.some(o=>o.packed)?tr(" בהזמנות שחלקן כבר נארזו – רק מה שנשאר."):""}</p>
-    ${Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0],"he")).map(([c,rs])=>`<h3>${esc(c==="אחר"?tr("אחר"):c==="אריזה"?tr("אריזה"):N(c))}</h3><table>${rs.sort((a,b)=>b.qty-a.qty).map(r=>`<tr class="${done[r.k]?"on":""}" data-pk="${esc(r.k)}"><td>${done[r.k]?"✅ ":"⬜ "}${NM(r.name)}<small style="color:#7a6656">${tr("{0} הזמנות",r.n)}</small></td><td class="n">${r.qty.toLocaleString("en-US")}</td></tr>`).join("")}</table>`).join("")||`<p>${tr("אין מה ללקט 🎉")}</p>`}
+    ${Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0],"he",{numeric:true})).map(([c,rs])=>`<h3>${esc(c.startsWith("📍")?c:c==="אחר"?tr("אחר"):c==="אריזה"?tr("אריזה"):N(c))}</h3><table>${rs.sort((a,b)=>hasLoc?String(a.loc).localeCompare(String(b.loc),"he",{numeric:true}):b.qty-a.qty).map(r=>`<tr class="${done[r.k]?"on":""}" data-pk="${esc(r.k)}"><td>${done[r.k]?"✅ ":"⬜ "}${r.loc?`<span class="loc">${esc(r.loc)}</span> `:""}${NM(r.name)}<small style="color:#7a6656">${tr("{0} הזמנות",r.n)}</small></td><td class="n">${r.qty.toLocaleString("en-US")}</td></tr>`).join("")}</table>`).join("")||`<p>${tr("אין מה ללקט 🎉")}</p>`}
     <div class="acts noprint"><button class="btn ghost full" id="pBack">${tr("← שינוי ההזמנות בסבב")}</button></div></div>`;
   $("#pX").onclick=closeM;$("#pPr").onclick=()=>window.print();$("#pBack").onclick=pickChoose;
   m.querySelectorAll("[data-pk]").forEach(tr=>tr.onclick=()=>{const k=tr.dataset.pk;if(done[k])delete done[k];else done[k]=1;try{localStorage.setItem(key,JSON.stringify(done));}catch(e){}pickList();});}
