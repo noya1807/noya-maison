@@ -44,6 +44,19 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 .pick table{width:100%;border-collapse:collapse;font-size:19px}.pick td{padding:10px 6px;border-bottom:1px solid var(--line)}.pick td.n{text-align:left;font-weight:800;white-space:nowrap}
 .toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--cocoa);color:#fff;padding:12px 20px;border-radius:14px;z-index:30;font-weight:700}
 @media (max-width:900px){.board{grid-template-columns:repeat(4,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}}
+.items li.stale{background:#fff0d9;outline:2px dashed #f0c58a}
+.day{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px 0}.day .t{background:var(--paper);border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 2px 8px rgba(43,29,20,.06);font-size:17px}
+.day .t small{display:block;font-weight:600;color:var(--soft);font-size:13px}.day .t.red{background:#fde3df;color:var(--bad)}.day .t.gr{background:#e1f2e6;color:var(--ok)}
+.card.paused{opacity:.75;border-color:#c9b8a3;border-style:dashed}.card.test{background:repeating-linear-gradient(135deg,#fffdf9 0 18px,#f7f1e6 18px 36px)}
+.ban{border-radius:14px;padding:12px 14px;margin:8px 0;font-size:18px;font-weight:700}.ban.or{background:#fff0d9;color:var(--warn);border:2px solid #f0c58a}.ban.red{background:#fde3df;color:var(--bad);border:2px solid #e8a29a}.ban.bl{background:#e8eef8;color:#2c4a7a;border:2px solid #b9c9e4}.ban .btn{margin-top:8px;width:100%}
+.cnt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#faf4ea;border-radius:14px;padding:12px;margin:10px 0}.cnt .n{font-size:26px;font-weight:800;min-width:130px}.cnt .btn{min-height:48px;padding:8px 14px}
+.iss{background:#fde3df;border-radius:14px;padding:10px 12px;margin:6px 0;font-size:17px}.iss.done{background:#e1f2e6}.iss small{color:var(--soft)}.iss .rp{display:block;margin-top:4px;font-weight:700;color:var(--cocoa)}
+.f{display:block;margin:10px 0}.f span{display:block;font-weight:700;margin-bottom:4px}.f input,.f select,.f textarea{width:100%;font:inherit;font-size:20px;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:17px}.seg button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}
+.shot{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#f1e9dc;margin-top:8px}
+#net{display:none;background:#b26b00;color:#fff;padding:8px 14px;font-weight:800;text-align:center}#net.on{display:block}
+.pick h3{margin:16px 0 6px;font-size:18px;color:var(--soft)}.pick tr.on td{text-decoration:line-through;color:#8aa;background:#eef6f0}.pick .ol label{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line);font-size:18px}.pick .ol input{width:24px;height:24px}
+@media print{body>*:not(#m){display:none!important}#m{position:static;background:none;padding:0}#m .box{box-shadow:none;max-width:none}.noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -56,35 +69,81 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
   <button class="btn gold" id="lGo">כניסה</button>
 </div>
 <div id="app" hidden>
-  <header><b>📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><button class="btn ghost" id="pickBtn">🧺 רשימת ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
+  <header><b>📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><button class="btn ghost" id="pickBtn">🧺 ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
+  <div id="net"></div>
+  <div class="day" id="day"></div>
   <div class="board" id="board"></div>
 </div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const API="api/office";let ORD=[],ME="",openId=null;
-async function api(a,body){const r=await fetch(`${API}?a=${a}`+(body&&body.qs||""),{method:body&&!body.qs?"POST":"GET",credentials:"same-origin",headers:body&&!body.qs?{"Content-Type":"application/json"}:{},body:body&&!body.qs?JSON.stringify(body):undefined});
+const API="api/office";let ORD=[],ME="",openId=null,TODAY=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"});
+const newUid=()=>{try{return crypto.randomUUID();}catch(e){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);}};
+class NetErr extends Error{}
+async function api(a,body){let r;try{r=await fetch(`${API}?a=${a}`+(body&&body.qs||""),{method:body&&!body.qs?"POST":"GET",credentials:"same-origin",headers:body&&!body.qs?{"Content-Type":"application/json"}:{},body:body&&!body.qs?JSON.stringify(body):undefined});}catch(e){throw new NetErr("אין חיבור");}
   const j=await r.json().catch(()=>({}));if(r.status===401&&a!=="whlogin"){showLogin();throw new Error("login");}if(!r.ok)throw new Error(j.error||("שגיאה "+r.status));return j;}
-function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200);}
+function toast(t,ms){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||3200);}
 function showLogin(){$("#app").hidden=true;$("#login").hidden=false;try{$("#lName").value=localStorage.getItem("noya_wh_name")||"";}catch(e){}}
 $("#lGo").onclick=async()=>{const name=$("#lName").value.trim(),pin=$("#lPin").value.trim();if(!name){$("#lErr").textContent="כתבו את השם שלכם";return;}
   try{await api("whlogin",{name,pin});try{localStorage.setItem("noya_wh_name",name);}catch(e){}$("#lPin").value="";$("#lErr").textContent="";load();}catch(e){$("#lErr").textContent=e.message;}};
 $("#lPin").onkeydown=e=>{if(e.key==="Enter")$("#lGo").click();};
-const daysTo=d=>d?Math.round((new Date(String(d).slice(0,10)+"T00:00")-new Date(new Date().toDateString()))/864e5):null;
+const dayOf=iso=>iso?new Date(iso).toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"}):"";
+const daysTo=d=>d?Math.round((new Date(String(d).slice(0,10)+"T00:00")-new Date(TODAY+"T00:00"))/864e5):null;
+const when=d=>d===null?"":d<0?(d===-1?"באיחור של יום":`באיחור של ${-d} ימים`):d===0?"היום":d===1?"מחר":`בעוד ${d} ימים`;
+const packTxt=d=>d===null?"":d<0?"⏰ "+when(d):d===0?"⏰ לארוז היום":d===1?"⏰ לארוז עד מחר":`⏰ לארוז תוך ${d} ימים`;
 const DLV={ship:"🏢 לכתובת אחת",indiv:"🏠 לכל מקבל",vip:"⭐ VIP לכל מקבל",pickup:"🏬 איסוף עצמי",custom:"🤝 משלוח בתיאום"};
-const colOf=o=>o.ful==="shipped"?"out":o.ful==="ready"?"ready":o.take?"doing":"todo";
+const KIND={missing:"חסר",damaged:"פגום",other:"בעיה"};
+const colOf=o=>o.paused?"todo":o.ful==="shipped"?"out":o.ful==="ready"?"ready":(o.take||o.packed>0||o.shipped>0)?"doing":"todo";
 const COLS=[["todo","לאריזה"],["doing","באריזה"],["ready","מוכן ✅"],["out","יצא היום 🚚"]];
-const nItems=o=>o.lines.length,nDone=o=>Object.keys(o.checks||{}).filter(k=>+k<o.lines.length).length;
-function draw(){const by={todo:[],doing:[],ready:[],out:[]};ORD.forEach(o=>by[colOf(o)].push(o));
-  Object.values(by).forEach(L=>L.sort((a,b)=>(daysTo(a.date)??999)-(daysTo(b.date)??999)));
-  $("#board").innerHTML=COLS.map(([k,l])=>`<section class="col"><h2>${l}<span>${by[k].length}</span></h2>${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
-function card(o){const d=daysTo(o.date),urg=d!==null&&d<=1&&o.ful!=="shipped",p=nItems(o)?Math.round(nDone(o)/nItems(o)*100):0;
-  return `<div class="card${urg?" urgent":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}</div><div class="org">${esc(o.org)}</div>
-    <div class="meta"><span class="pill">📦 ${o.boxes} מארזים</span>${d!==null?`<span class="pill ${d<0?"red":d<=1?"red":d<=3?"or":""}">⏰ ${d<0?`באיחור ${-d} ימים`:d===0?"היום":d===1?"מחר":`עוד ${d} ימים`}</span>`:""}${o.ful==="engrave"?'<span class="pill or">✨ מחכה לחריטה</span>':""}
-    ${o.take&&o.ful!=="shipped"?`<span class="pill gr">👤 ${esc(o.take.by)}</span>`:""}${(o.issues||[]).length?'<span class="pill red">⚠️ בעיה</span>':""}</div>
-    ${o.ful!=="shipped"&&o.ful!=="ready"&&nItems(o)?`<div class="bar"><i style="width:${p}%"></i></div>`:""}</div>`;}
-async function load(){try{const j=await api("whorders",{qs:"&t="+Date.now()});ME=j.me;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;draw();if(openId)openOrder(openId,true);}catch(e){if(e.message!=="login")toast("אין חיבור: "+e.message);}}
-$("#refBtn").onclick=load;setInterval(()=>{if(!$("#app").hidden&&!document.hidden)load();},30000);
+const nItems=o=>o.lines.length,nDone=o=>o.lines.filter(l=>o.checks&&o.checks[l.key]).length,openIss=o=>(o.issues||[]).filter(x=>x.st!=="done");
+const urgency=o=>daysTo(o.packBy||o.date)??999;
+// ---------- offline: an action that could not be sent waits here (with its own id) and goes out by itself when the connection is back ----------
+const QK="noya_wh_q";let Q=[];try{Q=JSON.parse(localStorage.getItem(QK)||"[]");}catch(e){Q=[];}
+const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(Q));}catch(e){}netBar();};
+function netBar(){const b=$("#net");if(!b)return;const off=!navigator.onLine;b.className=Q.length||off?"on":"";b.textContent=Q.length?`🔌 ${off?"אין חיבור – ":""}${Q.length} פעולות ממתינות ויישלחו לבד כשהחיבור יחזור. אפשר להמשיך לעבוד.`:off?"🔌 אין חיבור. אפשר להמשיך לסמן – הכל יישלח לבד.":"";}
+let flushing=false;
+async function flush(){if(flushing||!Q.length)return;flushing=true;try{while(Q.length){const body=Q[0];
+  try{const j=await api("whset",body);Q.shift();saveQ();const i=ORD.findIndex(x=>x.id===body.id);if(i>=0&&j.order)ORD[i]=j.order;}
+  catch(e){if(e instanceof NetErr||e.message==="login")break;Q.shift();saveQ();toast("פעולה לא נשמרה: "+e.message,6000);}}}finally{flushing=false;}
+  draw();if(openId)openOrder(openId,true);}
+window.addEventListener("online",()=>{netBar();flush().then(load);});window.addEventListener("offline",netBar);
+// the same change the server makes, so the screen updates at once even without a connection
+function applyLocal(o,b){const now=new Date().toISOString();
+  if(b.action==="take"){o.take=b.release?null:{by:ME,at:now};if(!b.release){o.changed=false;}}
+  else if(b.action==="check"){o.checks=o.checks||{};if(b.on)o.checks[b.item]={by:ME,at:now};else delete o.checks[b.item];o.stale=(o.stale||[]).filter(k=>k!==b.item);}
+  else if(b.action==="ack"){o.changed=false;o.stale=[];}
+  else if(b.action==="packed"){o.packed=Math.max(0,Math.min(o.boxes,(o.packed||0)+b.delta));}
+  else if(b.action==="stage"){o.ful=b.ful;if(b.ful==="ready"&&!o.take)o.take={by:ME,at:now};}
+  else if(b.action==="issue"){(o.issues=o.issues||[]).push({id:b.uid,at:now,by:ME,kind:b.kind,name:(o.lines.find(l=>l.key===b.key)||{}).name||"",qty:b.qty||0,t:b.text||"",st:"open"});}}
+async function act(body,opt){opt=opt||{};body.uid=body.uid||newUid();const o=ORD.find(x=>x.id===body.id);
+  if(opt.online){try{const j=await api("whset",body);const i=ORD.findIndex(x=>x.id===body.id);if(i>=0&&j.order)ORD[i]=j.order;draw();if(openId===body.id)openOrder(body.id,true);return true;}
+    catch(e){if(e.message!=="login")toast(e instanceof NetErr?"צריך חיבור לאינטרנט בשביל הפעולה הזו":("לא נשמר: "+e.message),5000);return false;}}
+  if(o)applyLocal(o,body);Q.push(body);saveQ();draw();if(openId===body.id)openOrder(body.id,true);await flush();return true;}
+// ---------- board ----------
+async function load(){if(Q.length){await flush();if(Q.length)return;}
+  try{const j=await api("whorders",{qs:"&t="+Date.now()});ME=j.me;TODAY=j.today||TODAY;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;draw();if(openId)openOrder(openId,true);}
+  catch(e){if(e.message!=="login"&&!(e instanceof NetErr))toast("אין חיבור: "+e.message);netBar();}}
+$("#refBtn").onclick=load;setInterval(()=>{if(!$("#app").hidden&&!document.hidden){if(Q.length)flush();else load();}},30000);
 $("#board").onclick=e=>{const c=e.target.closest(".card");if(c)openOrder(c.dataset.id);};
+function drawDay(){const live=ORD.filter(o=>!o.paused),open=live.filter(o=>!["ready","shipped"].includes(o.ful));
+  const due=open.filter(o=>o.packBy&&o.packBy<=TODAY),late=open.filter(o=>o.packBy&&o.packBy<TODAY);
+  const left=L=>L.reduce((t,o)=>t+Math.max(0,o.boxes-(o.packed||0)),0);
+  const outToday=ORD.reduce((t,o)=>t+(o.ships||[]).filter(x=>dayOf(x.at)===TODAY).reduce((a,x)=>a+x.boxes,0),0);
+  const iss=ORD.reduce((t,o)=>t+openIss(o).length,0);
+  $("#day").innerHTML=`<div class="t ${due.length?"":"gr"}">📅 היום לארוז: ${left(due).toLocaleString("he-IL")} מארזים<small>${due.length} הזמנות שצריכות לצאת עד היום</small></div>
+    ${late.length?`<div class="t red">⏰ באיחור: ${late.length} הזמנות<small>${left(late).toLocaleString("he-IL")} מארזים שהיו צריכים להיארז</small></div>`:""}
+    <div class="t">📦 בעבודה: ${left(open).toLocaleString("he-IL")} מארזים<small>${open.length} הזמנות פתוחות</small></div>
+    <div class="t gr">🚚 יצאו היום: ${outToday.toLocaleString("he-IL")}<small>מארזים</small></div>
+    ${iss?`<div class="t red">⚠️ ${iss} בעיות פתוחות<small>מחכות לטיפול של משה</small></div>`:""}`;}
+function draw(){drawDay();const by={todo:[],doing:[],ready:[],out:[]};ORD.forEach(o=>by[colOf(o)].push(o));
+  Object.values(by).forEach(L=>L.sort((a,b)=>(a.paused-b.paused)||(urgency(a)-urgency(b))));
+  $("#board").innerHTML=COLS.map(([k,l])=>`<section class="col"><h2>${l}<span>${by[k].length}</span></h2>${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+function card(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready","shipped"].includes(o.ful)&&!o.paused;
+  const prog=o.packed>0?Math.round(o.packed/(o.boxes||1)*100):nItems(o)?Math.round(nDone(o)/nItems(o)*100):0,ni=openIss(o).length;
+  return `<div class="card${urg?" urgent":""}${o.paused?" paused":""}${o.test?" test":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}${o.test?" · 🧪 תרגול":""}</div><div class="org">${esc(o.org)}</div>
+    <div class="meta">${o.paused?'<span class="pill or">⏸ הוחזרה למשה</span>':""}<span class="pill">📦 ${o.boxes} מארזים</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${packTxt(d)}</span>`:""}
+    ${o.ful==="engrave"?'<span class="pill or">✨ מחכה לחריטה</span>':""}${o.changed?'<span class="pill or">🔄 עודכנה</span>':""}${o.needAddr?'<span class="pill or">📎 ממתין לכתובות</span>':""}
+    ${o.shipped>0&&o.ful!=="shipped"?`<span class="pill gr">🚚 יצאו ${o.shipped}/${o.boxes}</span>`:""}${o.take&&o.ful!=="shipped"?`<span class="pill gr">👤 ${esc(o.take.by)}</span>`:""}${ni?`<span class="pill red">⚠️ ${ni} בעיות</span>`:""}</div>
+    ${o.ful!=="shipped"&&o.ful!=="ready"&&!o.paused&&(nItems(o)||o.packed)?`<div class="bar"><i style="width:${prog}%"></i></div>${o.packed?`<div style="font-size:14px;color:var(--soft);margin-top:3px">נארזו ${o.packed} מתוך ${o.boxes}</div>`:""}`:""}</div>`;}
 const imgCache={};
 async function boxImg(o){if(!o.hasImg)return "";if(imgCache[o.id])return imgCache[o.id];
   try{const j=await api("whimg",{qs:"&id="+encodeURIComponent(o.id)});if(!j.ok)return "";const src=`data:${j.type};base64,${j.b64}`;
@@ -92,45 +151,112 @@ async function boxImg(o){if(!o.hasImg)return "";if(imgCache[o.id])return imgCach
     const cr=window.noyaBoxCrop?window.noyaBoxCrop(im):null;let out=src;   // only the box picture (the builder card below it shows prices)
     if(cr){const c=document.createElement("canvas");c.width=cr[2];c.height=cr[3];c.getContext("2d").drawImage(im,0,0,cr[2],cr[3],0,0,cr[2],cr[3]);out=c.toDataURL("image/jpeg",.85);}
     return imgCache[o.id]=out;}catch(e){return "";}}
-async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM();return;}openId=id;
-  let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}
-  const d=daysTo(o.date),mine=o.take&&o.take.by===ME,others=o.take&&!mine;
-  const grp=o.types&&o.types.length>1?o.types.map(t=>({t,ls:o.lines.map((l,i)=>[l,i]).filter(([l])=>l.type===t.name)})):[{t:null,ls:o.lines.map((l,i)=>[l,i])}];
-  m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}</div><div style="font-size:26px;font-weight:800">${esc(o.org)}</div>
-      <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">📦 ${o.boxes} מארזים</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null?`<span class="pill ${d<=1?"red":d<=3?"or":""}">⏰ ${d<0?`באיחור ${-d} ימים`:d===0?"היום":d===1?"מחר":new Date(o.date).toLocaleDateString("he-IL")}</span>`:""}</div></div>
+function modal(){let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}return m;}
+// ---------- one order ----------
+async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM();return;}openId=id;const m=modal();
+  const d=daysTo(o.packBy||o.date),mine=o.take&&o.take.by===ME,others=o.take&&!mine,live=!o.paused&&o.ful!=="shipped",left=o.boxes-(o.shipped||0);
+  const grp=o.types&&o.types.length>1?o.types.map(t=>({t,ls:o.lines.filter(l=>l.type===t.name)})):[{t:null,ls:o.lines}];
+  m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}${o.test?" · 🧪 הזמנת תרגול":""}</div><div style="font-size:26px;font-weight:800">${esc(o.org)}</div>
+      <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">📦 ${o.boxes} מארזים</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(o.city):""}</span>${d!==null?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${d<=1?packTxt(d):"⏰ לארוז עד "+new Date(o.packBy||o.date).toLocaleDateString("he-IL")}</span>`:""}${o.date?`<span class="pill">🎁 אצל הלקוח: ${new Date(o.date).toLocaleDateString("he-IL")}</span>`:""}</div></div>
       <button class="btn ghost" id="mX" style="min-height:44px">✕</button></div>
+    ${o.paused?'<div class="ban or">⏸ משה החזיר את ההזמנה לבדיקה (כנראה שינוי של הלקוח). לא ממשיכים לארוז עד שהיא תחזור מאושרת.</div>':""}
+    ${o.changed&&!o.paused?`<div class="ban or">🔄 ההזמנה עודכנה אחרי שהתחלתם לארוז. בדקו שוב את השורות המסומנות בכתום.<button class="btn gold" id="ack">👀 ראיתי – בדקתי שוב</button></div>`:""}
+    ${o.needAddr&&o.ful!=="shipped"?'<div class="ban bl">📎 משלוח לכל מקבל – עוד לא הגיע קובץ הכתובות. אפשר לארוז, אבל אי אפשר לסמן יציאה עד שמשה מאשר שהכתובות אצלו.</div>':""}
+    ${openIss(o).concat((o.issues||[]).filter(x=>x.st==="done").slice(-2)).map(x=>`<div class="iss ${x.st==="done"?"done":""}">${x.st==="done"?"✅ טופל":"⚠️ "+KIND[x.kind]}: ${esc([x.name,x.qty?x.qty+" יח׳":"",x.t].filter(Boolean).join(" · "))} <small>(${esc(x.by)})</small>${x.reply?`<span class="rp">💬 משה: ${esc(x.reply)}</span>`:""}</div>`).join("")}
     <div id="mPic">${o.hasImg?'<div class="pic" style="display:grid;place-items:center;height:200px;color:#a8957f">טוען תמונה…</div>':""}</div>
     ${o.engrave?'<div class="note">✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה</div>':""}${o.card?'<div class="note">💌 <b>כרטיס ברכה ממותג</b> בכל מארז</div>':""}
     ${o.notes?`<div class="note">📝 ${esc(o.notes).replace(/\n/g,"<br>")}</div>`:""}
-    ${(o.issues||[]).map(x=>`<div class="note" style="background:#fde3df;border-color:#e8a29a">⚠️ ${esc(x.t)} <small>(${esc(x.by)})</small></div>`).join("")}
+    ${live&&o.ful!=="engrave"&&o.take?`<div class="cnt" dir="rtl"><span class="n">נארזו ${o.packed||0} / ${o.boxes}</span><button class="btn ghost" dir="ltr" data-pk="-10">−10</button><button class="btn ghost" dir="ltr" data-pk="1">+1</button><button class="btn ghost" dir="ltr" data-pk="10">+10</button><button class="btn ghost" dir="ltr" data-pk="50">+50</button><button class="btn ghost" data-pk="all">הכל</button></div>`:""}
+    ${(o.ships||[]).length?`<div class="note">🚚 ${o.ships.map(x=>`${new Date(x.at).toLocaleDateString("he-IL")} – ${x.boxes} מארזים${x.cartons?` · ${x.cartons} קרטונים`:""}${x.courier?" · "+esc(x.courier):""} (${esc(x.by)})`).join("<br>")}</div>`:""}
     ${grp.map(({t,ls})=>`${t?`<h3 style="margin:14px 0 4px">🎁 ${esc(t.name)} · ${t.boxes} מארזים</h3>`:'<h3 style="margin:14px 0 4px">מה נכנס לכל מארז</h3>'}
-      <ul class="items">${ls.map(([l,i])=>`<li class="${o.checks&&o.checks[i]?"on":""}" data-ck="${i}"><span class="ck">${o.checks&&o.checks[i]?"✓":""}</span><span>${esc(l.name)}<small>${l.perBox?`${l.perBox} במארז · `:""}סה״כ ${l.qty.toLocaleString("he-IL")}</small></span><span class="q">× ${l.perBox||l.qty}</span></li>`).join("")}</ul>`).join("")}
+      <ul class="items">${ls.map(l=>{const on=o.checks&&o.checks[l.key],st=(o.stale||[]).includes(l.key);return `<li class="${on?"on":""}${st?" stale":""}" data-ck="${esc(l.key)}"><span class="ck">${on?"✓":""}</span><span>${esc(l.name)}<small>${st?"🔄 הכמות השתנתה – לבדוק ולסמן מחדש · ":""}${l.perBox?`${l.perBox} במארז · `:""}סה״כ ${l.qty.toLocaleString("he-IL")}</small></span><span class="q">× ${l.perBox||l.qty}</span></li>`;}).join("")}</ul>`).join("")}
     <div class="acts">
-      ${o.ful==="shipped"?'<div class="note full" style="text-align:center">🚚 ההזמנה יצאה</div>'
-       :o.ful==="ready"?`<button class="btn ok full" data-stage="shipped">🚚 ${o.dlvMode==="pickup"?"נאסף":"יצא למשלוח"}</button><button class="btn ghost full" data-stage="packing">↩ החזרה לאריזה</button>`
+      ${o.paused?(mine?'<button class="btn ghost full" id="release">שחרור ההזמנה</button>':"")
+       :o.ful==="shipped"?'<div class="note full" style="text-align:center">🚚 ההזמנה יצאה</div>'
+       :o.ful==="ready"?`<button class="btn ok full" id="ship">🚚 ${o.dlvMode==="pickup"?"נאסף":o.shipped?`יוצאים עוד ${left} מארזים`:"יצא למשלוח"}</button><button class="btn ghost full" data-stage="packing">↩ החזרה לאריזה</button>`
        :o.ful==="engrave"?`<button class="btn gold full" data-stage="packing">✨ החריטה מוכנה – לאריזה</button>`
        :(!o.take?`<button class="btn gold full" id="take">🙋 אני אורז/ת את זו</button>`:others?`<div class="note full">👤 ${esc(o.take.by)} אורז/ת את ההזמנה הזו</div>`:"")
-        +(o.take?`<button class="btn ok full" data-stage="ready" ${nDone(o)<nItems(o)?"":""}>✅ מוכן${nDone(o)<nItems(o)?` (${nDone(o)}/${nItems(o)} סומנו)`:""}</button>`:"")}
-      <button class="btn warn" id="issue">⚠️ חסר / בעיה</button>${mine&&o.ful!=="ready"&&o.ful!=="shipped"?'<button class="btn ghost" id="release">שחרור ההזמנה</button>':"<span></span>"}
+        +(o.take?`<button class="btn ok full" data-stage="ready">✅ מוכן${nDone(o)<nItems(o)?` (${nDone(o)}/${nItems(o)} סומנו)`:""}</button>${o.dlvMode!=="pickup"?`<button class="btn ghost full" id="ship">🚚 משלוח חלקי – חלק מהמארזים יוצאים עכשיו</button>`:""}`:"")}
+      ${o.paused?"":'<button class="btn warn" id="issue">⚠️ חסר / בעיה</button>'}${mine&&!o.paused&&o.ful!=="ready"&&o.ful!=="shipped"?'<button class="btn ghost" id="release">שחרור ההזמנה</button>':"<span></span>"}
     </div></div>`;
   $("#mX").onclick=closeM;
-  m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])},true));
+  if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>{if(!o.take){toast("קודם לוחצים \"אני אורז/ת את זו\"");return;}act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
+  m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const v=b.dataset.pk,delta=v==="all"?o.boxes-(o.packed||0):+v;if(delta)act({action:"packed",id,delta});});
   m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
-    if(f==="ready"&&nDone(o)<nItems(o)&&!confirm(`סומנו רק ${nDone(o)} מתוך ${nItems(o)} פריטים. לסמן מוכן בכל זאת?`))return;await act({action:"stage",id,ful:f});toast(f==="ready"?"✅ סומן מוכן":f==="shipped"?"🚚 סומן שיצא":"עודכן");if(f!=="packing")closeM();});
+    if(f==="ready"&&nDone(o)<nItems(o)&&!confirm(`סומנו רק ${nDone(o)} מתוך ${nItems(o)} פריטים. לסמן מוכן בכל זאת?`))return;
+    if(f==="ready"&&o.changed&&!confirm("ההזמנה עודכנה ועוד לא אישרתם שבדקתם שוב. לסמן מוכן בכל זאת?"))return;
+    await act({action:"stage",id,ful:f});toast(f==="ready"?"✅ סומן מוכן":"עודכן");if(f!=="packing")closeM();});
+  if($("#ack"))$("#ack").onclick=()=>act({action:"ack",id});
   if($("#take"))$("#take").onclick=()=>act({action:"take",id});
   if($("#release"))$("#release").onclick=()=>act({action:"take",id,release:true});
-  $("#issue").onclick=async()=>{const t=prompt("מה הבעיה? (למשל: חסרים 20 נרות ענבר)");if(!t||!t.trim())return;await act({action:"issue",id,text:t.trim()});toast("⚠️ הבעיה נשלחה למשה");};
-  if(o.hasImg&&!quiet||o.hasImg&&!$("#mPic img")){const src=await boxImg(o);const w=$("#mPic");if(w&&openId===id)w.innerHTML=src?`<img class="pic" src="${src}" alt="">`:"";}}
+  if($("#ship"))$("#ship").onclick=()=>shipForm(o);
+  if($("#issue"))$("#issue").onclick=()=>issueForm(o);
+  if(o.hasImg&&(!quiet||!$("#mPic img"))){const src=await boxImg(o);const w=$("#mPic");if(w&&openId===id)w.innerHTML=src?`<img class="pic" src="${src}" alt="">`:"";}}
 function closeM(){openId=null;const m=$("#m");if(m)m.remove();}
-async function act(body,quick){try{const j=await api("whset",body);const i=ORD.findIndex(x=>x.id===body.id);if(i>=0&&j.order)ORD[i]=j.order;draw();if(openId===body.id)openOrder(body.id,true);}catch(e){if(e.message!=="login")toast("לא נשמר: "+e.message);}}
-$("#pickBtn").onclick=()=>{const L=ORD.filter(o=>["todo","doing"].includes(colOf(o))),sum={};
-  L.forEach(o=>o.lines.forEach(l=>{const k=l.sku||l.name;(sum[k]??={name:l.name,qty:0,n:0});sum[k].qty+=l.qty;sum[k].n++;}));
-  const rows=Object.values(sum).sort((a,b)=>b.qty-a.qty);
-  let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}openId=null;
-  m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">🧺 רשימת ליקוט</b><button class="btn ghost" onclick="closeM()" style="min-height:44px">✕</button></div>
-    <p style="color:#7a6656;margin:4px 0 10px">כל מה שצריך להוציא מהמדפים ל-${L.length} ההזמנות שלאריזה ובאריזה</p>
-    <table>${rows.map(r=>`<tr><td>${esc(r.name)}<br><small style="color:#7a6656">${r.n} הזמנות</small></td><td class="n">${r.qty.toLocaleString("he-IL")}</td></tr>`).join("")||"<tr><td>אין מה ללקט 🎉</td></tr>"}</table></div>`;};
-load();
+// ---------- problem: which product, how many, what kind ----------
+function issueForm(o){const m=modal();let kind="missing";
+  m.innerHTML=`<div class="box"><b style="font-size:24px">⚠️ דיווח על בעיה · ${esc(o.org)}</b>
+    <div class="seg" style="margin-top:12px">${Object.entries(KIND).map(([k,l])=>`<button data-k="${k}" class="${k===kind?"on":""}">${l==="בעיה"?"בעיה אחרת":l}</button>`).join("")}</div>
+    <label class="f"><span>איזה מוצר?</span><select id="iK"><option value="">— לא מוצר מסוים —</option>${o.lines.map(l=>`<option value="${esc(l.key)}">${esc(l.name)}${l.type?" · "+esc(l.type):""}</option>`).join("")}</select></label>
+    <label class="f" id="iQw"><span>כמה יחידות?</span><input id="iQ" inputmode="numeric" dir="ltr"></label>
+    <label class="f"><span>פרטים (לא חובה)</span><textarea id="iT" rows="2" placeholder="למשל: הקופסאות הגיעו מעוכות"></textarea></label>
+    <div class="acts"><button class="btn ghost" id="iX">ביטול</button><button class="btn warn" id="iGo">שליחה למשה</button></div></div>`;
+  m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kind=b.dataset.k;m.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x===b));});
+  $("#iX").onclick=()=>openOrder(o.id);
+  $("#iGo").onclick=async()=>{const key=$("#iK").value,qty=Math.max(0,Math.round(+$("#iQ").value||0)),text=$("#iT").value.trim();
+    if(!key&&!text){toast("בחרו מוצר או כתבו מה הבעיה");return;}
+    await act({action:"issue",id:o.id,kind,key,qty,text});toast("⚠️ נשלח למשה");openOrder(o.id);};}
+// ---------- shipping: how many boxes, cartons, who takes it, and a picture as proof ----------
+function compress(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
+function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=!pick;let photo="";
+  let couriers=[];try{couriers=JSON.parse(localStorage.getItem("noya_wh_cour")||"[]");}catch(e){}
+  if(o.needAddr){toast("📎 עוד לא הגיע קובץ הכתובות – משה צריך לאשר לפני יציאה",6000);return;}
+  m.innerHTML=`<div class="box"><b style="font-size:24px">🚚 ${pick?"איסוף":"יציאה למשלוח"} · ${esc(o.org)}</b>
+    <label class="f"><span>כמה מארזים ${pick?"נאספים":"יוצאים"} עכשיו? (נשארו ${left})</span><input id="sB" inputmode="numeric" dir="ltr" value="${left}"></label>
+    <label class="f"><span>כמה קרטונים / חבילות פיזיות?</span><input id="sC" inputmode="numeric" dir="ltr" placeholder="למשל 12"></label>
+    ${pick?"":`<label class="f"><span>מי לוקח? (חברת שליחויות / שליח)</span><input id="sW" list="sWl" placeholder="למשל: צ׳יטה, HFD, שליח של משה"><datalist id="sWl">${couriers.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
+    <label class="f"><span>מספר משלוח (לא חובה)</span><input id="sT" dir="ltr"></label>`}
+    <label class="f"><span>📸 תמונה של ${pick?"המארזים שנמסרו":"המשלוח לפני שיוצא"}${needPic?" (חובה)":" (לא חובה)"}</span><input id="sP" type="file" accept="image/*" capture="environment" hidden><span class="btn ghost" style="display:block;text-align:center;font-size:20px">📸 צילום</span></label><img id="sPv" class="shot" hidden alt="">
+    <div class="acts"><button class="btn ghost" id="sX">ביטול</button><button class="btn ok" id="sGo">✓ אישור</button></div></div>`;
+  $("#sX").onclick=()=>openOrder(o.id);
+  $("#sP").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await compress(f);$("#sPv").src=photo;$("#sPv").hidden=false;e.target.nextElementSibling.textContent="📸 צילום מחדש";}catch(err){toast("לא הצלחתי לקרוא את התמונה");}};
+  $("#sGo").onclick=async()=>{const boxes=Math.round(+$("#sB").value||0),cartons=Math.round(+$("#sC").value||0),courier=pick?"איסוף עצמי":($("#sW").value||"").trim(),track=pick?"":($("#sT").value||"").trim();
+    if(!(boxes>0)){toast("כמה מארזים?");return;}if(boxes>left){toast(`נשארו רק ${left} מארזים`);return;}
+    if(needPic&&!photo){toast("📸 צריך לצלם את המשלוח");return;}if(!pick&&!courier){toast("מי לוקח את המשלוח?");return;}
+    if(!navigator.onLine){toast("צריך חיבור לאינטרנט כדי לסמן יציאה");return;}
+    const b=$("#sGo");b.disabled=true;b.textContent="שולח…";
+    try{let url="";if(photo){const j=await api("whphoto",{id:o.id,data:photo});url=j.url;}
+      const ok=await act({action:"ship",id:o.id,boxes,cartons,courier,track,photo:url},{online:true});
+      if(ok){if(courier&&!pick){couriers=[courier,...couriers.filter(c=>c!==courier)].slice(0,8);try{localStorage.setItem("noya_wh_cour",JSON.stringify(couriers));}catch(e){}}
+        toast(boxes>=left?"🚚 סומן שיצא":`🚚 יצאו ${boxes} – נשארו ${left-boxes}`);if(boxes>=left)closeM();else openOrder(o.id);}
+      else{b.disabled=false;b.textContent="✓ אישור";}}
+    catch(e){toast("לא נשמר: "+e.message,5000);b.disabled=false;b.textContent="✓ אישור";}};}
+// ---------- pick list in rounds: choose the orders, then pick everything for them by product family, ticking as you go ----------
+let pickSel=null;
+$("#pickBtn").onclick=()=>pickChoose();
+function pickChoose(){const L=ORD.filter(o=>!o.paused&&["todo","doing"].includes(colOf(o))&&o.ful!=="engrave").sort((a,b)=>urgency(a)-urgency(b));
+  if(!pickSel){const urg=L.filter(o=>urgency(o)<=1);pickSel=new Set((urg.length?urg:L).map(o=>o.id));}
+  const m=modal();openId=null;
+  m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">🧺 סבב ליקוט – לאילו הזמנות?</b><button class="btn ghost" id="pX" style="min-height:44px">✕</button></div>
+    <p style="color:#7a6656;margin:4px 0 10px">סימנו מראש את הדחופות (לארוז עד מחר). אפשר לשנות.</p>
+    <div class="ol">${L.map(o=>`<label><input type="checkbox" data-po="${esc(o.id)}" ${pickSel.has(o.id)?"checked":""}><span><b>${esc(o.org)}</b> · ${o.boxes} מארזים · ${packTxt(urgency(o)===999?null:urgency(o))}</span></label>`).join("")||"<p>אין הזמנות לליקוט 🎉</p>"}</div>
+    <div class="acts"><button class="btn ghost" id="pAll">בחירת הכל</button><button class="btn gold" id="pGo">← לרשימת הליקוט</button></div></div>`;
+  $("#pX").onclick=closeM;m.querySelectorAll("[data-po]").forEach(c=>c.onchange=()=>{c.checked?pickSel.add(c.dataset.po):pickSel.delete(c.dataset.po);});
+  $("#pAll").onclick=()=>{L.forEach(o=>pickSel.add(o.id));pickChoose();};$("#pGo").onclick=()=>pickList();}
+function pickList(){const L=ORD.filter(o=>pickSel&&pickSel.has(o.id)),sum={};
+  L.forEach(o=>o.lines.forEach(l=>{const multi=o.types&&o.types.length>1,need=multi||!o.packed?l.qty:Math.max(0,l.qty-Math.round((l.perBox||0)*o.packed));   // only what is still to pack
+    const k=l.sku||l.name;(sum[k]??={k,name:l.name,cat:l.cat||"אחר",qty:0,n:0});sum[k].qty+=need;sum[k].n++;}));
+  const key="noya_wh_pick_"+[...pickSel].sort().join(",").slice(0,200);let done={};try{done=JSON.parse(localStorage.getItem(key)||"{}");}catch(e){}
+  const cats={};Object.values(sum).filter(r=>r.qty>0).forEach(r=>(cats[r.cat]??=[]).push(r));
+  const m=modal();
+  m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:24px">🧺 רשימת ליקוט</b><span class="noprint"><button class="btn ghost" id="pPr" style="min-height:44px">🖨 הדפסה</button> <button class="btn ghost" id="pX" style="min-height:44px">✕</button></span></div>
+    <p style="color:#7a6656;margin:4px 0 10px">ל-${L.length} הזמנות: ${L.map(o=>esc(o.org)).join(" · ")}. לוחצים על שורה כשהמוצר הוצא מהמדף.${L.some(o=>o.packed)?" בהזמנות שחלקן כבר נארזו – רק מה שנשאר.":""}</p>
+    ${Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0],"he")).map(([c,rs])=>`<h3>${esc(c)}</h3><table>${rs.sort((a,b)=>b.qty-a.qty).map(r=>`<tr class="${done[r.k]?"on":""}" data-pk="${esc(r.k)}"><td>${done[r.k]?"✅ ":"⬜ "}${esc(r.name)}<br><small style="color:#7a6656">${r.n} הזמנות</small></td><td class="n">${r.qty.toLocaleString("he-IL")}</td></tr>`).join("")}</table>`).join("")||"<p>אין מה ללקט 🎉</p>"}
+    <div class="acts noprint"><button class="btn ghost full" id="pBack">← שינוי ההזמנות בסבב</button></div></div>`;
+  $("#pX").onclick=closeM;$("#pPr").onclick=()=>window.print();$("#pBack").onclick=pickChoose;
+  m.querySelectorAll("[data-pk]").forEach(tr=>tr.onclick=()=>{const k=tr.dataset.pk;if(done[k])delete done[k];else done[k]=1;try{localStorage.setItem(key,JSON.stringify(done));}catch(e){}pickList();});}
+netBar();load();
 </script>
 </body>
 </html>

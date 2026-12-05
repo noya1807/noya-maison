@@ -3919,6 +3919,12 @@ async function openMap(){let m=$("ilMapModal");if(!m){m=document.createElement("
     const wr=wrap.getBoundingClientRect(),cr=c.getBoundingClientRect();tip.style.left=(cr.left+cr.width/2-wr.left)+"px";tip.style.top=(cr.top-wr.top)+"px";m.querySelectorAll(".il-dot.on").forEach(x=>x.classList.remove("on"));c.classList.add("on");};
   m.querySelectorAll(".il-dot").forEach(c=>{c.addEventListener("mouseenter",e=>show(c,e));c.addEventListener("click",e=>{e.stopPropagation();show(c,e);});c.addEventListener("mouseleave",()=>{tip.hidden=true;c.classList.remove("on");});});
   $("ilTop").innerHTML=list.slice(0,8).map(([n])=>`<li>${esc(n)}</li>`).join("");}
+// practice mode: build.noyaglobal.com/?test=1 (stays on for this tab) – orders go through the whole flow marked 🧪 and count nowhere; ?test=0 turns it off
+function isTestMode(){try{const q=new URLSearchParams(location.search).get("test");if(q==="1")sessionStorage.setItem("noya_test","1");if(q==="0")sessionStorage.removeItem("noya_test");return sessionStorage.getItem("noya_test")==="1";}catch(e){return false;}}
+(function(){const show=()=>{if(!isTestMode()||document.getElementById("testBar"))return;const d=document.createElement("div");d.id="testBar";d.setAttribute("dir","rtl");
+  d.style.cssText="position:fixed;top:0;inset-inline:0;z-index:99999;background:repeating-linear-gradient(135deg,#7a4b00 0 16px,#8a5600 16px 32px);color:#fff;font:700 14px/1.3 Assistant,Arial,sans-serif;padding:7px 12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+  d.innerHTML='🧪 מצב תרגול – הזמנות מכאן מסומנות כתרגול ולא נספרות בשום מקום · <a href="?test=0" style="color:#ffe9b8">יציאה ממצב תרגול</a>';document.body.appendChild(d);};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show();})();
 function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
   const one=()=>({items:[...cart].map(([id,q])=>[id,byId[id].name+(byId[id].custom&&byId[id].desc?" – "+byId[id].desc:""),q,+byId[id].price||0]),pack:pack.none?null:{id:pack.id,name:pack.name,price:packCharge(),listPrice:+pack.price||0,free:packIsFree(pack)},boxes,perBox:orderPer(),engrave:engCost(),card:cardCost()});
   const base=BTYPES?(()=>{const types=btFilled().map(i=>withBT(i,()=>({name:BTYPES[i].name,cardImg:BTYPES[i].cardUrl||"",...one()})));
@@ -3930,7 +3936,7 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
     dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),...(shipFlat()?{flat:shipFlat()}:{}),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote"),agreed:shipAgreed()}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),
-    total:withVat(grandTotal()),totalNet:grandTotal(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor};}
+    total:withVat(grandTotal()),totalNet:grandTotal(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor,...(isTestMode()?{test:true}:{})};}
 // one order card per box type (multi mode), made right before sending
 async function makeTypeCards(){if(!BTYPES||!shareAvailable)return;const org=($("fOrg").value||"").trim(),dl=dlvDetail();
   const jobs=btFilled().map(i=>withBT(i,()=>{const t=BTYPES[i],src=i===btCur?$("sumImg").src:t.img;if(!src)return null;

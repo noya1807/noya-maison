@@ -41,7 +41,7 @@ const orgOf = o => clip(o.customer?.org || o.customer?.name || "", 60);   // com
 
 // ---------- the snapshot each manager sees (numbers and ids, no personal contact details) ----------
 export function snapshot(db, today = isoDay(new Date()), prices = {}) {
-  db = db || {}; const orders = db.orders || [], products = db.products || [], ships = db.shipments || [];
+  db = db || {}; const orders = (db.orders || []).filter(o => !o.test), products = db.products || [], ships = db.shipments || [];
   const pName = Object.fromEntries(products.map(p => [p.sku, clip(p.name, 60)]));
   const S = stockAll(db), F = cashForecast(db, { today }), LC = skuCosts(db);
   // sale price: the back-office price if set, else the price the builder shows customers for this product

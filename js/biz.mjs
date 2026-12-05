@@ -58,7 +58,7 @@ export function skuCosts(db) {
 export function stockAll(db) {
   const m = {}; const o = k => m[k] ??= { received: 0, consumed: 0, reserved: 0, adj: 0, transit: 0, eta: "" };
   (db.shipments || []).forEach(s => (s.items || []).forEach(it => { if (!it.sku) return; const x = o(it.sku); if (s.status === "wh") x.received += num(it.qty); else { x.transit += num(it.qty); if (s.eta && (!x.eta || s.eta < x.eta)) x.eta = s.eta; } }));
-  (db.orders || []).forEach(ord => { if (["cancelled", "quote", "lead", "won", "lost"].includes(ord.status)) return; (ord.lines || []).forEach(l => { if (!l.sku) return; [l.sku, ...(l.extraSkus || [])].forEach(k => { const x = o(k); if (ord.status === "approved") x.consumed += num(l.qty); else x.reserved += num(l.qty); }); }); });
+  (db.orders || []).forEach(ord => { if (ord.test || ["cancelled", "quote", "lead", "won", "lost"].includes(ord.status)) return; (ord.lines || []).forEach(l => { if (!l.sku) return; [l.sku, ...(l.extraSkus || [])].forEach(k => { const x = o(k); if (ord.status === "approved") x.consumed += num(l.qty); else x.reserved += num(l.qty); }); }); });
   (db.stockAdj || []).forEach(a => { o(a.sku).adj += num(a.qty); });
   Object.values(m).forEach(x => { x.stock = x.received + x.adj - x.consumed; x.available = x.stock - x.reserved; });
   return m;
@@ -73,7 +73,7 @@ const dayOf = v => String(v || "").slice(0, 10);
 // due date = the order's own "payDue" if set, else approval date + payment terms (settings.payTermsDays, default 30)
 export function receivables(db, today) {
   const terms = num(db.settings?.payTermsDays) || 30;
-  return (db.orders || []).filter(o => o.status === "approved" && !o.paid?.full).map(o => {
+  return (db.orders || []).filter(o => !o.test && o.status === "approved" && !o.paid?.full).map(o => {
     const left = Math.max(0, num(o.gross) - num(o.paid?.sum));
     const base = dayOf(o.approvedAt) || dayOf(o.createdAt) || today;
     const due = dayOf(o.payDue) || addDays(base, terms);
@@ -82,7 +82,7 @@ export function receivables(db, today) {
 }
 // orders still waiting for approval (not counted as certain money, shown apart)
 export function pipeline(db) {
-  return (db.orders || []).filter(o => o.status === "pending").reduce((t, o) => t + num(o.gross), 0);
+  return (db.orders || []).filter(o => !o.test && o.status === "pending").reduce((t, o) => t + num(o.gross), 0);
 }
 
 // ---------- fixed expenses (db.expenses: {id,name,amount,every:"month"|"week"|"year"|"once",day,date,start,end,off}) ----------
@@ -128,7 +128,7 @@ export function cashForecast(db, { today, days = 90 } = {}) {
 
 // ---------- sales and profit for a period (approved orders, frozen calculation at approval) ----------
 export function salesBetween(db, from, to) {
-  const list = (db.orders || []).filter(o => o.status === "approved" && dayOf(o.approvedAt) >= from && dayOf(o.approvedAt) <= to);
+  const list = (db.orders || []).filter(o => !o.test && o.status === "approved" && dayOf(o.approvedAt) >= from && dayOf(o.approvedAt) <= to);
   const net = list.reduce((t, o) => t + num(o.frozen?.net), 0), cost = list.reduce((t, o) => t + num(o.frozen?.cost), 0);
   const byAgent = {}; list.forEach(o => { const k = o.agent || "לא צוין"; const a = byAgent[k] ??= { orders: 0, net: 0, profit: 0 }; a.orders++; a.net += num(o.frozen?.net); a.profit += num(o.frozen?.profit); });
   return { orders: list.length, boxes: list.reduce((t, o) => t + num(o.boxes), 0), net, cost, profit: net - cost, margin: net > 0 ? (net - cost) / net : 0, byAgent };
