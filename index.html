@@ -3515,7 +3515,7 @@ function multiReady(go){const u=unrevealedTypes();if(!u.length){go();return;}
     if(b.dataset.r==="go")go();else{showView("build");btSwitch(i);setTimeout(()=>{scene.scrollIntoView({behavior:"smooth",block:"center"});generateAi(false);},250);showToast(`חושפים את מארז ${nm} ✨ אחרי זה לוחצים שוב על שיתוף או הורדה`);}});}
 // ===================== Stage 2: summary, details, send =====================
 // Set these for the business. orderEmail empty = email button asks the customer to use WhatsApp or copy.
-let boxes=1, orderText="", lastSend=null, orderRef="", lateKey="";   // one order number per box: sending again updates the same order
+let boxes=1, orderText="", lastSend=null, orderRef="", lateKey="", refWho="";   // one order number per box: sending again updates the same order
 const $=id=>document.getElementById(id);
 // ===================== Multi box types (עובדים · הנהלה · לקוחות) =====================
 const BT_NAMES=["עובדים","הנהלה","לקוחות ושותפים","VIP","ספקים","מארז 6"];
@@ -3944,6 +3944,9 @@ async function makeTypeCards(){if(!BTYPES||!shareAvailable)return;const org=($("
     return boxCard(src,info).then(j=>toJpeg(j,2600,.85)).then(j=>shareLink(j,"order",box)).then(u=>{t.cardUrl=u;}).catch(()=>{});})).filter(Boolean);
   await Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,7000))]);}
 function buildOrder(){
+  const who=[$("fOrg").value,$("fName").value,$("fPhone").value.replace(/\D/g,"")].map(x=>String(x||"").trim()).join("|");
+  if(orderRef&&refWho&&refWho!==who){orderRef="";lateKey="";}   // a different customer always gets a new order number (never overwrites the previous order)
+  refWho=who;
   const t=totals(),d=new Date(),ref=orderRef||(orderRef="NOYA-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase());
   const f=id=>$(id).value.trim(), date=f("fDate")?new Date(f("fDate")).toLocaleDateString("he-IL"):"";
   const sa=stockAlerts();
