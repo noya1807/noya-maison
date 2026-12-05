@@ -1407,6 +1407,16 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px
 .sku{color:#8a7563;font-size:12px}tr.tp td{background:#f3ead9;font-weight:700;font-size:16px}img.pic{max-width:330px;max-height:330px;border-radius:10px;float:left;margin:0 0 10px 16px}.sign{margin-top:28px;display:flex;gap:40px}.sign div{flex:1;border-top:1px solid #999;padding-top:4px;font-size:13px;color:#555}
 @media print{body{margin:10mm}.noprint{display:none}}
 .sheet{page-break-after:always;break-after:page;padding-bottom:10px}.sheet:last-of-type{page-break-after:auto;break-after:auto}`;
+const boxPicCache={};
+async function picOf(url){if(!url)return "";if(boxPicCache[url])return boxPicCache[url];let src="";
+  try{if(url.includes("/office/wh/photo/")){const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(url)});if(j.ok)src=`data:${j.type};base64,${j.b64}`;}
+    else{const h=await (await fetch(url.replace(/^https?:\/\/[^/]+/,""),{cache:"no-store"})).text();src=(h.match(/<img src="([^"]+)"/)||[])[1]||"";}}catch(e){}
+  return boxPicCache[url]=src;}
+// the box picture(s) of an order, shown big on the approval screen and the order page
+function boxPicsHTML(o){const L=o.types&&o.types.length>1?o.types.map(t=>({n:t.name,u:t.cardImg||""})):[{n:"",u:o.cardImg||""}];
+  return `<div class="row" style="gap:10px;flex-wrap:wrap;justify-content:flex-start;margin:8px 0">${L.map(x=>x.u?`<figure style="margin:0;flex:1;min-width:220px;max-width:420px">${x.n?`<figcaption style="font-weight:700;margin-bottom:4px">🎁 ${esc(x.n)}</figcaption>`:""}<img data-boxpic="${esc(x.u)}" alt="תמונת המארז" style="width:100%;border-radius:12px;background:#f3ece2;min-height:160px;object-fit:contain;cursor:zoom-in"></figure>`
+    :`<div class="ck-row ck-bad" style="flex:1;min-width:220px">📸 אין תמונת מארז${x.n?" ל"+esc(x.n):""}</div>`).join("")}</div>`;}
+function loadBoxPics(root){(root||document).querySelectorAll("img[data-boxpic]").forEach(async im=>{const src=await picOf(im.dataset.boxpic);if(src){im.src=src;if(!src.startsWith("data:"))im.onclick=()=>window.open(src,"_blank");}else im.replaceWith(Object.assign(document.createElement("div"),{className:"ck-row ck-warn",textContent:"📸 התמונה לא נטענה – נסו לרענן"}));});}
 async function sheetImg(o){let img="";if(o.cardImg&&o.cardImg.includes("/office/wh/photo/")){try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(o.cardImg)});if(j.ok)return `data:${j.type};base64,${j.b64}`;}catch(e){}return "";}
   if(o.cardImg){try{const h=await (await fetch(o.cardImg.replace(/^https?:\/\/[^/]+/,""),{cache:"no-store"})).text();img=(h.match(/<img src="([^"]+)"/)||[])[1]||"";}catch(e){}}return img;}
 function sheetHTML(o,img){
@@ -2066,6 +2076,7 @@ function renderOrder(){
       o.status==="pending"?"":o.status==="approved"?`<button class="btn ghost" id="oUnapprove">↩ ביטול אישור</button>`:o.status==="quote"?`<button class="btn danger" id="oLost">✕ הלקוח ויתר</button>`:o.status==="lost"?`<button class="btn ghost" id="oReopen">פתיחה מחדש כהצעה</button>`:o.status==="won"?"":o.status==="lead"?`<button class="btn danger" id="oCancel">לא רלוונטי</button>`:`<button class="btn ghost" id="oRestore">החזרה לממתינה</button>`].filter(Boolean);
     return `<div class="row act-row">${docs.map((d,di)=>`<span class="doc-chip"><a class="btn ghost" ${d.url?`href="${esc(d.url)}" target="_blank" rel="noopener"`:""}>${d.doctype==="delcert"?"🚚":"🧾"} ${esc(IC_TYPES[d.doctype]||"")} ${esc(d.docnum||"")}</a>${d.doctype!=="order"?`<button class="btn gold doc-sh" data-docsh="${di}" title="שליחה ללקוח במייל או בוואטסאפ, עם כרטיס תודה והקובץ">📤 שליחה ללקוח</button>`:""}</span>`).join("")}
       <details class="more-menu"><summary class="btn ghost">⋯ עוד</summary><div class="mm">${menu.join("")}</div></details>${prim}</div>`;})()}</div></div>
+  ${["pending","approved","quote","lead"].includes(o.status)?boxPicsHTML(o):""}
   ${Object.values(WHS[o.id]?.samples||{}).some(x=>x.st==="wait")?whPanel(o):""}
   ${o.status==="cancelled"?"":profitLight(o,c)}${agreedNote(o)}
   ${o.status==="pending"?`<div class="panel" id="oChecks" style="padding:10px 14px"><b>🔎 בדיקה לפני אישור</b>${checksHTML(orderChecks(o))}</div>`:""}
@@ -2159,7 +2170,7 @@ function renderOrder(){
   const setSt=(st,msg)=>{const was=o.status;logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
   if($("#oApprove"))$("#oApprove").onclick=async()=>{if(orderChecks(o).ready){setSt("approved","ההזמנה אושרה ✓");return;}
     approveChecklist(o,()=>setSt("approved","ההזמנה אושרה ✓"));};
-  if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());
+  if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());loadBoxPics();
   if($("#oTest"))$("#oTest").onclick=async()=>{if(!o.test&&o.icount?.docnum&&!await askC("להזמנה הזו כבר נוצר מסמך ב-iCount. לסמן אותה כתרגול בכל זאת? (את המסמך צריך לבטל ב-iCount בנפרד)"))return;
     o.test=!o.test;logAct(o,o.test?"🧪 סומנה כהזמנת תרגול":"סימון התרגול בוטל");touch();renderOrder();toast(o.test?"🧪 סומנה כתרגול – לא נספרת ברווח, במלאי וב-iCount":"ההזמנה נספרת שוב כרגיל");};
   if($("#oBoxImg"))$("#oBoxImg").onclick=()=>boxImgUpload(o,"").then(ok=>{if(ok)renderOrder();});
@@ -2637,6 +2648,7 @@ function reviewMode(startId){if(!startId)return;
       <h2>${esc(o.customer?.org||o.customer?.name||"")}${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}</h2>
       <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}</div>
       <div class="chips"><span class="pill">📦 ${b} מארזים</span><span class="pill">${esc(DLV_SHORT[o.dlvMode]||o.dlvName||"")}${o.dlv?.city?" · "+esc(o.dlv.city):""}</span>${o.date?`<span class="pill">📅 ${esc(fmtDate(o.date))}</span>${urgPill(o)}`:""}${o.engrave?'<span class="pill">✨ חריטה</span>':""}${o.card?'<span class="pill">💌 כרטיס</span>':""}</div>
+      ${boxPicsHTML(o)}
       <div class="box-l">${types.map(t=>`<b>🎁 ${t?esc(t)+" · "+num((o.types||[]).find(x=>x.name===t)?.boxes)+" מארזים":"בכל מארז"}</b><ul style="margin:4px 0 6px;padding-inline-start:20px">${items.filter(l=>!t||l.type===t).map(li).join("")}</ul>`).join("")}${packL?`<div class="muted">📦 ${esc(String(packL.name||"").replace(/^אריזה:\s*/,""))}</div>`:""}</div>
       <div class="nums"><div><span class="muted">סה״כ לפני מע״מ</span><b>${money(Math.round(num(c.net)))}</b><span class="muted" style="font-size:12px">${b?money(Math.round(num(c.net)/b))+" למארז":""}</span></div>
         <div class="${pfClass(c)}"><span class="muted">רווח</span><b class="${pfText(c)}">${money(Math.round(c.profit))}</b><span class="muted" style="font-size:12px">${Math.round(c.margin*100)}%${b?" · "+money(Math.round(c.profit/b))+" למארז":""}</span></div>
@@ -2645,7 +2657,7 @@ function reviewMode(startId){if(!startId)return;
       ${o.notes?`<div class="ck-row ck-info" style="white-space:pre-wrap">📝 ${esc(o.notes)}</div>`:""}
       <div class="acts"><button class="btn danger" id="rvCancel">✕ ביטול</button><button class="btn ghost" id="rvSkip">⏭ דילוג</button><button class="btn ghost" id="rvOpen">פתיחה מלאה</button><button class="btn gold big-act" id="rvOk">✓ אישור${i+1<Q.length?" והבאה":""}</button></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">במחשב: Enter = אישור · ← = דילוג · Esc = סגירה</p></div>`;
-    bindChecks(m,o,draw,()=>{document.removeEventListener("keydown",key);m.remove();});
+    bindChecks(m,o,draw,()=>{document.removeEventListener("keydown",key);m.remove();});loadBoxPics(m);
     $("#rvX").onclick=close;$("#rvOpen").onclick=()=>{close();openOrder(o.id);};
     $("#rvSkip").onclick=()=>{done.skip++;i++;draw();};
     $("#rvCancel").onclick=async()=>{if(!await askC(`לבטל את ההזמנה של ${o.customer?.org||o.customer?.name||o.ref}? המוצרים ששוריינו חוזרים למלאי.`))return;logAct(o,"✕ בוטלה");o.status="cancelled";o.ful="";delete o.frozen;delete o.approvedAt;touch();done.cancel++;Q.splice(i,1);toast("ההזמנה בוטלה");draw();};
