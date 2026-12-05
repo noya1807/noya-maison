@@ -364,7 +364,7 @@ async function openOrder(id,quiet){const o=ORD.find(x=>x.id===id);if(!o){closeM(
   const bar=live&&ci>=0||now==="done"?`<div class="steps">${ST.map((k,i)=>`<i class="${now==="done"||i<ci?"done":i===ci?"cur":""}"></i>`).join("")}</div><div class="stepn">${ST.map((k,i)=>`<span class="${i===ci?"cur":""}">${L(STEP_NAME[k])}</span>`).join("")}</div>`:"";
   // the one big action of this moment
   let actHtml="";
-  if(now==="join")act=o.take?`<div class="act1">${L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o)))}<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button></div>`
+  if(now==="join")actHtml=o.take?`<div class="act1">${L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o)))}<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button></div>`
     :`<div class="act1">${L("🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.")}<button class="btn gold" id="take">${L("🙋 אני אורז/ת את זו")}</button></div>`;
   else if(now==="engrave")actHtml=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button></div>`;
   else if(now==="pick")actHtml=`<div class="act1">${L("🧺 <b>שלב 1 – ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}<button class="btn ghost" id="skipPick">${L("⏭ הליקוט כבר נעשה – להמשיך")}</button></div>`;
