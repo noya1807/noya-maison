@@ -350,12 +350,13 @@ async function whNotify(title, body, key) {
     return { ok: true, push: sent }; } catch (e) { return { ok: false }; } }
 // ---------- customers from iCount → the builder (nightly + "sync now"): consultants find any existing customer and fill the form in one tap ----------
 // iCount stays the master: we only read; the one write is filling a field that is EMPTY on the iCount card (never overwriting) – Moshe, Dec 2026
-const IC_DIR = "office/icount-clients.bin";
-async function readIcDir() { try { const { blobs } = await list({ prefix: IC_DIR }); if (!blobs.length) return { at: "", list: [] };
+const IC_DIR = "office/icclients/dir";   // saved with a random suffix → always looked up by this prefix (the first version looked for the exact name and never found the file)
+async function readIcDir() { try { const { blobs } = await list({ prefix: IC_DIR, limit: 1000 }); if (!blobs.length) return { at: "", list: [] };
     blobs.sort((x, y) => new Date(y.uploadedAt) - new Date(x.uploadedAt)); const r = await fetch(blobs[0].url, { cache: "no-store" });
     return JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()); } catch (e) { return { at: "", list: [] }; } }
-async function writeIcDir(d) { const b = await put(IC_DIR, encrypt(Buffer.from(JSON.stringify(d))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
-  try { const { blobs } = await list({ prefix: IC_DIR }); const old = blobs.filter(x => x.url !== b.url).map(x => x.url); if (old.length) await del(old); } catch (e) {} }
+async function writeIcDir(d) { const b = await put(IC_DIR + ".bin", encrypt(Buffer.from(JSON.stringify(d))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+  try { const { blobs } = await list({ prefix: IC_DIR, limit: 1000 }); const legacy = (await list({ prefix: "office/icount-clients", limit: 1000 })).blobs;   // files of the first version (never read)
+    const old = [...blobs.filter(x => x.url !== b.url), ...legacy].map(x => x.url); if (old.length) await del(old); } catch (e) {} }
 async function icCall(m, body) { const tok = process.env.ICOUNT_TOKEN; if (!tok) throw new Error("חסר ICOUNT_TOKEN ב-Vercel");
   const r = await fetch("https://api.icount.co.il/api/v3.php/" + m, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({})); if (j.status === false) throw new Error(j.reason || j.error || "iCount"); return j; }
