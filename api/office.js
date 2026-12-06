@@ -314,6 +314,39 @@ async function trMap(texts, to) {
       if (out) { part.forEach((t, k) => { if (out[k]) { m[t] = out[k]; ch = true; } }); } else break; }
     if (ch) await trWrite(map); }
   return Object.fromEntries(want.filter(t => m[t]).map(t => [t, m[t]])); }
+// ---------- Moshe approves a sample box straight from the phone notification (signed links: they work only for that sample photo, 3 days) ----------
+const SITE = "https://build.noyaglobal.com";
+const whqSig = (kind, id, t, photo, exp) => crypto.createHmac("sha256", whKey()).update(["whq", kind, id, t, photo, exp].join("|")).digest("base64url").slice(0, 32);
+function whqLinks(id, t, photo) { const exp = String(Date.now() + 3 * 864e5), q = k => `${SITE}/api/office?a=${k === "img" ? "whqimg" : "whq"}&id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}&p=${encodeURIComponent(photo)}&e=${exp}&s=${whqSig(k, id, t, photo, exp)}`;
+  return { ok: q("ok"), img: q("img") }; }
+function whqValid(req, kind) { const id = String(req.query.id || ""), t = String(req.query.t || ""), photo = String(req.query.p || ""), exp = String(req.query.e || ""), sig = String(req.query.s || "");
+  const good = whqSig(kind, id, t, photo, exp); if (!(+exp > Date.now()) || sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null; return { id, t, photo }; }
+// Moshe's decision on a sample box (from the back office or from the notification); the warehouse tablets are told at once
+async function whDecide(id, t, stv, note, onlyPhoto) { const uid = "adm-" + crypto.randomUUID().slice(0, 20); let done = null;
+  const st = await updateWh(s => { const x = s.orders[id]?.samples?.[t]; if (!x) return s; if (onlyPhoto && (x.photo !== onlyPhoto || x.st !== "wait")) return s;
+    x.st = stv === "ok" ? "ok" : "fix"; x.note = String(note || "").slice(0, 300); x.decidedAt = new Date().toISOString(); done = { st: x.st, at: x.decidedAt, note: x.note };
+    if (x.st === "ok") { const w = s.orders[id]; w.packed = Math.max(+w.packed || 0, Object.values(w.samples).filter(y => y.st === "ok").length); }   // the sample box itself is one of the boxes
+    (s.orders[id].log ??= []).push({ at: x.decidedAt, by: "משה", t: x.st === "ok" ? `✓ מארז הדוגמה${t ? " – " + t : ""} אושר` : `✕ מארז הדוגמה${t ? " – " + t : ""}: לתקן${x.note ? " – " + x.note : ""}` });
+    (s.u ??= []).push(uid); return s; }, uid);
+  if (done) { let org = ""; try { const { db } = await readDb(); const o = (db?.orders || []).find(y => y.id === id); org = o?.customer?.org || o?.customer?.name || ""; } catch (e) {}
+    await whNotify(done.st === "ok" ? "✅ משה אישר את מארז הדוגמה – ממשיכים לארוז" : "✕ משה ביקש לתקן את מארז הדוגמה", [org, t, done.note].filter(Boolean).join(" · "), `s|${id}|${t}|${done.at}`).catch(() => {}); }
+  return { st, done }; }
+// ---------- warehouse tablets: notifications (Web Push) — one list for all the warehouse's devices, each in its packer's language ----------
+const WH_SUBS = "__wh__";
+async function whNotify(title, body, key) {
+  try { const { st: s0 } = await readAgn(); if (s0.whn?.[key]) return { ok: true, dup: true };   // already rang (no write)
+    let dup = false; const st = await updateAgn(s => { s.whn ??= {}; if (s.whn[key]) { dup = true; return s; } s.whn[key] = new Date().toISOString();
+      Object.keys(s.whn).forEach(k => { if (Date.now() - new Date(s.whn[k]).getTime() > 7 * 864e5) delete s.whn[k]; }); return s; });
+    const subs = st.subs[WH_SUBS] || []; if (dup || !subs.length) return { ok: true, push: 0 };
+    const wp = (await import("web-push")).default; const v = await vapid(); wp.setVapidDetails("mailto:moshe@noyaglobal.com", v.pub, v.priv);
+    const langs = [...new Set(subs.map(x => x.lang || "he"))], tx = {};
+    for (const l of langs) { if (l === "he") { tx[l] = { title, body }; continue; } try { const m = await trMap([title, body].filter(Boolean), l); tx[l] = { title: m[title.trim()] || title, body: body ? (m[body.trim()] || body) : "" }; } catch (e) { tx[l] = { title, body }; } }
+    const gone = []; let sent = 0;
+    await Promise.all(subs.map(async x => { const m = tx[x.lang || "he"] || tx.he || { title, body };
+      try { await wp.sendNotification(x.sub, JSON.stringify({ title: m.title, body: m.body, url: "/warehouse", tag: "wh-" + key, icon: "/img/wh-icon-192.png", wh: 1 }), { TTL: 86400, urgency: "high" }); sent++; }
+      catch (e) { if ([404, 410].includes(e.statusCode)) gone.push(x.sub.endpoint); } }));
+    if (gone.length) await updateAgn(s => { s.subs[WH_SUBS] = (s.subs[WH_SUBS] || []).filter(x => !gone.includes(x.sub.endpoint)); return s; }).catch(() => {});
+    return { ok: true, push: sent }; } catch (e) { return { ok: false }; } }
 const whPhotoOk = u => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.endsWith(".blob.vercel-storage.com") && x.pathname.startsWith("/" + WH_PHOTO); } catch (e) { return false; } };
 let whFails = [], whLock = 0;
 // money / key problems with the AI model → one e-mail to Moshe a day + a banner in the Command Center
@@ -447,10 +480,10 @@ const jackMail = (w, test) => notify((test ? "בדיקה: " : "") + "🎰 יצא
    <p>זמן: ${new Date(w.at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}</p>
    <p>אחרי שהעברת את התרומה: ממשק הניהול ← הזמנות ← "✓ העברנו את התרומה". רק אז המונה באתר עולה ב-21.</p></div>`);
 // phone push on every new order (ntfy.sh – free app; the topic name is set in the back office settings, empty = off)
-async function ntfyPush(title, body, topic, click) {
+async function ntfyPush(title, body, topic, click, extra) {
   try { if (!topic) { const { db } = await readDb(); topic = db?.settings?.ntfyTopic; }
     topic = String(topic || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60); if (!topic) return { ok: false, error: "אין ערוץ" };
-    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: String(title).slice(0, 200), message: String(body).slice(0, 1000), tags: ["gift"], priority: 4, click: click || "https://build.noyaglobal.com/admin" }) });
+    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, title: String(title).slice(0, 200), message: String(body).slice(0, 1000), tags: ["gift"], priority: 4, click: click || "https://build.noyaglobal.com/admin", ...(extra?.attach ? { attach: extra.attach, filename: "sample.jpg" } : {}), ...(extra?.actions ? { actions: extra.actions } : {}) }) });
     return { ok: r.ok, error: r.ok ? "" : "status " + r.status };
   } catch (e) { return { ok: false, error: String(e.message || e) }; } }
 function orderPush(o) { const c = o.customer || {}, n = Math.max(1, +o.boxes || 1), goods = Math.round((+o.perBox || 0) * n), q = o.kind === "quote";
@@ -920,9 +953,16 @@ export default async function handler(req, res) {
       res.status(200).json({ ok: true, ref, wasApproved: o.agEdit.wasApproved }); return;
     }
     if (a === "whlogout") { res.setHeader("Set-Cookie", `${WH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
-    if (a === "whorders" || a === "whset" || a === "whimg" || a === "whphoto") {
+    if (a === "whorders" || a === "whset" || a === "whimg" || a === "whphoto" || a === "whsub") {
       const u = authed(req) ? { name: "משה", owner: true } : whUser(req); if (!u) { res.status(401).json({ error: "צריך קוד מחסן" }); return; }
       const okCode = db => u.owner || (!!db?.settings?.whPinHash && String(db.settings.whPinHash).slice(0, 12) === u.ph);   // a new code logs every tablet out
+      if (a === "whsub") {   // this tablet turns notifications on (GET → the key it needs)
+        if (req.method !== "POST") { let key = ""; try { key = (await vapid()).pub; } catch (e) {} res.status(200).json({ ok: true, vapid: key }); return; }
+        const b = await readBody(req) || {}, sub = b.sub || {}; if (!/^https:\/\//.test(String(sub.endpoint || "")) || !sub.keys?.p256dh || !sub.keys?.auth) { res.status(400).json({ error: "bad subscription" }); return; }
+        await updateAgn(s => { const L = (s.subs[WH_SUBS] || []).filter(x => x.sub.endpoint !== sub.endpoint);
+          L.push({ sub: { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } }, lang: ["en", "ar"].includes(b.lang) ? b.lang : "he", by: u.name, at: new Date().toISOString() });
+          s.subs[WH_SUBS] = L.slice(-20); return s; });
+        res.status(200).json({ ok: true }); return; }
       if (a === "whorders") { const [{ db }, { st }] = await Promise.all([readDb(), readWh()]); if (!okCode(db)) { res.status(401).json({ error: "הקוד הוחלף – צריך להתחבר מחדש" }); return; } const day = Date.now() - 7 * 86400e3;   // shipped orders stay 7 days (search / history)
         // approved orders + orders Moshe took back for a change while they were already being packed (shown as paused, never silently gone)
         const list = (db?.orders || []).filter(o => (o.status === "approved" && !(agHeld(o, st) && !whActive(st.orders[o.id]))) || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
@@ -994,13 +1034,21 @@ export default async function handler(req, res) {
         const org = o.customer?.org || o.customer?.name || "", tst = o.test ? "🧪 תרגול · " : "";
         if (issue) { const K = { missing: "חסר", damaged: "פגום", other: "בעיה" }[issue.kind], t = `${tst}⚠️ ${K} במחסן · ${o.ref} · ${org}`, body = [issue.name, issue.qty ? `${issue.qty} יח׳` : "", issue.t].filter(Boolean).join(" · ");
           await ntfyPush(t, `${body} (${who})`, undefined, whOrderLink(id)).catch(() => {}); await notify(t, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p><b>${escH(t)}</b></p><p>${escH(body)}</p><p>דווח ע״י ${escH(who)}. לטיפול: ממשק הניהול ← ההזמנה ← "📦 מהמחסן".</p></div>`).catch(() => {}); }
-        if (sample !== null) await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. לחיצה פותחת את ההזמנה – ✓ מאשר או ✕ לתקן. עד האישור לא אורזים את השאר.`, undefined, whOrderLink(id)).catch(() => {});
+        if (sample !== null) { const lk = whqLinks(id, sample, b.photo);
+          await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. ✓ מאשר – המחסן ממשיך מיד. ✕ לתקן – נפתח הממשק לכתוב מה לתקן.`, undefined, whOrderLink(id),
+            { attach: lk.img, actions: [{ action: "http", label: "✓ מאשר", url: lk.ok, method: "POST", clear: true }, { action: "view", label: "✕ לתקן", url: whOrderLink(id) }] }).catch(() => {}); }
         if (carton) await ntfyPush(`${tst}📦 קרטון ראשון צולם · ${o.ref}`, `${org} · ${who}. התמונה בהזמנה ← 📦 מהמחסן.`, undefined, whOrderLink(id)).catch(() => {});
         if (ship) await ntfyPush(`${tst}🚚 ${ship.full ? "יצאה" : "יצא חלק"} · ${o.ref} · ${org}`, `${ship.boxes} מארזים${ship.full ? "" : ` · יצאו עד עכשיו ${ship.total} מתוך ${+o.boxes || 0}`}${ship.cartons ? ` · ${ship.cartons} קרטונים` : ""}${ship.courier ? ` · ${ship.courier}` : ""} (${who})`).catch(() => {});
         if (agOf(o) && (mail === "ready" || ship)) await agNotify(agOf(o), `${tst}${mail === "ready" ? `📦 ההזמנה של ${org} ארוזה ומוכנה` : ship.full ? `🚚 ההזמנה של ${org} יצאה ללקוח` : `🚚 יצאו ${ship.total} מתוך ${+o.boxes || 0} מארזים של ${org}`}`, o.ref, mail === "ready" ? "ready" : "ship" + (ship?.total || "")).catch(() => {});
         if (mail && db?.settings?.autoCustMail && o.customer?.email) await sendCustMail(o.customer.email, `נויה במתנה · עדכון להזמנה ${o.ref}`, custText(o, mail)).catch(() => {});
         res.status(200).json({ ok: true, order: whOrder(o, st.orders[id], db) }); return; }
     }
+    if (a === "whq") {   // ✓ from the notification (signed; only while that same photo still waits)
+      const q = whqValid(req, "ok"); if (!q) { res.statusCode = 403; res.setHeader("Content-Type", "text/plain; charset=utf-8"); res.end("הקישור לא תקף"); return; }
+      const { done } = await whDecide(q.id, q.t, "ok", "", q.photo); res.status(200).setHeader("Content-Type", "text/plain; charset=utf-8"); res.end(done ? "✓ אושר – המחסן ממשיך לארוז" : "כבר טופל"); return; }
+    if (a === "whqimg") {   // the sample photo inside the notification (signed)
+      const q = whqValid(req, "img"); if (!q || !whPhotoOk(q.photo)) { res.status(403).end(); return; }
+      try { const r = await fetch(q.photo, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer())); res.setHeader("Content-Type", buf[0] === 0x89 ? "image/png" : "image/jpeg"); res.setHeader("Cache-Control", "private, max-age=86400"); res.status(200).end(buf); } catch (e) { res.status(404).end(); } return; }
     if (!authed(req)) { res.status(401).json({ error: "צריך להתחבר" }); return; }
     if (a === "agnotify" && req.method === "POST") {   // Moshe approved / changed / moved an order: tell the consultant who handles it
       const b = await readBody(req) || {}; res.status(200).json(await agNotify(b.name, b.t, b.ref, b.key).catch(e => ({ ok: false, error: String(e.message || e) }))); return; }
@@ -1113,12 +1161,8 @@ export default async function handler(req, res) {
         if (typeof b.reply === "string") x.reply = b.reply.slice(0, 300); (s.u ??= []).push(uid); return s; }, uid);
       res.status(200).json({ ok: true, w: st.orders[id] || null }); return; }
     if (a === "whsample" && req.method === "POST") {   // Moshe: ✓ the sample box is right / ✕ fix it (with a note the tablet shows)
-      const b = await readBody(req) || {}; const id = String(b.id || ""), t = String(b.type || ""), uid = "adm-" + crypto.randomUUID().slice(0, 20);
-      const st = await updateWh(s => { const x = s.orders[id]?.samples?.[t]; if (!x) return s; x.st = b.st === "ok" ? "ok" : "fix"; x.note = String(b.note || "").slice(0, 300); x.decidedAt = new Date().toISOString();
-        if (x.st === "ok") { const w = s.orders[id]; w.packed = Math.max(+w.packed || 0, Object.values(w.samples).filter(y => y.st === "ok").length); }   // the sample box itself is one of the boxes
-        (s.orders[id].log ??= []).push({ at: x.decidedAt, by: "משה", t: x.st === "ok" ? `✓ מארז הדוגמה${t ? " – " + t : ""} אושר` : `✕ מארז הדוגמה${t ? " – " + t : ""}: לתקן${x.note ? " – " + x.note : ""}` });
-        (s.u ??= []).push(uid); return s; }, uid);
-      res.status(200).json({ ok: true, w: st.orders[id] || null }); return; }
+      const b = await readBody(req) || {}; const { st } = await whDecide(String(b.id || ""), String(b.type || ""), b.st, b.note);
+      res.status(200).json({ ok: true, w: st.orders[String(b.id || "")] || null }); return; }
     if (a === "whphotoget") { const url = String(req.query.u || ""); if (!whPhotoOk(url)) { res.status(400).json({ ok: false }); return; }
       try { const r = await fetch(url, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer()));
         res.status(200).json({ ok: true, type: buf[0] === 0x89 ? "image/png" : "image/jpeg", b64: buf.toString("base64") }); } catch (e) { res.status(200).json({ ok: false }); } return; }
@@ -1185,6 +1229,9 @@ export default async function handler(req, res) {
       const blob = await put(DB_PREFIX + "db.bin", encrypt(Buffer.from(JSON.stringify(db))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       const old = versions.slice(KEEP_VERSIONS - 1).map(b => b.url);
       if (old.length) await del(old).catch(() => {});
+      // an order Moshe has just approved → the warehouse tablets ring (once per approval)
+      const fresh = (db.orders || []).filter(o => o.status === "approved" && o.approvedAt && Date.now() - new Date(o.approvedAt).getTime() < 30 * 60e3);
+      for (const o of fresh.slice(0, 10)) await whNotify(`${o.test ? "🧪 " : ""}🆕 הזמנה חדשה לאריזה`, `${o.customer?.org || o.customer?.name || ""} · ${+o.boxes || 0} מארזים`, `n|${o.id}|${o.approvedAt}`).catch(() => {});
       res.status(200).json({ rev: blob.pathname, savedAt: db.savedAt }); return;
     }
 

@@ -93,9 +93,9 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
   <button class="btn gold" id="lGo" data-l="כניסה">כניסה</button>
 </div>
 <div id="app" hidden>
-  <header><b data-l="📦 מחסן נויה">📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><span class="langs sm"><button data-lang="he">עב</button><button data-lang="en">EN</button><button data-lang="ar">ع</button></span><button class="btn ghost" id="pickBtn" data-l="🧺 ליקוט">🧺 ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
+  <header><b data-l="📦 מחסן נויה">📦 מחסן נויה</b><span class="sp"></span><span class="me" id="me"></span><span class="langs sm"><button data-lang="he">עב</button><button data-lang="en">EN</button><button data-lang="ar">ع</button></span><button class="btn ghost" id="bellBtn" hidden title="🔔">🔔</button><button class="btn ghost" id="pickBtn" data-l="🧺 ליקוט">🧺 ליקוט</button><button class="btn ghost" id="refBtn">⟳</button></header>
   <div id="net"></div>
-  <div class="tools"><button class="btn gold" id="nextBtn" data-l="▶ המשימה הבאה">▶ המשימה הבאה</button><input id="q" type="search" placeholder="🔍 חיפוש: מספר הזמנה או לקוח" data-lph="🔍 חיפוש: מספר הזמנה או לקוח"></div>
+  <div class="tools"><button class="btn gold" id="nextBtn" data-l="▶ המשימה הבאה">▶ המשימה הבאה</button><button class="btn ok" id="courBtn" hidden></button><input id="q" type="search" placeholder="🔍 חיפוש: מספר הזמנה או לקוח" data-lph="🔍 חיפוש: מספר הזמנה או לקוח"></div>
   <div class="tabs" id="tabs"></div>
   <div class="day" id="day"></div>
   <div class="board" id="board"></div>
@@ -209,7 +209,7 @@ const NM=s=>LANG!=="he"&&TRX[s]&&TRX[s]!==s?`${esc(TRX[s])}<small style="display
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="en"?"ltr":"rtl";
   document.querySelectorAll("[data-l]").forEach(e=>e.textContent=L(e.dataset.l));document.querySelectorAll("[data-lph]").forEach(e=>e.placeholder=L(e.dataset.lph));
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));}
-function setLang(l){LANG=l;try{localStorage.setItem("noya_wh_lang",l);}catch(e){}applyLang();if(!$("#app").hidden){TRX={};load();}}
+function setLang(l){LANG=l;try{localStorage.setItem("noya_wh_lang",l);}catch(e){}applyLang();try{if(pushOk()&&Notification.permission==="granted")bellOn(true);}catch(e){}if(!$("#app").hidden){TRX={};load();}}
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 // ===== new UI strings (English / Arabic) =====
 Object.assign(I18N.en,{"בחרו את השם שלכם":"Choose your name","השם לא ברשימת הצוות – בקשו ממשה להוסיף אתכם":"Your name isn't on the team list – ask Moshe to add you",
@@ -247,6 +247,8 @@ Object.assign(I18N.ar,{"📸 תמונה של המשלוח (לא חובה)":"📸
 Object.assign(I18N.ar,{"📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.":"📦 <b>التغليف:</b> غلّف كل العلب تمامًا مثل العينة. في النهاية اضغط على الزر في الأسفل.",
 "להביא · {0} במארז":"للإحضار · {0} في العلبة","במארז · סה״כ {0}":"في العلبة · المجموع {0}","🔄 הכמות השתנתה – לבדוק ולסמן מחדש":"🔄 تغيّرت الكمية – تحقّق وأشّر من جديد","+ מספר משלוח (לא חובה)":"+ رقم الشحنة (اختياري)",
 'קודם לוחצים "אני אורז/ת את זו"':'اضغط أولًا على "أنا أغلّف هذا"'});
+Object.assign(I18N.en,{"▶ בינתיים: המשימה הבאה": "▶ Meanwhile: next task", "✨ ממתינים לחריטה": "✨ Waiting for engraving", "🚚 השליח הגיע ({0})": "🚚 Courier is here ({0})", "אין הזמנות ארוזות שמחכות לשליח": "No packed orders waiting for the courier", "🚚 השליח הגיע – מה יוצא?": "🚚 Courier is here – what goes out?", "כל ההזמנות הארוזות מסומנות. מורידים סימון ממה שלא יוצא עכשיו.": "All packed orders are ticked. Untick what is not going out now.", "<b>{0}</b> · {1} מארזים": "<b>{0}</b> · {1} boxes", "✓ יצאו {0} הזמנות · {1} מארזים": "✓ {0} orders out · {1} boxes", "🚚 יצאו {0} הזמנות": "🚚 {0} orders went out", "ההתראות חסומות בהגדרות של הטאבלט": "Notifications are blocked in this tablet's settings", "🔔 ההתראות הופעלו בטאבלט הזה": "🔔 Notifications are on for this tablet", "לא הצלחתי להפעיל התראות: {0}": "Couldn't turn on notifications: {0}"});
+Object.assign(I18N.ar,{"▶ בינתיים: המשימה הבאה": "▶ في الأثناء: المهمة التالية", "✨ ממתינים לחריטה": "✨ بانتظار الحفر", "🚚 השליח הגיע ({0})": "🚚 وصل المندوب ({0})", "אין הזמנות ארוזות שמחכות לשליח": "لا توجد طلبات مغلّفة بانتظار المندوب", "🚚 השליח הגיע – מה יוצא?": "🚚 وصل المندوب – ماذا يخرج؟", "כל ההזמנות הארוזות מסומנות. מורידים סימון ממה שלא יוצא עכשיו.": "كل الطلبات المغلّفة مؤشَّرة. أزل التأشير عمّا لا يخرج الآن.", "<b>{0}</b> · {1} מארזים": "<b>{0}</b> · {1} علبة", "✓ יצאו {0} הזמנות · {1} מארזים": "✓ خرجت {0} طلبات · {1} علبة", "🚚 יצאו {0} הזמנות": "🚚 خرجت {0} طلبات", "ההתראות חסומות בהגדרות של הטאבלט": "الإشعارات محظورة في إعدادات هذا الجهاز", "🔔 ההתראות הופעלו בטאבלט הזה": "🔔 تم تفعيل الإشعارات على هذا الجهاز", "לא הצלחתי להפעיל התראות: {0}": "تعذّر تفعيل الإشعارات: {0}"});
 // ===== feedback: sound + vibration + a big banner (audio unlocks on the first tap) =====
 let AC=null;document.addEventListener("pointerdown",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}},{passive:true});
 function chime(kind){try{if(!AC)return;const notes=kind==="ok"?[660,880,1320]:kind==="new"?[880,660,880]:[440,330];notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type="sine";
@@ -269,8 +271,9 @@ function noticeChanges(){const todo=ORD.filter(o=>!o.paused&&colOf(o)==="todo");
 // while my sample waits for Moshe, look every 5 seconds (otherwise every 30)
 setInterval(()=>{if(!$("#app").hidden&&!document.hidden&&!Q.length&&ORD.some(o=>inTeam(o)&&(o.samples||[]).some(x=>x.st==="wait")))load();},5000);
 // ===== the next task: the most urgent order nobody took, else my own unfinished one =====
-function nextTask(){const free=ORD.filter(o=>!o.paused&&!o.take&&["packing","engrave",""].includes(o.ful||"")&&colOf(o)==="todo").sort((a,b)=>urgency(a)-urgency(b));
-  const mine=ORD.filter(o=>!o.paused&&inTeam(o)&&!["shipped"].includes(o.ful)).sort((a,b)=>urgency(a)-urgency(b));const o=free[0]||mine[0];
+function nextTask(skip){const waits=o=>(o.samples||[]).some(x=>x.st==="wait");
+  const free=ORD.filter(o=>o.id!==skip&&!o.paused&&!o.take&&["packing","engrave",""].includes(o.ful||"")&&colOf(o)==="todo").sort((a,b)=>urgency(a)-urgency(b));
+  const mine=ORD.filter(o=>o.id!==skip&&!o.paused&&inTeam(o)&&!waits(o)&&!["shipped"].includes(o.ful)).sort((a,b)=>urgency(a)-urgency(b));const o=free[0]||mine[0];
   if(!o){toast(L("אין כרגע הזמנה פנויה לאריזה 🎉"));return;}openOrder(o.id);}
 // ===== zoom on any box photo =====
 document.addEventListener("click",e=>{const im=e.target.closest("img.pic");if(!im)return;let z=$("#zoom");if(!z){z=document.createElement("div");z.id="zoom";document.body.appendChild(z);}
@@ -324,7 +327,7 @@ async function act(body,opt){opt=opt||{};body.uid=body.uid||newUid();const o=ORD
 // ---------- board ----------
 async function load(){if(Q.length){await flush();if(Q.length)return;}
   const seq=++LSEQ,a0=ACTN;   // an answer that left before my last tap (or before a newer refresh) is old – ignore it, the next refresh brings the truth
-  try{const j=await api("whorders",{qs:"&t="+Date.now()+(LANG!=="he"?"&lang="+LANG:"")});if(seq!==LSEQ||ACTN!==a0||Q.length||flushing){if(ACTN!==a0)setTimeout(load,1500);return;}ME=j.me;TRX=j.tr||{};PICS=j.pics||PICS;TODAY=j.today||TODAY;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;noticeChanges();draw();if(openId&&!FORM)openOrder(openId,true);}
+  try{const j=await api("whorders",{qs:"&t="+Date.now()+(LANG!=="he"?"&lang="+LANG:"")});if(seq!==LSEQ||ACTN!==a0||Q.length||flushing){if(ACTN!==a0)setTimeout(load,1500);return;}ME=j.me;TRX=j.tr||{};PICS=j.pics||PICS;if(!bellState.done){bellState.done=1;bellState();}TODAY=j.today||TODAY;$("#me").textContent="👤 "+ME;ORD=j.orders||[];$("#login").hidden=true;$("#app").hidden=false;noticeChanges();draw();if(openId&&!FORM)openOrder(openId,true);}
   catch(e){if(e.message!=="login"&&!(e instanceof NetErr))toast(L("אין חיבור: {0}",e.message));netBar();}}
 $("#refBtn").onclick=load;setInterval(()=>{if(!$("#app").hidden&&!document.hidden){if(Q.length)flush();else load();}},30000);
 $("#board").onclick=e=>{const c=e.target.closest(".card");if(c)openOrder(c.dataset.id);};
@@ -340,7 +343,7 @@ function drawDay(){const live=ORD.filter(o=>!o.paused),open=live.filter(o=>!["re
     <div class="t gr">${L("🚚 יצאו היום: {0}",n(outToday))}<small>${L("מארזים")}</small></div>
     ${iss?`<div class="t red">${L("⚠️ {0} בעיות פתוחות",iss)}<small>${L("מחכות לטיפול של משה")}</small></div>`:""}`;}
 let TAB=null;
-function draw(){drawDay();const by={todo:[],doing:[],ready:[],out:[],old:[]};ORD.forEach(o=>by[colOf(o)].push(o));
+function draw(){drawDay();courBtn();const by={todo:[],doing:[],ready:[],out:[],old:[]};ORD.forEach(o=>by[colOf(o)].push(o));
   Object.values(by).forEach(A=>A.sort((a,b)=>(a.paused-b.paused)||(inTeam(b)-inTeam(a))||(urgency(a)-urgency(b))));
   const q=($("#q")?.value||"").trim().toLowerCase(),narrow=window.innerWidth<900;
   if(q){const hits=ORD.filter(o=>(o.ref+" "+o.org).toLowerCase().includes(q));$("#tabs").innerHTML="";$("#board").className="board one";
@@ -351,7 +354,7 @@ function draw(){drawDay();const by={todo:[],doing:[],ready:[],out:[],old:[]};ORD
   const show=narrow?C.filter(([k])=>k===TAB):C;$("#board").className="board"+(narrow?" one":"");
   $("#board").innerHTML=show.map(([k,l])=>`<section class="col">${narrow?"":`<h2>${l}<span>${by[k].length}</span></h2>`}${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
 let rsz;window.addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$("#app").hidden)draw();},200);});
-$("#q").oninput=()=>draw();$("#nextBtn").onclick=nextTask;
+$("#q").oninput=()=>draw();$("#nextBtn").onclick=()=>nextTask();
 function card(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready","shipped"].includes(o.ful)&&!o.paused;
   const prog=o.packed>0?Math.round(o.packed/(o.boxes||1)*100):nItems(o)?Math.round(nDone(o)/nItems(o)*100):0,ni=openIss(o).length;
   return `<div class="card${urg?" urgent":""}${o.paused?" paused":""}${o.test?" test":""}" data-id="${esc(o.id)}"><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 תרגול"):""}</div><div class="org">${NM(o.org)}</div>
@@ -419,7 +422,8 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
       ${inTeam(o)&&!["ready","shipped"].includes(o.ful)?`<button class="btn ghost" id="release">${L("שחרור ההזמנה")}</button>`:""}
     </div>${dock?`<div class="dock">${dock}</div>`:""}</div>`;
   $("#mX").onclick=closeM;
-  if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=()=>{if(!inTeam(o)){toast(L("קודם לוחצים \"אני אורז/ת את זו\""));return;}act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
+  if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=async()=>{if(o.ful==="engrave"){toast(L("✨ ממתינים לחריטה"));return;}
+    if(!inTeam(o))await act(o.take?{action:"join",id}:{action:"take",id});act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
   m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const delta=+b.dataset.pk;if(delta)act({action:"packed",id,delta});});
   m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
     if(f==="ready"&&o.needSample&&!o.sampleOk){toast(L("📸 מארז הדוגמה עוד לא אושר ע״י משה"),5000);return;}
@@ -432,6 +436,7 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
   if($("#skipPick"))$("#skipPick").onclick=()=>{SKIP_PICK.add(id);try{localStorage.setItem("noya_wh_skip",JSON.stringify([...SKIP_PICK].slice(-200)));}catch(e){}openOrder(id,true);};
   m.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>photoStep(o,b,{action:"sample",type:b.dataset.sample},L("📸 נשלח למשה לאישור. עד האישור לא אורזים את השאר.")));
   if($("#carton"))$("#carton").onclick=e=>photoStep(o,e.currentTarget,{action:"carton"},L("📦 תמונת הקרטון נשמרה"));
+  m.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{closeM();nextTask(id);});
   if($("#take"))$("#take").onclick=()=>act({action:"take",id});
   if($("#join"))$("#join").onclick=async()=>{await act({action:"join",id});toast(L("הצטרפת לאריזה"));};
   if($("#release"))$("#release").onclick=()=>act({action:"take",id,release:true});
@@ -443,7 +448,7 @@ function closeM(){openId=null;FORM=false;const m=$("#m");if(m)m.remove();}
 // ---------- quality steps: 1) one sample box per box type, photographed, approved by Moshe  2) a photo of the first big carton ----------
 function qSteps(o){const S=o.needSample?o.samples.map(x=>{const nm=x.type?` – ${esc(N(x.type))}`:"";
     if(x.st==="ok")return `<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">${L("✅ מארז הדוגמה{0} אושר – אורזים את כל השאר בדיוק לפיו",nm)}</div>`;
-    if(x.st==="wait")return `<div class="ban or">${L("⏳ מארז הדוגמה{0} נשלח – מחכים לאישור של משה. בינתיים לא אורזים את השאר.",nm)}<button class="btn ghost" data-sample="${esc(x.type)}">${L("📸 צילום מחדש")}</button></div>`;
+    if(x.st==="wait")return `<div class="ban or">${L("⏳ מארז הדוגמה{0} נשלח – מחכים לאישור של משה. בינתיים לא אורזים את השאר.",nm)}<button class="btn gold" data-next="1">${L("▶ בינתיים: המשימה הבאה")}</button><button class="btn ghost" data-sample="${esc(x.type)}">${L("📸 צילום מחדש")}</button></div>`;
     if(x.st==="fix")return `<div class="ban red">${L("✕ משה ביקש לתקן את מארז הדוגמה{0}",nm)}${x.note?`: <b>${esc(N(x.note))}</b>`:""}<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 תיקנתי – צילום ושליחה שוב")}</button></div>`;
     return `<div class="ban bl">${L("📸 <b>מארז דוגמה{0}:</b> אורזים מארז אחד בדיוק כמו שהלקוח יקבל אותו (מעוצב, סגור, עם כל התוספות) ומצלמים.",nm)}<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 צילום מארז הדוגמה ושליחה למשה")}</button></div>`;}).join(""):"";
   const C=o.needCarton&&(!o.needSample||o.sampleOk)?(o.carton?`<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">${L("✅ הקרטון הגדול הראשון צולם")}</div>`
@@ -511,6 +516,42 @@ function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode=
         toast(boxes>=left?L("🚚 סומן שיצא"):L("🚚 יצאו {0} – נשארו {1}",boxes,left-boxes));if(boxes>=left)closeM();else openOrder(o.id);}
       else{b.disabled=false;b.textContent=L("✓ אישור");}}
     catch(e){toast(L("לא נשמר: {0}",LE(e.message)),5000);b.disabled=false;b.textContent=L("✓ אישור");}};}
+// ---------- the courier arrived: every packed order (not self-pickup) goes out in one go ----------
+const readyOut=()=>ORD.filter(o=>!o.paused&&o.ful==="ready"&&o.dlvMode!=="pickup"&&o.boxes-(o.shipped||0)>0);
+function courBtn(){const b=$("#courBtn");if(!b)return;const n=readyOut().length;b.hidden=!n;b.textContent=L("🚚 השליח הגיע ({0})",n);}
+$("#courBtn").onclick=()=>courierForm();
+function courierForm(){const L0=readyOut();if(!L0.length){toast(L("אין הזמנות ארוזות שמחכות לשליח"));return;}
+  let couriers=[];try{couriers=JSON.parse(localStorage.getItem("noya_wh_cour")||"[]");}catch(e){}
+  const m=modal();openId=null;FORM=true;let photo="";const sel=new Set(L0.filter(o=>!o.needAddr).map(o=>o.id));
+  m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:24px">${L("🚚 השליח הגיע – מה יוצא?")}</b><button class="btn ghost" id="cX" style="min-height:44px">✕</button></div>
+    <p style="color:#7a6656;margin:4px 0 10px">${L("כל ההזמנות הארוזות מסומנות. מורידים סימון ממה שלא יוצא עכשיו.")}</p>
+    <div class="ol">${L0.map(o=>`<label><input type="checkbox" data-co="${esc(o.id)}" ${sel.has(o.id)?"checked":""} ${o.needAddr?"disabled":""}><span>${L("<b>{0}</b> · {1} מארזים",esc(N(o.org)),o.boxes-(o.shipped||0))}${o.city?" · "+esc(N(o.city)):""}${o.needAddr?` <span class="pill or">${L("📎 ממתין לכתובות")}</span>`:""}</span></label>`).join("")}</div>
+    <label class="f"><span>${L("מי לוקח? (חברת שליחויות / שליח)")}</span>${couriers.length?`<span class="chips" style="margin-bottom:6px">${couriers.map(c=>`<button type="button" data-cw="${esc(c)}">${esc(c)}</button>`).join("")}</span>`:""}<input id="cW" value="${esc(couriers[0]||"")}" placeholder="${L("למשל: צ׳יטה, HFD, שליח של משה")}"></label>
+    <label class="f"><span>${L("📸 תמונה של המשלוח (לא חובה)")}</span><input id="cP" type="file" accept="image/*" capture="environment" hidden><span class="btn ghost" style="display:block;text-align:center;font-size:20px">${L("📸 צילום")}</span></label><img id="cPv" class="shot" hidden alt="">
+    <div class="dock"><button class="btn ok" id="cGo"></button></div></div>`;
+  const upd=()=>{const n=[...sel].length,bx=L0.filter(o=>sel.has(o.id)).reduce((t,o)=>t+o.boxes-(o.shipped||0),0);$("#cGo").textContent=L("✓ יצאו {0} הזמנות · {1} מארזים",n,bx);$("#cGo").disabled=!n;};upd();
+  const cwOn=()=>m.querySelectorAll("[data-cw]").forEach(x=>x.classList.toggle("on",x.dataset.cw===$("#cW").value));cwOn();$("#cW").oninput=cwOn;
+  m.querySelectorAll("[data-cw]").forEach(b=>b.onclick=e=>{e.preventDefault();$("#cW").value=b.dataset.cw;cwOn();});
+  m.querySelectorAll("[data-co]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.co):sel.delete(c.dataset.co);upd();});
+  $("#cX").onclick=closeM;
+  $("#cP").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await compress(f);$("#cPv").src=photo;$("#cPv").hidden=false;e.target.nextElementSibling.textContent=L("📸 צילום מחדש");}catch(err){toast(L("לא הצלחתי לקרוא את התמונה"));}};
+  $("#cGo").onclick=async()=>{const courier=($("#cW").value||"").trim();if(!courier){toast(L("מי לוקח את המשלוח?"));return;}if(!navigator.onLine){toast(L("צריך חיבור לאינטרנט כדי לסמן יציאה"));return;}
+    const b=$("#cGo");b.disabled=true;b.textContent=L("שולח…");let url="",ok=0;
+    try{if(photo){const j=await api("whphoto",{id:[...sel][0],data:photo});url=j.url;}}catch(e){}
+    for(const id of [...sel]){const o=ORD.find(x=>x.id===id);if(!o)continue;if(await act({action:"ship",id,boxes:o.boxes-(o.shipped||0),cartons:0,courier,track:"",photo:url},{online:true}))ok++;}
+    couriers=[courier,...couriers.filter(c=>c!==courier)].slice(0,8);try{localStorage.setItem("noya_wh_cour",JSON.stringify(couriers));}catch(e){}
+    closeM();toast(L("🚚 יצאו {0} הזמנות",ok),5000);draw();};}
+// ---------- notifications on this tablet: a new order to pack, Moshe's answer on a sample – even with the screen off ----------
+const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+async function bellState(){const b=$("#bellBtn");if(!b||!pushOk()){if(b)b.hidden=true;return;}
+  try{const reg=await navigator.serviceWorker.getRegistration("/");const s=reg&&await reg.pushManager.getSubscription();b.hidden=!!(s&&Notification.permission==="granted");}catch(e){b.hidden=false;}}
+async function bellOn(quiet){try{if(Notification.permission!=="granted"&&await Notification.requestPermission()!=="granted"){if(!quiet)toast(L("ההתראות חסומות בהגדרות של הטאבלט"),6000);return;}
+    const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;const j=await api("whsub",{qs:"&k=1"});if(!j.vapid)throw new Error("no key");
+    const key=Uint8Array.from(atob(j.vapid.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((j.vapid.length+3)%4)),c=>c.charCodeAt(0));
+    let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    await api("whsub",{sub:s.toJSON(),lang:LANG});if(!quiet)toast(L("🔔 ההתראות הופעלו בטאבלט הזה"),5000);}catch(e){if(!quiet)toast(L("לא הצלחתי להפעיל התראות: {0}",e.message),6000);}bellState();}
+$("#bellBtn").onclick=()=>bellOn();
+if(pushOk())navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.noya==="wh"&&!$("#app").hidden)load();});
 // ---------- pick list in rounds: choose the orders, then pick everything for them by product family, ticking as you go ----------
 let pickSel=null;
 $("#pickBtn").onclick=()=>pickChoose();
