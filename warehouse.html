@@ -52,6 +52,9 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 .f[hidden]{display:none!important}.trk{background:none;border:0;color:var(--soft);font:inherit;font-size:16px;text-decoration:underline;padding:4px 0;cursor:pointer}
 .day{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px 0}.day .t{background:var(--paper);border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 2px 8px rgba(43,29,20,.06);font-size:17px}
 .day .t small{display:block;font-weight:600;color:var(--soft);font-size:13px}.day .t.red{background:#fde3df;color:var(--bad)}.day .t.gr{background:#e1f2e6;color:var(--ok)}
+.board.rows{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px;overflow:visible}.tabs.wide{display:flex}
+.card.rowc{display:flex;align-items:center;gap:12px;margin:0;padding:8px 12px;min-height:58px;border-radius:12px}.rowc .ref{font-size:12px;min-width:62px}.rowc .org{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowc .bx{font-weight:800;font-size:16px;white-space:nowrap}.rowc .meta{flex-wrap:nowrap;gap:5px}.rowc .pill{font-size:12.5px;padding:1px 8px;white-space:nowrap}.rowc .mini{width:46px;height:6px;border-radius:9px;background:#eee3d2;overflow:hidden;flex:0 0 auto}.rowc .mini i{display:block;height:100%;background:var(--ok)}
 .card.paused{opacity:.75;border-color:#c9b8a3;border-style:dashed}.card.test{background:repeating-linear-gradient(135deg,#fffdf9 0 18px,#f7f1e6 18px 36px)}
 .ban{border-radius:14px;padding:12px 14px;margin:8px 0;font-size:18px;font-weight:700}.ban.or{background:#fff0d9;color:var(--warn);border:2px solid #f0c58a}.ban.red{background:#fde3df;color:var(--bad);border:2px solid #e8a29a}.ban.bl{background:#e8eef8;color:#2c4a7a;border:2px solid #b9c9e4}.ban .btn{margin-top:8px;width:100%}
 .cnt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#faf4ea;border-radius:14px;padding:12px;margin:10px 0}.cnt .n{font-size:26px;font-weight:800;min-width:130px}.cnt .btn{min-height:48px;padding:8px 14px}
@@ -351,8 +354,18 @@ function draw(){drawDay();courBtn();const by={todo:[],doing:[],ready:[],out:[],o
   const C=COLS();if(!TAB)TAB=by.doing.some(inTeam)?"doing":"todo";
   $("#tabs").innerHTML=C.map(([k,l])=>`<button data-tab="${k}" class="${k===TAB?"on":""}">${l}<span>${by[k].length}</span></button>`).join("");
   $("#tabs").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;draw();});
-  const show=narrow?C.filter(([k])=>k===TAB):C;$("#board").className="board"+(narrow?" one":"");
-  $("#board").innerHTML=show.map(([k,l])=>`<section class="col">${narrow?"":`<h2>${l}<span>${by[k].length}</span></h2>`}${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+  if(!narrow){$("#tabs").className="tabs wide";$("#board").className="board rows";   // tablet: one tab at a time, a short row per order – all of them on one screen
+    $("#board").innerHTML=by[TAB].map(row).join("")||'<p style="color:#a8957f;text-align:center;grid-column:1/-1">—</p>';return;}
+  $("#tabs").className="tabs";const show=C.filter(([k])=>k===TAB);$("#board").className="board one";
+  $("#board").innerHTML=show.map(([k,l])=>`<section class="col">${by[k].map(card).join("")||'<p style="color:#a8957f;text-align:center">—</p>'}</section>`).join("");}
+// one order as a short row (tablet list)
+function row(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready","shipped"].includes(o.ful)&&!o.paused,ni=openIss(o).length;
+  const prog=o.ful==="ready"||o.ful==="shipped"?100:o.packed>0?Math.round(o.packed/(o.boxes||1)*100):nItems(o)?Math.round(nDone(o)/nItems(o)*100):0;
+  const st=o.paused?`<span class="pill or">${L("⏸ הוחזרה למשה")}</span>`:o.ful==="engrave"?`<span class="pill or">${L("✨ מחכה לחריטה")}</span>`
+    :o.needSample&&!o.sampleOk?(o.samples.some(x=>x.st==="fix")?`<span class="pill red">${L("✕ לתקן מארז דוגמה")}</span>`:o.samples.some(x=>x.st==="wait")?`<span class="pill or">${L("📸 מחכה לאישור דוגמה")}</span>`:""):"";
+  return `<div class="card rowc${urg?" urgent":""}${o.paused?" paused":""}${o.test?" test":""}" data-id="${esc(o.id)}"><span class="ref">${esc(o.ref)}</span><span class="org">${esc(N(o.org))}</span>
+    <span class="meta">${st}${o.changed?`<span class="pill or">${L("🔄 עודכנה")}</span>`:""}${o.needAddr?`<span class="pill or">📎</span>`:""}${!o.hasImg&&!o.paused&&o.ful!=="shipped"?`<span class="pill red">📸✕</span>`:""}${ni?`<span class="pill red">⚠️ ${ni}</span>`:""}${o.take&&o.ful!=="shipped"?`<span class="pill gr">👥 ${esc(teamTxt(o))}</span>`:""}
+    ${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${packTxt(d)}</span>`:""}</span><span class="bx">📦 ${o.boxes}</span><span class="mini"><i style="width:${prog}%"></i></span></div>`;}
 let rsz;window.addEventListener("resize",()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$("#app").hidden)draw();},200);});
 $("#q").oninput=()=>draw();$("#nextBtn").onclick=()=>nextTask();
 function card(o){const d=daysTo(o.packBy||o.date),urg=d!==null&&d<=0&&!["ready","shipped"].includes(o.ful)&&!o.paused;
@@ -573,7 +586,7 @@ function pickList(){const tr=L,Ls=ORD.filter(o=>pickSel&&pickSel.has(o.id)),sum=
   const m=modal();
   m.innerHTML=`<div class="box pick"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:24px">${L("🧺 רשימת ליקוט")}</b><span class="noprint"><button class="btn ghost" id="pPr" style="min-height:44px">${L("🖨 הדפסה")}</button> <button class="btn ghost" id="pX" style="min-height:44px">✕</button></span></div>
     <p style="color:#7a6656;margin:4px 0 10px">${tr("ל-{0} הזמנות: {1}. לוחצים על שורה כשהמוצר הוצא מהמדף.",Ls.length,Ls.map(o=>esc(N(o.org))).join(" · "))}${Ls.some(o=>o.packed)?tr(" בהזמנות שחלקן כבר נארזו – רק מה שנשאר."):""}</p>
-    ${Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0],"he",{numeric:true})).map(([c,rs])=>`<h3>${esc(c.startsWith("📍")?c:c==="אחר"?tr("אחר"):c==="אריזה"?tr("אריזה"):N(c))}</h3><table>${rs.sort((a,b)=>hasLoc?String(a.loc).localeCompare(String(b.loc),"he",{numeric:true}):b.qty-a.qty).map(r=>`<tr class="${done[r.k]?"on":""}" data-pk="${esc(r.k)}"><td>${done[r.k]?"✅ ":"⬜ "}${thumb(r)}${r.loc?`<span class="loc">${esc(r.loc)}</span> `:""}${NM(r.name)}<small style="color:#7a6656">${tr("{0} הזמנות",r.n)}</small></td><td class="n">${r.qty.toLocaleString("en-US")}</td></tr>`).join("")}</table>`).join("")||`<p>${tr("אין מה ללקט 🎉")}</p>`}
+    ${Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0],"he",{numeric:true})).map(([c,rs])=>`<h3>${esc(c.startsWith("📍")?c:c==="אחר"?tr("אחר"):c==="אריזה"?tr("אריזה"):N(c))}</h3><table>${rs.sort((a,b)=>hasLoc?String(a.loc).localeCompare(String(b.loc),"he",{numeric:true}):b.qty-a.qty).map(r=>`<tr class="${done[r.k]?"on":""}" data-pk="${esc(r.k)}"><td>${done[r.k]?"✅ ":"⬜ "}${thumb(r)}${r.loc?`<span class="loc">${esc(r.loc)}</span> `:""}${NM(r.name)}<small style="color:#7a6656;display:block;margin-inline-start:54px">${tr("{0} הזמנות",r.n)}</small></td><td class="n">${r.qty.toLocaleString("en-US")}</td></tr>`).join("")}</table>`).join("")||`<p>${tr("אין מה ללקט 🎉")}</p>`}
     <div class="acts noprint"><button class="btn ghost full" id="pBack">${tr("← שינוי ההזמנות בסבב")}</button></div></div>`;
   $("#pX").onclick=closeM;$("#pPr").onclick=()=>window.print();$("#pBack").onclick=pickChoose;
   m.querySelectorAll("[data-pk]").forEach(tr=>tr.onclick=()=>{const k=tr.dataset.pk;if(done[k])delete done[k];else done[k]=1;try{localStorage.setItem(key,JSON.stringify(done));}catch(e){}pickList();});}
