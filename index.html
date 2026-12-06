@@ -1325,6 +1325,7 @@ body.v-build .ag-bar{bottom:calc(88px + env(safe-area-inset-bottom));left:auto!i
 .client-logo img{height:34px;max-width:96px;object-fit:contain;display:block}
 .client-logo span{font-size:11px;color:#7a5a48;white-space:nowrap}
 .sum-img{position:relative}
+.sum-reveal{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);border:1px solid #e3c58d;background:linear-gradient(135deg,#c9a46a,#a7803f);color:#fff;border-radius:999px;padding:11px 22px;font:700 15px var(--body);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap}
 .il-modal{position:fixed;inset:0;z-index:10080;background:rgba(31,19,13,.55);display:flex;align-items:center;justify-content:center;padding:14px}.il-modal[hidden]{display:none}
 .il-card{position:relative;background:#fffaf3;border-radius:18px;padding:18px 18px 14px;width:min(520px,100%);max-height:92vh;overflow:auto;color:#3f271c;text-align:center}
 .il-card h3{margin:0 0 4px;font-size:21px}.il-sub{margin:0 0 8px;font-size:14.5px;color:#7a5a48}.il-sub b{color:#3f271c}
@@ -1530,7 +1531,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
   <section class="sum-box">
     <button class="back" id="backBtn">→ חזרה לעריכת המארז</button>
     <div class="ag-edit-ban" id="agEditBan" hidden></div>
-    <div class="sum-img"><img id="sumImg" alt="תמונת המארז שבניתם"></div>
+    <div class="sum-img"><img id="sumImg" alt="תמונת המארז שבניתם"><button type="button" class="sum-reveal" id="sumReveal" hidden>✨ חשפו את המארז המעוצב</button></div>
     <button class="wa-share wide" id="sumShare"><svg class="wa-ico" viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.3 19.4L3 29l6.8-1.8A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.8.8a3.2 3.2 0 0 0 2.1-1.5 2.6 2.6 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg>שתפו לאישור בוואטסאפ</button>
     <button type="button" class="save-box" data-save>💾 שמרו לי את המארז <small>וחזרו אליו מכל מכשיר</small></button>
     <h2 id="sumH">המארז שלכם</h2>
@@ -3643,12 +3644,23 @@ function showView(v){
   sheet.classList.remove("open");scrim.classList.remove("open");window.scrollTo(0,0);
   if(v==="build")requestAnimationFrame(()=>recompose(false));
 }
-function boxImage(){return (!aiImg.hidden&&aiImg.src)?aiImg.src:cvShot();}
+const hasDesigned=()=>!aiImg.hidden&&!!aiImg.src;
+function boxImage(){return hasDesigned()?aiImg.src:veiledShot();}
+// before the designed picture is revealed the raw builder scene is never shown: blurred, darkened, with a short branded line
+function veiledShot(){try{const W=1200,H=900,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle="#2a1a12";x.fillRect(0,0,W,H);
+  x.filter="blur(28px) brightness(.5) saturate(.8)";const s=Math.max(W/cv.width,H/cv.height)*1.15;x.drawImage(cv,(W-cv.width*s)/2,(H-cv.height*s)/2,cv.width*s,cv.height*s);x.filter="none";
+  const g=x.createRadialGradient(W/2,H/2,80,W/2,H/2,W*.7);g.addColorStop(0,"rgba(30,18,12,.35)");g.addColorStop(1,"rgba(20,12,8,.85)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle="rgba(214,182,122,.55)";x.lineWidth=2;x.strokeRect(40,40,W-80,H-80);
+  x.textAlign="center";x.direction="rtl";x.fillStyle="#e3c58d";x.font='600 34px "Assistant","Segoe UI",Arial,sans-serif';x.fillText("✦  נויה במתנה  ✦",W/2,H/2-90);
+  x.fillStyle="#fbf3e6";x.font='700 72px "Frank Ruhl Libre","David Libre",Georgia,serif';x.fillText("המארז המעוצב שלכם",W/2,H/2+10);
+  x.fillStyle="rgba(251,243,230,.8)";x.font='400 34px "Assistant","Segoe UI",Arial,sans-serif';x.fillText("נבנה בהתאמה אישית · נחשף באישור ההזמנה",W/2,H/2+80);
+  return c.toDataURL("image/jpeg",.88);}catch(e){return "";}}
 function openSummary(){
   if(BTYPES&&!cart.size){const f=btFilled();if(f.length){btSwitch(f[0]);}}
   if(!cart.size){showToast("הוסיפו לפחות מוצר אחד למארז");return;}
   if(BTYPES)btLeave();
-  $("sumImg").src=boxImage();
+  $("sumImg").src=boxImage();$("sumReveal").hidden=hasDesigned()||!aiAvailable;
   renderEng();renderSumLines();syncDlv();
   boxes=Math.max(1,boxes);renderQty();showView("sum");
   prepOrderImage();
@@ -3827,6 +3839,7 @@ $("qInc").onclick=()=>{boxes++;renderQty();};
 $("qDec").onclick=()=>{boxes=Math.max(1,boxes-1);renderQty();};
 $("qBoxes").oninput=e=>{const v=parseInt(e.target.value,10);if(v>0){boxes=Math.min(10000,v);renderQty();}};
 $("backBtn").onclick=()=>showView("build");
+$("sumReveal").onclick=()=>{showView("build");setTimeout(()=>generateAi(false),250);};
 $("sumShare").onclick=()=>shareWhatsApp($("sumImg").src);
 
 // Short form: only name, phone and organisation are required. Each field shows its own message as soon as it is left.
