@@ -1299,6 +1299,8 @@ h1.brand{margin:0;line-height:1.2}
 .ag-ord.locked{opacity:.65}.ag-lock{font-size:20px}
 body.ag-mode #sumView .ori-sc,body.ag-mode #sumView [data-call],body.ag-mode #sumView [data-save],body.ag-mode #sumView .trust,body.ag-mode #clientsSum,body.ag-mode .seo-about,body.ag-mode .seo-faq,body.ag-mode #doneView .ori-sc,body.ag-mode #doneView .tell,body.ag-mode .wa-fab{display:none!important}
 body.ag-mode{padding-bottom:56px}
+.ag-top{background:linear-gradient(90deg,#3b2a20,#5a3f2c);color:#f3e3c3;text-align:center;padding:9px 12px;font:600 15px var(--body);border-bottom:2px solid #c9a24f}.ag-top b{color:#ffd98a;font-size:17px}
+@media (max-width:760px){.ag-top .lg{display:none}}
 .ag-bar{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));left:50%!important;transform:translateX(-50%);white-space:nowrap;z-index:90}
 body.v-build .ag-bar{bottom:calc(88px + env(safe-area-inset-bottom));left:auto!important;right:8px;transform:none;padding:5px 10px}body.v-build .ag-bar .lg{display:none}
 .ag-badge{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#d23b2f;color:#fff;font-size:11px;text-align:center;margin-inline-start:2px;padding:0 4px;text-decoration:none}.ag-badge[hidden]{display:none}#agBell{text-decoration:none}
@@ -3893,6 +3895,7 @@ const AG_NAME_KEY="noya_ag_name";
 function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);name?sessionStorage.setItem(AG_TAB_KEY,"1"):sessionStorage.removeItem(AG_TAB_KEY);}catch(e){}
   if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
   let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 <span class="lg">מצב יועצת: </span>${esc(name)}<button type="button" id="agBell" aria-label="עדכונים">🔔<b id="agBadge" class="ag-badge" hidden></b></button><button type="button" id="agMine">📋<span class="lg"> ההזמנות שלי</span></button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;$("agBell").onclick=()=>agFeedOpen();setTimeout(()=>{try{agFeedLoad();}catch(e){}},300);}else if(b)b.remove();
+  let tp=$("agTop");if(name){if(!tp){tp=document.createElement("div");tp.id="agTop";tp.className="ag-top";document.body.prepend(tp);}tp.innerHTML=`🧑‍💼 יועץ/ת מארזים מחובר/ת: <b>${esc(name)}</b><span class="lg"> · כל מחיר והזמנה נרשמים על השם הזה</span>`;}else tp&&tp.remove();
   try{agUI();renderSumLines();renderQty();}catch(e){}}
 function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!agOn())return;
   const list=listPer(),inp=$("agIn");$("agWho").textContent="· "+AG.name+(BTYPES?` · מארז "${BTYPES[btCur].name}"`:"");
