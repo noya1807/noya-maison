@@ -421,6 +421,32 @@ function orderMail(o) {
      ${o.text ? `<pre style="white-space:pre-wrap;font-family:Arial,sans-serif;background:#faf6f1;padding:10px;border-radius:8px">${escH(String(o.text).slice(0, 4000))}</pre>` : ""}
      <p>היא כבר ממתינה בממשק הניהול ← הזמנות (לחצו "בדיקת הזמנות חדשות").</p></div>`);
 }
+// ---------- a consultant changed an order ("ההזמנות שלי"): e-mail to Moshe, like a new order, with what changed ----------
+function agItemsOf(x) { const m = new Map(); if (!x) return m;
+  if (Array.isArray(x.lines)) { x.lines.forEach(l => m.set((l.type ? l.type + ": " : "") + String(l.name || "").replace(/^אריזה:\s*/, "אריזה: "), +l.perBox || 1)); return m; }
+  const T = Array.isArray(x.types) && x.types.length ? x.types : [{ name: "", items: x.items, pack: x.pack }];
+  T.forEach(t => { const p = t.name ? t.name + ": " : ""; (t.items || []).forEach(([, nm, q]) => m.set(p + String(nm || ""), +q || 1)); if (t.pack?.name) m.set(p + "אריזה: " + t.pack.name, 1); }); return m; }
+function agChanges(prev, dbo, o) {
+  const was = prev || dbo, ch = []; if (!was) return ch;
+  const A = agItemsOf(prev || dbo), B = agItemsOf(o);
+  B.forEach((q, k) => { if (!A.has(k)) ch.push(`➕ ${k}${q > 1 ? ` × ${q}` : ""}`); else if (A.get(k) !== q) ch.push(`🔁 ${k}: ${A.get(k)} ← ${q} למארז`); });
+  A.forEach((q, k) => { if (!B.has(k)) ch.push(`➖ ${k}`); });
+  const wb = +(prev ? prev.boxes : dbo.boxes) || 0; if (wb !== (+o.boxes || 0)) ch.push(`📦 מארזים: ${wb} ← ${+o.boxes || 0}`);
+  const wt = +(prev ? prev.total : dbo.gross) || 0; if (Math.abs(wt - (+o.total || 0)) > 0.5) ch.push(`💰 סה״כ כולל מע״מ: ₪${Math.round(wt).toLocaleString("he-IL")} ← ₪${Math.round(+o.total || 0).toLocaleString("he-IL")}`);
+  const wm = prev ? prev.dlv?.mode : dbo.dlvMode; if ((wm || "") !== (o.dlv?.mode || "")) ch.push(`🚚 אספקה: ${wm || "—"} ← ${o.dlv?.name || o.dlv?.mode || "—"}`);
+  const wd = String((prev ? prev.date : dbo.date) || "").slice(0, 10); if (wd !== String(o.date || "").slice(0, 10)) ch.push(`📅 תאריך: ${wd || "—"} ← ${String(o.date || "").slice(0, 10) || "—"}`);
+  const wc = (prev || dbo).customer || {}, nc = o.customer || {}; if (["name", "phone", "email", "org", "vat"].some(k => String(wc[k] || "") !== String(nc[k] || ""))) ch.push("👤 פרטי הלקוח עודכנו");
+  return ch; }
+function agEditMail(o, ch) {
+  const c = o.customer || {}, e = o.agEdit || {}, n = Math.max(1, +o.boxes || 1), who = [c.org, c.name].filter(Boolean).join(" · ") || "לקוח";
+  return notify(`${o.test ? "🧪 תרגול · " : ""}✏️ עדכון הזמנה ${o.ref} – ${who} · ${escH(e.by)} עדכנה${e.wasApproved ? " · חוזרת לאישורך" : ""}`,
+    `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#3f271c">
+     <p style="font-size:17px"><b>✏️ ${escH(e.by)} עדכנה את הזמנה ${escH(o.ref)}</b></p>
+     ${e.wasApproved ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px"><b>ההזמנה הייתה מאושרת – העדכון החזיר אותה לאישור שלך.</b> המחסן לא מתחיל להכין אותה עד שתאשר שוב.</p>` : ""}
+     <p>👤 ${escH(c.name)}${c.org ? ` · ${escH(c.org)}` : ""}${c.phone ? `<br>📞 ${escH(c.phone)}` : ""}<br>📦 ${n} מארזים${+o.total ? ` · סה״כ ₪${Math.round(+o.total).toLocaleString("he-IL")} כולל מע״מ` : ""}</p>
+     <p><b>מה השתנה:</b></p><ul style="margin:0 0 10px;padding-inline-start:20px">${(ch.length ? ch : ["לא זוהה שינוי בתוכן ההזמנה"]).map(t => `<li>${escH(t)}</li>`).join("")}${e.note ? `<li>💬 ${escH(e.note)}</li>` : ""}</ul>
+     ${o.text ? `<p><b>ההזמנה המעודכנת:</b></p><pre style="white-space:pre-wrap;font-family:Arial,sans-serif;background:#faf6f1;padding:10px;border-radius:8px">${escH(String(o.text).slice(0, 4000))}</pre>` : ""}
+     <p><a href="https://build.noyaglobal.com/admin?ref=${encodeURIComponent(o.ref)}">פתיחת ההזמנה בממשק הניהול</a></p></div>`); }
 // ---------- morning digest (Vercel Cron ~07:30 Israel): what is stuck today, by e-mail ----------
 function digestOf(db) {
   const now = Date.now(), H = 36e5, D = 864e5, orders = Array.isArray(db?.orders) ? db.orders.filter(o => !o.test) : [];
@@ -758,8 +784,9 @@ export default async function handler(req, res) {
       if (o.agreed && typeof o.agreed === "object") o.agreed = { by: u.name, listGoods: +o.agreed.listGoods || 0, goods: +o.agreed.goods || 0, verified: true }; else delete o.agreed;
       await put(`${INBOX_PREFIX}${ref.replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       const older = inbox.filter(x => x.ref === ref).map(x => x._url); if (older.length) await del(older).catch(() => {});   // the newest version replaces the earlier ones
+      const ch = agChanges(ib, dbo, o); await agEditMail(o, ch).catch(() => {});
       const c = o.customer || {}, tst = o.test ? "🧪 תרגול · " : "";
-      await ntfyPush(`${tst}✏️ ${u.name} עדכנה הזמנה · ${c.org || c.name || ref}`, `${ref} · ${+o.boxes || 0} מארזים${o.agEdit.wasApproved ? " · ההזמנה אושרה קודם – חוזרת לאישור שלך" : ""}${o.agEdit.note ? " · " + o.agEdit.note : ""}`, undefined, "https://build.noyaglobal.com/admin?ref=" + encodeURIComponent(ref)).catch(() => {});
+      await ntfyPush(`${tst}✏️ ${u.name} עדכנה הזמנה · ${c.org || c.name || ref}`, `${ref} · ${ch.length ? ch.slice(0, 3).join(" · ") : `${+o.boxes || 0} מארזים`}${o.agEdit.wasApproved ? " · חוזרת לאישור שלך" : ""}${o.agEdit.note ? " · " + o.agEdit.note : ""}`, undefined, "https://build.noyaglobal.com/admin?ref=" + encodeURIComponent(ref)).catch(() => {});
       res.status(200).json({ ok: true, ref, wasApproved: o.agEdit.wasApproved }); return;
     }
     if (a === "whlogout") { res.setHeader("Set-Cookie", `${WH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
