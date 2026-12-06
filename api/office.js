@@ -1061,6 +1061,14 @@ export default async function handler(req, res) {
       try { const r = await fetch("https://api.icount.co.il/api/v3.php/" + m, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify(b.body || {}) });
         const j = await r.json().catch(() => ({})); delete j.api; res.status(200).json(j); } catch (e) { res.status(200).json({ status: false, reason: String(e.message || e) }); } return;
     }
+    if (a === "icountcancel" && req.method === "POST") {   // owner only: cancel an iCount ORDER that a newer order replaced (never a tax document)
+      const tok = process.env.ICOUNT_TOKEN; if (!tok) { res.status(200).json({ ok: false, error: "חסר ICOUNT_TOKEN ב-Vercel" }); return; }
+      const b = await readBody(req) || {}; const docnum = String(b.docnum || "").replace(/\D/g, "");
+      if (!docnum) { res.status(400).json({ ok: false, error: "חסר מספר מסמך" }); return; }
+      try { const r = await fetch("https://api.icount.co.il/api/v3.php/doc/cancel", { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ doctype: "order", docnum: +docnum, reason: String(b.reason || "הוחלפה בהזמנה מעודכנת").slice(0, 200) }) });
+        const j = await r.json().catch(() => ({})); res.status(200).json(r.ok && j.status !== false ? { ok: true } : { ok: false, error: j.reason || j.message || j.error_description || j.error || ("status " + r.status) });
+      } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
     if (a === "icount" && req.method === "POST") {   // owner only: create a document in iCount from an approved order (token in ICOUNT_TOKEN, set by the owner in Vercel)
       const tok = process.env.ICOUNT_TOKEN; if (!tok) { res.status(200).json({ ok: false, error: "חסר ICOUNT_TOKEN ב-Vercel" }); return; }
       const b = await readBody(req) || {};
