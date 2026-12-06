@@ -627,8 +627,12 @@ export default async function handler(req, res) {
       const T = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
       const host = "https://" + (req.headers["x-forwarded-host"] || req.headers.host || "build.noyaglobal.com");
       await Promise.all([
-        (async () => { try { const r = await T(fetch(host + "/?watch=" + Date.now(), { cache: "no-store" })); const t = r.ok ? await r.text() : "";
-          add("site", "הבונה באוויר", r.ok && t.includes("נויה"), r.ok ? "" : "status " + r.status, "לבדוק ב-Vercel שהפרויקט פעיל ושהתשלום תקין"); } catch (e) { add("site", "הבונה באוויר", false, e.message, "לבדוק ב-Vercel"); } })(),
+        // checked at the public address customers use: the cron runs on the deployment's internal address, which Vercel's protection
+        // sends to its login page (looked like "the builder is down" while it was up). One retry before an alarm.
+        (async () => { try { const get = async () => { const r = await T(fetch("https://build.noyaglobal.com/?watch=" + Date.now(), { cache: "no-store" })); return { r, t: r.ok ? await r.text() : "" }; };
+          let { r, t } = await get(); if (!(r.ok && t.includes("נויה"))) { await new Promise(z => setTimeout(z, 8000)); ({ r, t } = await get()); }
+          const ok = r.ok && t.includes("נויה");
+          add("site", "הבונה באוויר", ok, ok ? "" : !r.ok ? "status " + r.status : `הדף נטען אבל בלי הבונה (${String(r.url || "").slice(0, 80)})`, "לבדוק ב-Vercel שהפרויקט פעיל ושהתשלום תקין"); } catch (e) { add("site", "הבונה באוויר", false, e.message, "לבדוק ב-Vercel"); } })(),
         (async () => { const k = process.env.OPENAI_API_KEY; if (!k) { add("openai", "המעצב (OpenAI)", false, "חסר OPENAI_API_KEY", "להגדיר את המפתח ב-Vercel"); return; }
           try { const r = await T(fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${k}` } })); add("openai", "המעצב (OpenAI)", r.ok, r.ok ? "המפתח תקין (את היתרה עצמה בודקים ב-platform.openai.com)" : "status " + r.status, "לבדוק מפתח ויתרה ב-platform.openai.com → Billing"); } catch (e) { add("openai", "המעצב (OpenAI)", false, e.message); } })(),
         (async () => { const t = process.env.ICOUNT_TOKEN; if (!t) { add("icount", "iCount", false, "חסר ICOUNT_TOKEN", "להגדיר ב-Vercel"); return; }
