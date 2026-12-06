@@ -4100,10 +4100,12 @@ document.body.classList.toggle("v-build",!!$("sumView")?.hidden&&!!$("doneView")
 $("agSendMoshe").addEventListener("click",agSendDirect);$("agSendCust").addEventListener("click",agSendCustomer);
 // ---- existing customer: one tap fills the contact and delivery details from her earlier orders ----
 let agCustList=null,agCustIc=0,agCustIcOrg="";   // the iCount card of the customer she picked (cleared if she changes the company / company number)
-async function agCustLoad(){if(agCustList)return agCustList;try{const j=await (await fetch("/api/office?a=agcustomers",{cache:"no-store"})).json();agCustList=j.list||[];}catch(e){agCustList=[];}return agCustList;}
+let agCustAt=0,agCustIcInfo=null;
+async function agCustLoad(){if(agCustList&&Date.now()-agCustAt<60e3)return agCustList;   // fresh every minute (a sync done meanwhile shows up)
+  try{const j=await (await fetch("/api/office?a=agcustomers",{cache:"no-store"})).json();agCustList=j.list||[];agCustIcInfo=j.ic||null;agCustAt=Date.now();}catch(e){agCustList=agCustList||[];}return agCustList;}
 function agCustRender(){const q=($("agCustIn").value||"").trim().toLowerCase(),box=$("agCustRes");if(!agCustList){box.hidden=true;return;}
   const qd=q.replace(/\D/g,""),L=agCustList.filter(c=>!q||[c.org,c.name,c.phone,c.vat,c.email].join(" ").toLowerCase().includes(q)||(qd.length>=5&&[c.phone,c.vat].join(" ").replace(/\D/g,"").includes(qd))).slice(0,8);
-  box.hidden=!L.length&&!q;box.innerHTML=L.length?L.map((c,i)=>`<button type="button" data-cu="${agCustList.indexOf(c)}"><b>${esc(c.org||c.name)}${c.icId?' <span style="color:#2f7a4a;font-weight:600;font-size:12px">✓ iCount</span>':""}</b><small>${esc([c.org?c.name:"",c.phone,c.city].filter(Boolean).join(" · "))}</small></button>`).join(""):`<p class="ag-sub">לא נמצא לקוח כזה – ממלאים למטה כלקוח חדש</p>`;}
+  box.hidden=!L.length&&!q;box.innerHTML=L.length?L.map((c,i)=>`<button type="button" data-cu="${agCustList.indexOf(c)}"><b>${esc(c.org||c.name)}${c.icId?' <span style="color:#2f7a4a;font-weight:600;font-size:12px">✓ iCount</span>':""}</b><small>${esc([c.org?c.name:"",c.phone,c.city].filter(Boolean).join(" · "))}</small></button>`).join(""):`<p class="ag-sub">לא נמצא לקוח כזה – ממלאים למטה כלקוח חדש${agCustIcInfo&&!agCustIcInfo.total?"<br>⚠️ לקוחות iCount עוד לא סונכרנו – בממשק הניהול: לקוחות ← 🔄 סנכרון עכשיו":agCustIcInfo?`<br><span style="opacity:.7">מחפש ב-${agCustList.length} לקוחות (${agCustIcInfo.total} מ-iCount)</span>`:""}</p>`;}
 $("agCustIn").addEventListener("focus",async()=>{await agCustLoad();agCustRender();});
 $("agCustIn").addEventListener("input",agCustRender);
 $("agCustRes").addEventListener("click",e=>{const b=e.target.closest("[data-cu]");if(!b)return;const c=agCustList[+b.dataset.cu];if(!c)return;

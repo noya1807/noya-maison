@@ -944,13 +944,13 @@ export default async function handler(req, res) {
         (db?.orders || []).filter(o => mine(o) && !["lead", "cancelled"].includes(o.status)).forEach(o => add(o.customer, o.dlv, o.dlvMode, o.createdAt));
         inbox.filter(mine).forEach(x => add(x.customer, x.dlv, x.dlv?.mode, x.receivedAt));
         // + every customer in iCount (Moshe, Dec 2026: all consultants see all customers); an order's details win, the iCount card number is attached
-        const own = [...seen.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 300), ic = (await readIcDir()).list || [];
+        const own = [...seen.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 300), icd = await readIcDir(), ic = icd.list || [];
         const kv = c => String(c.vat || "").replace(/\D/g, "").replace(/^0+/, ""), kp = c => String(c.phone || "").replace(/\D/g, "").slice(-9), ko = c => String(c.org || "").replace(/["'״׳\s.,-]/g, "").toLowerCase();
         const idx = new Map(); ic.forEach(c => [kv(c) && "v" + kv(c), kp(c).length === 9 && "p" + kp(c), ko(c).length >= 3 && "o" + ko(c)].filter(Boolean).forEach(k => { if (!idx.has(k)) idx.set(k, c); }));
         const used = new Set(); own.forEach(c => { const m = [kv(c) && "v" + kv(c), kp(c).length === 9 && "p" + kp(c), ko(c).length >= 3 && "o" + ko(c)].filter(Boolean).map(k => idx.get(k)).find(Boolean);
           if (m) { c.icId = m.id; used.add(m.id); for (const f of ["vat", "email", "phone", "city", "street"]) if (!c[f] && m[f]) c[f] = m[f]; } });
         const rest = ic.filter(c => !used.has(c.id)).map(c => ({ org: c.org, name: c.name, phone: c.phone, email: c.email, vat: c.vat, city: c.city, street: c.street, icId: c.id, src: "icount" }));
-        res.status(200).json({ ok: true, list: [...own, ...rest] }); return; }
+        res.status(200).json({ ok: true, list: [...own, ...rest], ic: { at: icd.at || "", total: ic.length } }); return; }
       if (a === "agstats") {   // her sales this month: only orders Moshe approved, before VAT, without shipping
         const V = 1 + (+(db?.settings?.vatRate ?? 18) || 0) / 100, mon = String(req.query.m || "").match(/^\d{4}-\d{2}$/) ? String(req.query.m) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }).slice(0, 7);
         const L = (db?.orders || []).filter(o => !o.test && o.status === "approved" && mine(o) && String(o.approvedAt || "").slice(0, 7) === mon);
