@@ -154,6 +154,21 @@ function whUser(req) { const t = cookieOf(req)[WH_COOKIE]; if (!t || !t.includes
   if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() ? { name: j.name || "מחסן", ph: j.ph || "" } : null; } catch (e) { return null; } }
 // ---------- consultants (יועצות) in the builder: a personal code per consultant (set by Moshe) lets them set the price agreed with the customer ----------
+const PROP_PREFIX = "office/props/";
+async function readProps() { const out = []; try { const { blobs } = await list({ prefix: PROP_PREFIX, limit: 1000 }); const old = [];
+    await Promise.all(blobs.map(async b => { if (Date.now() - new Date(b.uploadedAt).getTime() > 60 * 864e5) { old.push(b.url); return; }
+      try { const r = await fetch(b.url, { cache: "no-store" }); if (r.ok) out.push({ ...JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()), _url: b.url, _at: b.uploadedAt }); } catch (e) {} }));
+    if (old.length) await del(old).catch(() => {}); } catch (e) {}
+  const by = new Map(); out.forEach(x => { const p = by.get(x.k); if (!p) { by.set(x.k, { ...x, _all: [x._url] }); return; } p._all.push(x._url); if (String(x._at) > String(p._at)) by.set(x.k, { ...x, _all: p._all }); });
+  return [...by.values()]; }
+async function readProp(k) { if (!/^[A-Za-z0-9_-]{12,40}$/.test(String(k || ""))) return null; try { const { blobs: all } = await list({ prefix: PROP_PREFIX + k, limit: 20 });   // the store adds a random suffix to the name
+    const blobs = all.filter(b => b.pathname.slice((PROP_PREFIX + k).length).match(/^(-[A-Za-z0-9]+)?\.bin$/));
+    const b = blobs.sort((p, q) => new Date(q.uploadedAt) - new Date(p.uploadedAt))[0]; if (!b) return null; const r = await fetch(b.url, { cache: "no-store" }); if (!r.ok) return null;
+    const p = JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()); if (p.k !== k) return null;
+    return { ...p, _url: b.url, _all: blobs.map(x => x.url) }; } catch (e) { return null; } }
+// every save is a new blob (no stale CDN copy); the older copies of the same link are removed right after
+async function writeProp(p) { const { _url, _all, _at, ...clean } = p; await put(PROP_PREFIX + clean.k + ".bin", encrypt(Buffer.from(JSON.stringify(clean))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+  const old = _all || (_url ? [_url] : []); if (old.length) await del(old).catch(() => {}); }
 const AG_COOKIE = "noya_ag", AG_DAYS = 60; let agFails = [], agLock = 0;
 const agKey = () => crypto.createHash("sha256").update("noya-ag-sess-v1:" + secretBase()).digest();
 const agHashOf = (name, pin) => crypto.createHash("sha256").update("noya-ag:" + String(name || "") + ":" + String(pin || "")).digest("hex");
@@ -736,10 +751,36 @@ export default async function handler(req, res) {
     }
     if (a === "agme") { const u = agCookieUser(req); if (!u) { res.status(200).json({ ok: false }); return; } const { db } = await readDb(); res.status(200).json(agValid(u, db) ? { ok: true, name: u.name } : { ok: false }); return; }
     if (a === "aglogout") { res.setHeader("Set-Cookie", `${AG_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
+    // ----- the customer's approval page (ok.html): the link is the key; no prices of cost, no other customers -----
+    if (a === "propget" || ((a === "propok" || a === "propask") && req.method === "POST")) {
+      const b = req.method === "POST" ? (await readBody(req) || {}) : {}; const p = await readProp(a === "propget" ? req.query.k : b.k);
+      if (!p) { res.status(404).json({ error: "הקישור לא נמצא. בקשו מיועצת המארזים קישור חדש." }); return; }
+      const o = p.order || {}, c = o.customer || {};
+      if (a === "propget") {
+        if (p.st === "wait" && !p.seenAt) { p.seenAt = new Date().toISOString(); await writeProp(p).catch(() => {}); }
+        const T = Array.isArray(o.types) && o.types.length ? o.types : [{ name: "", items: o.items, pack: o.pack, boxes: o.boxes, perBox: o.perBox, cardImg: o.cardImg }];
+        res.status(200).json({ ok: true, st: p.st, by: p.by, at: p.at, okAt: p.okAt || "", ref: o.ref, org: c.org || "", name: c.name || "", boxes: +o.boxes || 0, totalNet: +o.totalNet || 0, total: +o.total || 0,
+          dlv: { name: o.dlv?.name || "", total: +o.dlv?.total || 0, city: o.dlv?.city || "", street: o.dlv?.street || "" }, date: o.date || "", engrave: +o.engrave || 0, card: +o.card || 0,
+          types: T.map(t => ({ name: t.name || "", boxes: +t.boxes || 0, per: +t.perBox || 0, img: t.cardImg || "", items: (t.items || []).map(([, nm, q]) => [String(nm || ""), +q || 1]), pack: t.pack?.name || "" })), test: !!o.test }); return; }
+      if (p.st === "ok") { res.status(200).json({ ok: true, already: true }); return; }
+      if (p.st !== "wait") { res.status(409).json({ error: "ההצעה הזו הוחלפה בהצעה חדשה. בקשו מיועצת המארזים את הקישור העדכני." }); return; }
+      const note = String(b.note || "").trim().slice(0, 600), at = new Date().toISOString(), who = [c.org, c.name].filter(Boolean).join(" · ") || o.ref, tst = o.test ? "🧪 תרגול · " : "";
+      if (a === "propask") { if (!note) { res.status(400).json({ error: "כתבו מה לשנות" }); return; }
+        p.ask = { t: note, at }; await writeProp(p);
+        await ntfyPush(`${tst}💬 ${who} ביקש/ה שינוי בהצעה של ${p.by}`, `${o.ref} · ${note}`).catch(() => {});
+        await notify(`${tst}💬 בקשת שינוי מהלקוח · ${o.ref} – ${who} (הצעה של ${escH(p.by)})`, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>${escH(who)}</b> ביקש/ה שינוי בהצעה ש${escH(p.by)} שלחה (${escH(o.ref)}):</p><p style="background:#faf6f1;padding:10px;border-radius:8px">${escH(note)}</p><p>${escH(p.by)} רואה את הבקשה ב"ההזמנות שלי" בבונה.</p></div>`).catch(() => {});
+        res.status(200).json({ ok: true }); return; }
+      // approved by the customer: becomes a regular order (waiting for Moshe), on the consultant's name
+      const ord = { ...o, via: "custok", receivedAt: at, custOk: { at, note, by: p.by }, text: `✅ הלקוח אישר את ההזמנה בקישור${note ? ` · הערת הלקוח: ${note}` : ""}\n\n${o.text || ""}`.slice(0, 20000) };
+      if (note) ord.notes = [o.notes, "💬 הערת הלקוח באישור: " + note].filter(Boolean).join("\n");
+      await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(ord))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+      p.st = "ok"; p.okAt = at; p.note = note; await writeProp(p);
+      mailedRefs.add(o.ref); await orderMail(ord).catch(() => {}); await orderPush(ord).catch(() => {});
+      res.status(200).json({ ok: true }); return; }
     // ----- consultant: "ההזמנות שלי" – her own orders only; she may change an order until it moves to preparation or a packer takes it.
     //       A change replaces the order under the same number, and an approved order goes back to Moshe for approval again. -----
-    if (a === "agorders" || a === "agorder" || (a === "agupdate" && req.method === "POST")) {
-      const body = a === "agupdate" ? (await readBody(req) || {}) : null;
+    if (a === "agorders" || a === "agorder" || a === "agcustomers" || a === "agstats" || ((a === "agupdate" || a === "agprop") && req.method === "POST")) {
+      const body = req.method === "POST" ? (await readBody(req) || {}) : null;
       const u = agCookieUser(req); const [{ db }, { st }] = await Promise.all([readDb(), readWh()]);
       if (!agValid(u, db)) { res.status(401).json({ error: "צריך להתחבר כיועצת" }); return; }
       const mine = o => !!o && (String(o.agent || "") === u.name || String(o.agreed?.by || "") === u.name);
@@ -752,17 +793,52 @@ export default async function handler(req, res) {
         await Promise.all(blobs.map(async b => { try { const r = await fetch(b.url, { cache: "no-store" }); if (!r.ok) return; const x = JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString());
           if (!["quote", "lead", "call", "addr"].includes(x.kind) && /^NOYA-/i.test(String(x.ref || ""))) inbox.push({ ...x, _url: b.url, _at: b.uploadedAt }); } catch (e) {} })); } catch (e) {}
       const newest = ref => inbox.filter(x => x.ref === ref).sort((p, q) => String(q.receivedAt || q._at).localeCompare(String(p.receivedAt || p._at)))[0] || null;
+      // where an approved order stands (what the consultant tells the customer)
+      const stageOf = o => { if (o.status !== "approved") return ""; const w = st.orders?.[o.id], f = whMerged(o, w), sh = (w?.ships || []).reduce((t, x) => t + (+x.boxes || 0), 0);
+        if (f === "shipped") return "🚚 יצאה ללקוח"; if (sh > 0) return `🚚 יצאו ${sh} מתוך ${+o.boxes || 0}`; if (f === "ready") return "✅ ארוזה ומוכנה";
+        if ((o.fulLog || []).length || whActive(w)) return f === "engrave" ? "✨ בחריטה" : "📦 בהכנה במחסן"; return "✓ אושרה – ממתינה להכנה"; };
+      if (a === "agcustomers") {   // her customers from earlier orders: one tap fills the form
+        const seen = new Map(), add = (c, d, mode, at) => { if (!c || !(c.org || c.name)) return; const k = (String(c.vat || "").replace(/\D/g, "") || String(c.phone || "").replace(/\D/g, "") || (c.org || "") + "|" + (c.name || "")).toLowerCase();
+          const prev = seen.get(k); if (prev && String(prev.at) >= String(at || "")) return;
+          seen.set(k, { org: c.org || "", name: c.name || "", phone: c.phone || "", email: c.email || "", vat: c.vat || "", city: d?.city || "", street: d?.street || "", addrNote: d?.addrNote || "", rcvName: d?.rcvName || "", rcvPhone: d?.rcvPhone || "", dlv: mode || "", at: at || "" }); };
+        (db?.orders || []).filter(o => mine(o) && !["lead", "cancelled"].includes(o.status)).forEach(o => add(o.customer, o.dlv, o.dlvMode, o.createdAt));
+        inbox.filter(mine).forEach(x => add(x.customer, x.dlv, x.dlv?.mode, x.receivedAt));
+        res.status(200).json({ ok: true, list: [...seen.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 300) }); return; }
+      if (a === "agstats") {   // her sales this month: only orders Moshe approved, before VAT, without shipping
+        const V = 1 + (+(db?.settings?.vatRate ?? 18) || 0) / 100, mon = String(req.query.m || "").match(/^\d{4}-\d{2}$/) ? String(req.query.m) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }).slice(0, 7);
+        const L = (db?.orders || []).filter(o => !o.test && o.status === "approved" && mine(o) && String(o.approvedAt || "").slice(0, 7) === mon);
+        const sales = L.reduce((t, o) => t + ((+o.gross || 0) - (+o.shipCharge || 0)) / V, 0), pct = +((db?.settings?.agents || []).find(x => x.name === u.name)?.pct) || 0;
+        const wait = (db?.orders || []).filter(o => !o.test && o.status === "pending" && mine(o)).length;
+        res.status(200).json({ ok: true, month: mon, count: L.length, boxes: L.reduce((t, o) => t + (+o.boxes || 0), 0), sales: Math.round(sales), pct, commission: Math.round(sales * pct / 100), wait }); return; }
+      if (a === "agprop") {   // "שליחה ללקוח לאישור": the order waits behind a private link until the customer approves it
+        const o = body.order; const raw = JSON.stringify(o || {});
+        if (!o || typeof o !== "object" || raw.length > 60000 || !/^NOYA-[A-Z0-9-]{4,24}$/i.test(String(o.ref || ""))) { res.status(400).json({ error: "ההזמנה לא תקינה" }); return; }
+        const dbo = (db?.orders || []).find(x => x.ref === o.ref); if (dbo && !mine(dbo)) { res.status(409).json({ error: "מספר ההזמנה כבר קיים. התחילו מארז חדש." }); return; }
+        if (dbo && dbo.status !== "pending") { res.status(409).json({ error: "ההזמנה כבר אושרה. לשינוי – דרך ההזמנות שלי." }); return; }
+        const k = crypto.randomBytes(12).toString("base64url"), at = new Date().toISOString();
+        o.agent = u.name; delete o.kind; delete o.agEdit; if (o.test) o.test = true; else delete o.test;
+        if (o.agreed && typeof o.agreed === "object") o.agreed = { by: u.name, listGoods: +o.agreed.listGoods || 0, goods: +o.agreed.goods || 0, verified: true }; else delete o.agreed;
+        const props = await readProps(); props.filter(x => x.ref === o.ref && x.st === "wait").forEach(x => { x.st = "old"; x.oldAt = at; });
+        await Promise.all(props.filter(x => x.st === "old" && x.oldAt === at).map(writeProp));
+        await writeProp({ k, ref: o.ref, by: u.name, at, st: "wait", order: o });
+        res.status(200).json({ ok: true, k, url: `https://${String(req.headers.host || "build.noyaglobal.com").replace(/[^a-z0-9.:-]/gi, "")}/ok.html?k=` + k }); return; }
       if (a === "agorders") {
         const since = Date.now() - 120 * 864e5, out = new Map();
         (db?.orders || []).filter(o => mine(o) && ["pending", "approved", "shipped"].includes(o.status) && /^NOYA-/i.test(String(o.ref || "")) && new Date(o.createdAt || 0).getTime() > since).forEach(o => {
           const ib = newest(o.ref);
           out.set(o.ref, { ref: o.ref, org: o.customer?.org || "", name: o.customer?.name || "", boxes: +(ib?.boxes ?? o.boxes) || 0, gross: +(ib?.total ?? o.gross) || 0, date: o.date || "", at: o.createdAt || "",
-            status: ib?.agEdit ? "pending" : o.status, wasApproved: o.status === "approved", lock: lockOf(o), edited: !!(ib?.agEdit || o.agEdited), test: !!o.test }); });
-        inbox.filter(x => mine(x) && !out.has(x.ref)).forEach(x => out.set(x.ref, { ref: x.ref, org: x.customer?.org || "", name: x.customer?.name || "", boxes: +x.boxes || 0, gross: +x.total || 0, date: x.date || "", at: x.receivedAt || x._at || "", status: "pending", lock: "", edited: !!x.agEdit, test: !!x.test }));
+            status: ib?.agEdit ? "pending" : o.status, wasApproved: o.status === "approved", lock: lockOf(o), edited: !!(ib?.agEdit || o.agEdited), test: !!o.test, stage: stageOf(o), custOk: !!o.custOk }); });
+        inbox.filter(x => mine(x) && !out.has(x.ref)).forEach(x => out.set(x.ref, { ref: x.ref, org: x.customer?.org || "", name: x.customer?.name || "", boxes: +x.boxes || 0, gross: +x.total || 0, date: x.date || "", at: x.receivedAt || x._at || "", status: "pending", lock: "", edited: !!x.agEdit, test: !!x.test, custOk: !!x.custOk }));
+        // links sent to customers that are still waiting for their approval (or came back with a change request)
+        (await readProps()).filter(x => x.by === u.name && x.st === "wait" && !out.has(x.ref) && Date.now() - new Date(x.at).getTime() < 45 * 864e5).forEach(x => { const o = x.order || {};
+          out.set(x.ref, { ref: x.ref, org: o.customer?.org || "", name: o.customer?.name || "", boxes: +o.boxes || 0, gross: +o.total || 0, date: o.date || "", at: x.at, status: "prop", lock: "", test: !!o.test, link: `https://${String(req.headers.host || "build.noyaglobal.com").replace(/[^a-z0-9.:-]/gi, "")}/ok.html?k=` + x.k, seen: x.seenAt || "", ask: x.ask || null }); });
         res.status(200).json({ ok: true, me: u.name, orders: [...out.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 80) }); return; }
       const ref = String((a === "agorder" ? req.query.ref : body.ref) || "");
       if (!/^NOYA-[A-Z0-9-]{4,24}$/i.test(ref)) { res.status(400).json({ error: "מספר הזמנה לא תקין" }); return; }
       const dbo = (db?.orders || []).find(o => o.ref === ref), ib = newest(ref);
+      if (!dbo && !ib && a === "agorder") {   // a link still waiting for the customer's approval
+        const pr = (await readProps()).filter(x => x.ref === ref && x.by === u.name && x.st === "wait").sort((p, q) => String(q.at).localeCompare(String(p.at)))[0];
+        if (pr) { res.status(200).json({ ok: true, lock: "", status: "prop", src: pr.order, order: null }); return; } }
       if (!(dbo ? mine(dbo) : mine(ib))) { res.status(404).json({ error: "ההזמנה לא נמצאה ברשימה שלך" }); return; }
       const lock = dbo ? lockOf(dbo) : "";
       if (a === "agorder") {   // what the builder needs to open the order again: the newest version that was sent, and the back-office copy

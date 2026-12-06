@@ -1366,7 +1366,7 @@ function orderFromBuilder(o){
   return {id:uid(),ref:o.ref,...(o.test?{test:true}:{}),agent:String(o.agent||"").slice(0,40),...(/^Q-[A-Z0-9-]{4,24}$/i.test(String(o.quoteRef||""))?{quoteRef:String(o.quoteRef)}:{}),source:isC?`📞 בקשת שיחה – ${callWhen}`:isL?"ליד – לקוח שמר מארז בבונה":isQ?"הצעת מחיר מהבונה":"בונה",createdAt:o.receivedAt||new Date().toISOString(),status:isL?"lead":isQ?"quote":"pending",customer:o.customer||{},boxes,lines,types:typesInfo,link:o.link||"",
     engrave:num(o.engrave)>0,card:num(o.card)>0,dlvMode:mode,dlvName:o.dlv?.name||"",shipCharge:num(o.dlv?.total),gross:num(o.total),date:o.date||"",notes:isC?[`📞 שיחה: ${callWhen}`,o.note?`💬 ${o.note}`:""].filter(Boolean).join("\n"):(o.notes||""),text:o.text||"",
     dlv:{city:o.dlv?.city||"",street:o.dlv?.street||"",addrNote:o.dlv?.addrNote||"",rcvName:o.dlv?.rcvName||"",rcvPhone:o.dlv?.rcvPhone||""},
-    addrFiles:(o.dlv?.files||[]).map(f=>({name:f.name,url:f.url,count:num(f.count)})),engraveFiles:o.engraveFiles||[],cardImg:o.cardImg||"",lateKey:o.lateKey||"",ful:"",...(o.ed&&typeof o.ed==="object"?{ed:o.ed}:{}),
+    addrFiles:(o.dlv?.files||[]).map(f=>({name:f.name,url:f.url,count:num(f.count)})),engraveFiles:o.engraveFiles||[],cardImg:o.cardImg||"",lateKey:o.lateKey||"",ful:"",...(o.ed&&typeof o.ed==="object"?{ed:o.ed}:{}),...(o.custOk?{custOk:{at:String(o.custOk.at||""),note:String(o.custOk.note||"").slice(0,600)}}:{}),
     ...(o.agreed&&num(o.agreed.goods)>0?{agreed:{by:String(o.agreed.by||"").slice(0,30),list:num(o.agreed.listGoods),goods:num(o.agreed.goods),ok:!!o.agreed.verified}}:{})};
 }
 function orderCalc(o){
@@ -2100,7 +2100,7 @@ function renderOrder(){
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
   const prodOpts=db.products.map(p=>`<option value="${esc(p.sku)}">${esc(p.name)}</option>`).join("");
   $("#view").innerHTML=`<button class="back" id="oBack">→ כל ההזמנות</button>${agEditBanner(o)}
-  <div class="row" style="justify-content:space-between"><div><h1>הזמנה <span class="sku">${esc(o.ref||"")}</span></h1><p class="sub">${esc(o.source)} · ${esc(new Date(o.createdAt).toLocaleString("he-IL"))} · <span class="pill ${ORD_ST[o.status][1]}">${ORD_ST[o.status][0]}</span>${o.test?' <span class="pill st-prod">🧪 הזמנת תרגול – לא נספרת בשום מקום</span>':""}${paidPill(o)}${o.quoteRef&&o.quoteRef!==o.ref?` · נוצרה מהצעת מחיר <a href="#" data-goref="${esc(o.quoteRef)}">${esc(o.quoteRef)}</a>`:o.quoteRef?" · נוצרה מהצעת המחיר הזו":""}${o.convertedTo?` · הפכה להזמנה <a href="#" data-goref="${esc(o.convertedTo)}">${esc(o.convertedTo)}</a>`:""}</p></div>
+  <div class="row" style="justify-content:space-between"><div><h1>הזמנה <span class="sku">${esc(o.ref||"")}</span></h1><p class="sub">${esc(o.source)} · ${esc(new Date(o.createdAt).toLocaleString("he-IL"))} · <span class="pill ${ORD_ST[o.status][1]}">${ORD_ST[o.status][0]}</span>${o.test?' <span class="pill st-prod">🧪 הזמנת תרגול – לא נספרת בשום מקום</span>':""}${o.custOk?` <span class="pill st-wh">✅ הלקוח אישר בקישור${o.custOk.note?" · 💬 "+esc(o.custOk.note):""}</span>`:""}${paidPill(o)}${o.quoteRef&&o.quoteRef!==o.ref?` · נוצרה מהצעת מחיר <a href="#" data-goref="${esc(o.quoteRef)}">${esc(o.quoteRef)}</a>`:o.quoteRef?" · נוצרה מהצעת המחיר הזו":""}${o.convertedTo?` · הפכה להזמנה <a href="#" data-goref="${esc(o.convertedTo)}">${esc(o.convertedTo)}</a>`:""}</p></div>
     ${(()=>{const docs=o.icountDocs||(o.icount?[o.icount]:[]),hasInv=docs.some(d=>d.doctype!=="order"&&d.doctype!=="offer"),f=fulOf(o);
     // ONE primary action for the current stage; everything else goes to "⋯ עוד"
     let prim="",icInMenu=o.status==="approved";
@@ -2605,6 +2605,7 @@ function orderChecks(o,S){
     else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${o.test?"":""}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]],short);});
   const tps=o.types&&o.types.length>1?o.types:null,noImg=tps?tps.filter(t=>!t.cardImg).map(t=>t.name):(o.cardImg?[]:[""]);
   noImg.forEach(t=>add("bad","img:"+t,`📸 אין תמונת מארז${t?" ל"+t:""} – המחסנאי חייב לראות איך המארז נראה`,[["📸 העלאת תמונה","boximg",t]]));
+  if(!String(o.customer?.vat||"").replace(/\D/g,"")&&!o.test&&o.source==="בונה")add("warn","vat",`🧾 חסר ח.פ – ${o.agent?o.agent+" סימנה שהוא יושלם בהמשך":"לבקש מהלקוח"} (צריך לחשבונית)`,[["✓ בסדר","ack","vat"],["פתיחה","open"]]);
   if(o.dlvMode==="custom"&&!o.shipSet)num(o.shipCharge)>0
     ?add("warn","ship",`🚚 משלוח בתיאום: ${o.agent?o.agent+" הקלידה":"הוקלד"} ${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לכל המשלוח לפני מע״מ – לאשר?`,[["✓ מאשר","shipok"],["🚚 שינוי","shipedit"]])
     :add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
@@ -2693,7 +2694,7 @@ function reviewMode(startId){if(!startId)return;
     const li=l=>{const x=l.sku?S[l.sku]:null,short=!x?0:o.test?Math.max(0,num(l.qty)-Math.max(0,Math.round(x.available))):Math.max(0,-Math.round(x.available));return `<li>${l.perBox?`<b>${num(l.perBox)} ×</b> `:""}${esc(l.sku?(prodBySku(l.sku)?.name||l.name):l.name)}${short?` <span class="bad" style="font-size:12px">· חסרים ${short}</span>`:""}</li>`;};
     m.innerHTML=`<div class="pe-box rv"><div class="row" style="justify-content:space-between;align-items:center"><span class="muted">הזמנה ${i+1} מתוך ${Q.length} · ${esc(o.ref||"")}</span><button class="btn sm ghost" id="rvX">✕ סגירה</button></div>
       <h2>${esc(o.customer?.org||o.customer?.name||"")}${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}</h2>
-      <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}</div>${agEditBanner(o)}
+      <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}${o.custOk?' · <b class="okc">✅ הלקוח אישר בקישור</b>':""}</div>${agEditBanner(o)}
       <div class="chips"><span class="pill">📦 ${b} מארזים</span><span class="pill">${esc(DLV_SHORT[o.dlvMode]||o.dlvName||"")}${o.dlv?.city?" · "+esc(o.dlv.city):""}</span>${o.date?`<span class="pill">📅 ${esc(fmtDate(o.date))}</span>${urgPill(o)}`:""}${o.engrave?'<span class="pill">✨ חריטה</span>':""}${o.card?'<span class="pill">💌 כרטיס</span>':""}</div>
       ${boxPicsHTML(o)}
       <div class="box-l">${types.map(t=>`<b>🎁 ${t?esc(t)+" · "+num((o.types||[]).find(x=>x.name===t)?.boxes)+" מארזים":"בכל מארז"}</b><ul style="margin:4px 0 6px;padding-inline-start:20px">${items.filter(l=>!t||l.type===t).map(li).join("")}</ul>`).join("")}${packL?`<div class="muted">📦 ${esc(String(packL.name||"").replace(/^אריזה:\s*/,""))}</div>`:""}</div>

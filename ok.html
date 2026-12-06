@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>אישור ההזמנה – נויה במתנה</title>
+<link rel="icon" href="/img/icon-192.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f7efe4;color:#3b2a20;font-family:Assistant,Arial,sans-serif;display:flex;justify-content:center;padding:24px 14px 56px}
+.w{width:min(560px,100%);display:flex;flex-direction:column;gap:14px}
+.logo{display:block;width:56px;height:56px;border-radius:14px;margin:0 auto}
+h1{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:500;font-size:28px;margin:0;text-align:center;line-height:1.25}
+.sub{text-align:center;color:#7a5a48;margin:0;font-size:15px}
+.card{background:#fffaf3;border:1px solid #e2d3c0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.pic{width:100%;border-radius:14px;display:block;background:#efe4d6}
+.tp h2{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:500;font-size:21px;margin:0}
+.tp ul{margin:4px 0 0;padding-inline-start:20px;line-height:1.7}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:16px}.row.tot{font-weight:700;font-size:19px;border-top:1px solid #e2d3c0;padding-top:10px}
+.muted{color:#7a5a48;font-size:14px}
+.go{background:#3b2a20;color:#fff;border:0;border-radius:16px;padding:17px;font-weight:700;font-size:19px;cursor:pointer;font-family:inherit;width:100%}
+.go:disabled{opacity:.6}
+.alt{background:none;border:1.5px solid #c9a24f;color:#3b2a20;border-radius:16px;padding:13px;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;width:100%}
+textarea{width:100%;box-sizing:border-box;border:1px solid #d8c7a8;border-radius:12px;padding:10px;font:inherit;font-size:16px;min-height:80px}
+.done{text-align:center;font-size:17px;line-height:1.6}.done .ic{font-size:46px}
+.err{color:#a3271d;text-align:center}
+.test{background:repeating-linear-gradient(135deg,#7a4b00 0 14px,#8a5600 14px 28px);color:#fff;text-align:center;border-radius:10px;padding:6px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <img class="logo" src="/img/icon-192.png?v=2" alt="נויה במתנה">
+  <p class="sub">טוענים את ההזמנה…</p>
+</div>
+<script>
+const k=new URLSearchParams(location.search).get("k")||"",W=document.getElementById("w");
+const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ils=n=>"₪"+(Math.round(n*100)/100).toLocaleString("he-IL",{maximumFractionDigits:2});
+const head=`<img class="logo" src="/img/icon-192.png?v=2" alt="נויה במתנה">`;
+const contact=`<p class="muted" style="text-align:center">שאלות? וואטסאפ <a href="https://wa.me/972543219070">054-3219070</a></p>`;
+let P=null;
+function doneView(icon,title,text){W.innerHTML=`${head}<div class="card done"><div class="ic">${icon}</div><h1>${title}</h1><p>${text}</p></div>${contact}`;}
+async function load(){
+  try{const r=await fetch("/api/office?a=propget&k="+encodeURIComponent(k),{cache:"no-store"});P=await r.json().catch(()=>({}));
+    if(!r.ok){W.innerHTML=`${head}<div class="card"><p class="err">${esc(P.error||"הקישור לא נמצא")}</p></div>${contact}`;return;}}
+  catch(e){W.innerHTML=`${head}<div class="card"><p class="err">אין חיבור לאינטרנט. נסו לרענן את הדף.</p></div>`;return;}
+  if(P.st==="ok")return doneView("✅","ההזמנה כבר אושרה",`תודה! הזמנה <b>${esc(P.ref)}</b> אושרה ונמצאת אצלנו בטיפול.`);
+  if(P.st!=="wait")return doneView("🔄","ההצעה עודכנה","יועצת המארזים שלחה לכם בינתיים הצעה מעודכנת. בקשו ממנה את הקישור החדש.");
+  const many=P.types.length>1,dlv=P.dlv||{},ship=+dlv.total||0;
+  const types=P.types.map(t=>`<div class="tp">${t.img?`<img class="pic" src="${esc(t.img)}" alt="המארז" loading="lazy">`:""}
+    ${many?`<h2>${esc(t.name)} · ${t.boxes} מארזים</h2>`:""}<ul>${t.items.map(([n,q])=>`<li>${esc(n)}${q>1?` × ${q}`:""}</li>`).join("")}${t.pack?`<li>אריזה: ${esc(t.pack)}</li>`:""}</ul>
+    ${many&&t.per?`<div class="row"><span>מחיר למארז</span><b>${ils(t.per)}</b></div>`:""}</div>`).join("<hr style='border:0;border-top:1px solid #e2d3c0;margin:6px 0'>");
+  const per=!many&&P.types[0]?.per?P.types[0].per:0;
+  W.innerHTML=`${head}${P.test?'<div class="test">🧪 הזמנת תרגול</div>':""}
+    <h1>${P.org?esc(P.org)+", ":""}ההזמנה שלכם מוכנה לאישור</h1>
+    <p class="sub">הזמנה ${esc(P.ref)} · הוכנה עבורכם על ידי ${esc(P.by)}, יועצת המארזים שלכם בנויה במתנה</p>
+    <div class="card">${types}</div>
+    <div class="card">
+      <div class="row"><span>כמות</span><b>${P.boxes} מארזים</b></div>
+      ${per?`<div class="row"><span>מחיר למארז</span><b>${ils(per)}</b></div>`:""}
+      ${P.engrave?`<div class="row"><span>✨ מיתוג לוגו</span><span>כלול במחיר</span></div>`:""}${P.card?`<div class="row"><span>💌 כרטיס ברכה ממותג</span><span>כלול במחיר</span></div>`:""}
+      <div class="row"><span>${esc(dlv.name||"אספקה")}${dlv.city?` · ${esc(dlv.city)}`:""}</span><span>${ship?ils(ship/1.18)+" + מע״מ":"—"}</span></div>
+      ${P.date?`<div class="row"><span>📅 תאריך אספקה רצוי</span><span>${esc(new Date(P.date).toLocaleDateString("he-IL"))}</span></div>`:""}
+      <div class="row"><span>סה״כ לפני מע״מ</span><span>${ils(P.totalNet)}</span></div>
+      <div class="row tot"><span>סה״כ כולל מע״מ</span><span>${ils(P.total)}</span></div>
+    </div>
+    <div class="card">
+      <label class="muted" for="note">הערה להזמנה (לא חובה)</label><textarea id="note" maxlength="600" placeholder="למשל: שם איש הקשר לקבלה"></textarea>
+      <button class="go" id="ok">✓ מאשר/ת את ההזמנה</button>
+      <button class="alt" id="ask">✏️ יש לי בקשה לשינוי</button>
+      <p class="muted" style="text-align:center;margin:0">אחרי האישור ההזמנה עוברת לביצוע, ונחזור אליכם לתיאום.</p>
+    </div>${contact}`;
+  const note=()=>document.getElementById("note").value.trim();
+  document.getElementById("ok").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="שולח…";
+    try{const r=await fetch("/api/office?a=propok",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,note:note()})});const j=await r.json().catch(()=>({}));
+      if(!r.ok){alertBox(j.error||"האישור לא נשלח, נסו שוב");b.disabled=false;b.textContent="✓ מאשר/ת את ההזמנה";return;}
+      doneView("🎁","תודה! ההזמנה אושרה",`הזמנה <b>${esc(P.ref)}</b> התקבלה אצלנו. ${esc(P.by)} ונויה במתנה כבר מטפלות בה, ונחזור אליכם לתיאום הסופי.<br><br><i style="color:#7a5a48">לא הכמות שאנחנו נותנים היא שקובעת, אלא כמות האהבה שאנחנו מכניסים לתוך הנתינה.</i>`);}
+    catch(err){alertBox("אין חיבור לאינטרנט – האישור לא נשלח. נסו שוב.");b.disabled=false;b.textContent="✓ מאשר/ת את ההזמנה";}};
+  document.getElementById("ask").onclick=async e=>{const t=note();if(!t){alertBox("כתבו בתיבה מה תרצו לשנות, ולחצו שוב");document.getElementById("note").focus();return;}
+    const b=e.target;b.disabled=true;
+    try{const r=await fetch("/api/office?a=propask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k,note:t})});const j=await r.json().catch(()=>({}));
+      if(!r.ok){alertBox(j.error||"הבקשה לא נשלחה, נסו שוב");b.disabled=false;return;}
+      doneView("💬","הבקשה נשלחה",`${esc(P.by)} תעדכן את ההזמנה ותשלח לכם קישור חדש לאישור.`);}
+    catch(err){alertBox("אין חיבור לאינטרנט, נסו שוב");b.disabled=false;}};
+}
+function alertBox(t){let el=document.getElementById("al");if(!el){el=document.createElement("p");el.id="al";el.className="err";document.getElementById("ok").insertAdjacentElement("beforebegin",el);}el.textContent=t;}
+load();
+</script>
+</body>
+</html>

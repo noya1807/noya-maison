@@ -1295,6 +1295,21 @@ h1.brand{margin:0;line-height:1.2}
 .ag-sub{color:#7a6656;font-size:14px;margin:6px 0 10px}.ag-ord{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e6d6bd;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
 .ag-ord small{display:block;color:#7a6656;font-size:13px;margin-top:2px}.ag-ord .ag-st{color:#3b2a20;font-weight:600}.ag-ord button{background:#3b2a20;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .ag-ord.locked{opacity:.65}.ag-lock{font-size:20px}
+body.ag-mode #sumView .ori-sc,body.ag-mode #sumView [data-call],body.ag-mode #sumView [data-save],body.ag-mode #sumView .trust,body.ag-mode #clientsSum,body.ag-mode .seo-about,body.ag-mode .seo-faq,body.ag-mode #doneView .ori-sc,body.ag-mode #doneView .tell,body.ag-mode .wa-fab{display:none!important}
+body.ag-mode{padding-bottom:56px}
+.ag-bar{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));left:50%!important;transform:translateX(-50%);white-space:nowrap;z-index:90}
+body.v-build .ag-bar{bottom:calc(88px + env(safe-area-inset-bottom));left:auto!important;right:8px;transform:none;padding:5px 10px}body.v-build .ag-bar .lg{display:none}
+.ag-ord.locked{opacity:1}.ag-ord.locked>div:first-child{opacity:.65}
+.ag-send{display:flex;flex-direction:column;gap:10px;margin:12px 0}.ag-send[hidden]{display:none}.ag-send .go{background:#3b2a20;color:#fff;border:0;border-radius:14px;padding:15px;font-weight:700;font-size:17px;cursor:pointer}
+.ag-send .ghost{background:#fff;border:1.5px solid #c9a24f;color:#3b2a20;border-radius:14px;padding:12px;font-weight:700;font-size:16px;cursor:pointer}.ag-send .ghost small{display:block;font-weight:400;font-size:12.5px;color:#7a6656;margin-top:2px}
+.ag-send button:disabled{opacity:.5;cursor:not-allowed}
+.ag-cust{position:relative;margin:0 0 12px}.ag-cust input{width:100%;border:1.5px solid #c9a24f;border-radius:12px;padding:12px;font-size:16px;background:#fffaf0}
+.ag-cres{position:absolute;inset-inline:0;top:100%;z-index:30;background:#fff;border:1px solid #e6d6bd;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);max-height:320px;overflow:auto;padding:4px}
+.ag-cres button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #f1e7d8;padding:10px;cursor:pointer;font:inherit}.ag-cres button small{display:block;color:#7a6656;font-size:13px}.ag-cres .ag-sub{padding:8px}
+.ag-big{display:block;text-align:center;border-radius:14px;padding:14px;font-weight:700;font-size:16px;margin:8px 0;text-decoration:none;cursor:pointer;border:0;width:100%;font-family:inherit}.ag-big.wa{background:#25d366;color:#fff}.ag-big.ghost{background:#fff;border:1.5px solid #d8c7a8;color:#3b2a20}
+.ag-url{width:100%;font-size:13px;padding:8px;border-radius:8px;border:1px solid #e6d6bd;color:#7a6656}
+.ag-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}.ag-stats div{background:#fff;border:1px solid #e6d6bd;border-radius:12px;padding:8px;text-align:center}.ag-stats b{display:block;font-size:17px}.ag-stats small{color:#7a6656;font-size:12px}
+.ag-ord .ag-acts{display:flex;flex-direction:column;gap:6px}.ag-ord .ag-acts .sec{background:#fff;color:#3b2a20;border:1px solid #d8c7a8}.ag-ask{display:block;background:#fff4dc;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:13px}
 .agent-row{display:block;margin:4px 0 12px}.agent-row select{display:block;width:100%;margin-top:4px}
 .qapprove{margin:14px 0 6px;padding:12px 16px;border-radius:12px;background:#2f7d4f;color:#fff;text-align:center;display:flex;flex-direction:column;gap:3px}.qapprove b{font-size:17px}.qapprove span{font-size:12.5px;opacity:.92}
 .season-bar{background:#3f271c;color:#f6e6c8;text-align:center;font-size:13.5px;line-height:1.5;padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center}
@@ -1574,6 +1589,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
     </div>
     <form class="card2" id="orderForm" novalidate>
       <h3>פרטים ליצירת קשר</h3>
+      <div class="ag-cust" id="agCust" hidden><input id="agCustIn" type="search" placeholder="🔍 לקוח קיים – חיפוש לפי ארגון, שם או טלפון" autocomplete="off"><div class="ag-cres" id="agCustRes" hidden></div></div>
       <div class="f2">
         <label>שם מלא *<input id="fName" required autocomplete="name"></label>
         <label>טלפון *<input id="fPhone" required type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000"></label>
@@ -1583,7 +1599,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
         <label>ארגון / חברה *<input id="fOrg" required autocomplete="organization"></label>
       </div>
       <div class="f2">
-        <label>ח.פ / עוסק מורשה *<input id="fVat" required inputmode="numeric" maxlength="9" dir="ltr" placeholder="9 ספרות" autocomplete="off"></label>
+        <label><span id="fVatLbl">ח.פ / עוסק מורשה *</span><input id="fVat" required inputmode="numeric" maxlength="9" dir="ltr" placeholder="9 ספרות" autocomplete="off"></label>
         <span></span>
       </div>
       <label class="agent-row" id="agentRow">יועץ/ת המארזים שלכם / איך הגעתם אלינו? *
@@ -1636,6 +1652,10 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       </details>
       <section class="clients mini" id="clientsSum" aria-label="בין לקוחותינו"><h3>בין לקוחותינו</h3><div class="cl-view"><div class="cl-track"></div></div></section>
       <p class="err" id="fErr" hidden></p>
+      <div class="ag-send" id="agSendBox" hidden>
+        <button type="button" class="go" id="agSendMoshe">📤 שליחה למשה לאישור</button>
+        <button type="button" class="ghost" id="agSendCust">📲 שליחה ללקוח לאישור <small>הלקוח מאשר בקישור, וההזמנה נכנסת למשה</small></button>
+      </div>
       <div class="ag-edit" id="agEditBox" hidden>
         <label>מה השתנה? <span class="opt">(לא חובה – משה יראה גם את כל השינויים מסומנים)</span><input id="agNote" maxlength="300" placeholder="למשל: הלקוח ביקש להוסיף 20 מארזים"></label>
         <button type="button" class="go" id="agSave">💾 שמירת העדכון</button>
@@ -3613,7 +3633,7 @@ async function saveLead(){const nm=$("lName").value.trim(),ph=$("lPhone").value.
 function setStep(n){[...$("steps").children].forEach((s,i)=>s.classList.toggle("on",i===n));}
 function showView(v){
   $("buildView").hidden=v!=="build";$("intro").hidden=v!=="build";$("sumView").hidden=v!=="sum";$("doneView").hidden=v!=="done";$("admView").hidden=v!=="admin";
-  $("bar").style.display=v==="build"?"":"none";$("steps").style.visibility=v==="admin"?"hidden":"";setStep(v==="build"?0:v==="sum"?1:2);
+  $("bar").style.display=v==="build"?"":"none";document.body.classList.toggle("v-build",v==="build");$("steps").style.visibility=v==="admin"?"hidden":"";setStep(v==="build"?0:v==="sum"?1:2);
   sheet.classList.remove("open");scrim.classList.remove("open");window.scrollTo(0,0);
   if(v==="build")requestAnimationFrame(()=>recompose(false));
 }
@@ -3767,17 +3787,18 @@ $("addrFile").addEventListener("change",e=>{const file=e.target.files[0];e.targe
     .then(r=>r.json().then(j=>{if(!r.ok||!j.url)throw new Error(j.error||r.status);f.url=j.url;}))
     .catch(()=>{f.err="ההעלאה נכשלה, אפשר לנסות שוב או לשלוח אחרי ההזמנה";}).finally(renderAddrFiles);});
 function renderQty(){
-  const per=orderPer(),sum=orderGoods(),rest=sum-per*boxes,need=Math.max(1,Math.ceil((CONFIG.minOrder-rest)/(per||1))),noP=unpriced(),ok=noP||sum>=CONFIG.minOrder,
-    // the published minimum stays CONFIG.minOrder; orders can still go through from CONFIG.minHard (set by Moshe)
+  // the published minimum stays CONFIG.minOrder; orders can still go through from CONFIG.minHard (set by Moshe). A consultant sees the real one.
+  const MIN=agOn()?(+(CONFIG.minHard??CONFIG.minOrder)||0):CONFIG.minOrder;
+  const per=orderPer(),sum=orderGoods(),rest=sum-per*boxes,need=Math.max(1,Math.ceil((MIN-rest)/(per||1))),noP=unpriced(),ok=noP||sum>=MIN,
     hard=+(CONFIG.minHard??CONFIG.minOrder)||0,canSend=ok||sum>=hard;
   $("qBoxes").value=boxes;$("grand").textContent=money(grandTotal());
   $("vatLines").innerHTML=unpriced()?"":`<div><span>מע"מ 18%</span><span>${ils(vatOf(grandTotal()))}</span></div><div class="inc"><span>סה"כ כולל מע"מ</span><span>${ils(withVat(grandTotal()))}</span></div>`;
   $("shipLine").textContent=!dlvPicked()?"לא כולל משלוח · בוחרים אופן אספקה בטופס למטה":isCustomDlv()?(shipAgreed()?`🤝 משלוח בתיאום אישי: ${ils(shipAgreed())} לכל המשלוח (לאישור סופי)`:"🤝 משלוח בתיאום אישי: המחיר ייקבע מולכם באישור ההזמנה"):dlvMode()!=="pickup"?(shipFlat()?`${dlvName()}: ${ils(shipFlat())} לכל המשלוח`:`${dlvName()}: ${totalBoxes()} מארזים × ${ils(dlvRate())} = ${ils(shipCost())}`):"איסוף עצמי: ללא עלות משלוח";renderAddrCnt();
-  $("minFill").style.width=(noP?100:Math.min(100,sum/CONFIG.minOrder*100))+"%";$("minFill").parentElement.classList.toggle("ok",ok);
-  $("minMsg").innerHTML=noP?`המחיר הסופי יישלח אליכם בהצעת מחיר. מינימום הזמנה: ${ils(CONFIG.minOrder)}`:ok?`✓ ההזמנה עומדת במינימום של ${ils(CONFIG.minOrder)}`
-    :`חסרים ${ils(CONFIG.minOrder-sum)} להזמנת מינימום של ${ils(CONFIG.minOrder)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
+  $("minFill").style.width=(noP?100:Math.min(100,sum/MIN*100))+"%";$("minFill").parentElement.classList.toggle("ok",ok);
+  $("minMsg").innerHTML=noP?`המחיר הסופי יישלח אליכם בהצעת מחיר. מינימום הזמנה: ${ils(MIN)}`:ok?`✓ ההזמנה עומדת במינימום של ${ils(MIN)}`
+    :`חסרים ${ils(MIN-sum)} להזמנת מינימום של ${ils(MIN)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
   $("toMin")&&($("toMin").onclick=()=>{boxes=need;renderQty();});
-  ["sendMail","sendWa","copyOrder"].forEach(i=>{$(i).disabled=!canSend;$(i).title=canSend?"":"ההזמנה צריכה להגיע למינימום"});
+  ["sendMail","sendWa","copyOrder","agSendMoshe","agSendCust"].forEach(i=>{if(!$(i))return;$(i).disabled=!canSend;$(i).title=canSend?"":"ההזמנה צריכה להגיע למינימום"});
   renderMulti();try{renderAg();}catch(e){}
 }
 // summary: one table with every box type in the order (only in multi mode)
@@ -3804,7 +3825,7 @@ const FCHECK={
   fName:v=>v.trim()?"":"נא למלא שם מלא",
   fPhone:v=>/^(\+?972|0)\d{8,9}$/.test(v.replace(/[^\d+]/g,""))?"":"נא למלא מספר טלפון תקין",
   fOrg:v=>v.trim()?"":"נא למלא את שם הארגון או החברה",
-  fVat:v=>/^\d{8,9}$/.test(v.replace(/\D/g,""))?"":"נא למלא ח.פ או מספר עוסק מורשה (8–9 ספרות)",
+  fVat:v=>(agOn()&&!v.trim())||/^\d{8,9}$/.test(v.replace(/\D/g,""))?"":"נא למלא ח.פ או מספר עוסק מורשה (8–9 ספרות)",
   fAgent:v=>v.trim()?"":"נא לבחור יועץ/ת מארזים או איך הגעתם אלינו",
   fEmail:v=>!v.trim()||/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())?"":"כתובת המייל לא תקינה"};
 function checkField(id){
@@ -3848,8 +3869,8 @@ const curAgent=()=>(document.getElementById("fAgent")?.value||"").trim().slice(0
 const AG_NAME_KEY="noya_ag_name";
 function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);}catch(e){}
   if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
-  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 מצב יועצת: ${esc(name)}<button type="button" id="agMine">📋 ההזמנות שלי</button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;}else if(b)b.remove();
-  try{renderSumLines();renderQty();}catch(e){}}
+  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 <span class="lg">מצב יועצת: </span>${esc(name)}<button type="button" id="agMine">📋<span class="lg"> ההזמנות שלי</span></button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;}else if(b)b.remove();
+  try{agUI();renderSumLines();renderQty();}catch(e){}}
 function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!agOn())return;
   const list=listPer(),inp=$("agIn");$("agWho").textContent="· "+AG.name+(BTYPES?` · מארז "${BTYPES[btCur].name}"`:"");
   inp.placeholder=list?String(r2(list)):"";if(document.activeElement!==inp)inp.value=agreed>0?String(agreed):"";$("agReset").hidden=!(agreed>0);
@@ -3921,17 +3942,22 @@ function edApply(ed){const missing=[];
   try{renderAddrFiles();}catch(e){}try{syncDlv();}catch(e){}
   return {ok:true,missing:[...new Set(missing)].length};}
 function agEditUI(){const on=!!AG_EDIT,ban=$("agEditBan"),box=$("agEditBox");if(!ban||!box)return;
-  ban.hidden=!on;box.hidden=!on;document.querySelector("#sumView .send").hidden=on;$("copyOrder").hidden=on;
+  ban.hidden=!on;box.hidden=!on;try{agUI();}catch(e){}
   if(on)ban.innerHTML=`✏️ עורכים את הזמנה <b>${esc(AG_EDIT.ref)}</b>${AG_EDIT.org?` · ${esc(AG_EDIT.org)}`:""}<br><small>${AG_EDIT.wasApproved?"משה כבר אישר אותה – אחרי השמירה היא חוזרת לאישור שלו.":"השינויים נשמרים באותה הזמנה (בלי הזמנה כפולה)."}</small> <button type="button" id="agEditCancel">ביטול העריכה</button>`;
   if(on)$("agEditCancel").onclick=()=>{agEditEnd();$("newBox").click();showToast("העריכה בוטלה – ההזמנה נשארה כמו שהייתה");};}
 function agEditEnd(){AG_EDIT=null;orderRef="";lateKey="";refWho="";agEditUI();}
-async function agOpenOrder(ref){showToast("פותח את ההזמנה…");
+async function agOpenOrder(ref,dup){showToast(dup?"משכפל את המארז…":"פותח את ההזמנה…");
   try{const r=await fetch("/api/office?a=agorder&ref="+encodeURIComponent(ref),{cache:"no-store"});const j=await r.json().catch(()=>({}));
     if(!r.ok){showToast(j.error||"לא הצלחנו לפתוח את ההזמנה");return;}
-    if(j.lock){showToast("🔒 "+j.lock+". לשינוי – פנו למשה.");return;}
+    if(j.lock&&!dup){showToast("🔒 "+j.lock+". לשינוי – פנו למשה.");return;}
     const ed=(j.src&&j.src.ed)||(j.order&&j.order.ed)||edFromOld(j.src,j.order);
     const res=edApply(ed);if(!res.ok){showToast("המוצרים בהזמנה כבר לא זמינים בבונה. לשינוי – פנו למשה.");return;}
     const c=(j.src&&j.src.customer)||j.order?.customer||{};
+    if(dup){   // same box, quantities and price – a new order for another customer
+      ["fName","fPhone","fEmail","fOrg","fVat","fCity","fStreet","fAddrNote","fRcvName","fRcvPhone","fDlvNote","fShipAgreed","fDate","fNotes","cardText","engNotes"].forEach(id=>{if($(id))$(id).value="";});
+      if($("rcvSame"))$("rcvSame").checked=true;addrFiles=[];engFiles=[];try{renderAddrFiles();syncDlv();}catch(e){}
+      orderRef="";lateKey="";refWho="";AG_EDIT=null;document.querySelector(".ag-m")?.remove();openSummary();agEditUI();
+      showToast(`📋 המארז של ${c.org||c.name||ref} שוכפל – ממלאים את פרטי הלקוח החדש`);setTimeout(()=>$("agCustIn")?.scrollIntoView({block:"center",behavior:"smooth"}),400);return;}
     orderRef=ref;lateKey=(j.src&&j.src.lateKey)||j.order?.lateKey||"";refWho=[$("fOrg").value,$("fName").value,$("fPhone").value.replace(/\D/g,"")].map(x=>String(x||"").trim()).join("|");
     AG_EDIT={ref,wasApproved:j.status==="approved",org:c.org||c.name||""};
     if((j.src&&j.src.test)||j.order?.test){try{sessionStorage.setItem("noya_test","1");}catch(e){}}
@@ -3939,17 +3965,31 @@ async function agOpenOrder(ref){showToast("פותח את ההזמנה…");
     showToast(res.missing?`ההזמנה נפתחה. ${res.missing} פריטים כבר לא בבונה – בדקו את המארז`:ed.old?"ההזמנה נפתחה ✓ בדקו חריטה וכרטיס ברכה לפני השמירה":"ההזמנה נפתחה ✓ משנים ושומרים");
   }catch(e){showToast("אין חיבור, נסו שוב");}}
 async function agMyOrders(){const m=document.createElement("div");m.className="ag-m";
-  m.innerHTML=`<div class="ag-list"><div class="ag-lh"><h3>📋 ההזמנות שלי</h3><button type="button" class="x" aria-label="סגירה">✕</button></div><p class="ag-sub">אפשר לשנות הזמנה עד שהיא עוברת להכנה או שהמחסנאי מתחיל להכין אותה.</p><div id="agRows"><p class="ag-sub">טוען…</p></div></div>`;
+  m.innerHTML=`<div class="ag-list"><div class="ag-lh"><h3>📋 ההזמנות שלי</h3><button type="button" class="x" aria-label="סגירה">✕</button></div><div id="agStats"></div><p class="ag-sub">אפשר לשנות הזמנה עד שהיא עוברת להכנה או שהמחסנאי מתחיל להכין אותה. "📋 שכפול" – אותו מארז ללקוח אחר.</p><div id="agRows"><p class="ag-sub">טוען…</p></div></div>`;
   document.body.appendChild(m);m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+  fetch("/api/office?a=agstats",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!j.ok)return;const el=m.querySelector("#agStats");if(!el)return;
+    el.innerHTML=`<p class="ag-sub" style="margin:4px 0 0"><b>המכירות שלי החודש</b> (רק הזמנות שמשה אישר, לפני מע״מ, בלי משלוח)</p><div class="ag-stats"><div><b>${money(j.sales)}</b><small>${j.count} הזמנות · ${j.boxes} מארזים</small></div><div><b>${j.pct?money(j.commission):"—"}</b><small>${j.pct?`עמלה ${j.pct}%`:"עמלה"}</small></div><div><b>${j.wait}</b><small>ממתינות לאישור משה</small></div></div>`;}).catch(()=>{});
   try{const r=await fetch("/api/office?a=agorders",{cache:"no-store"});const j=await r.json().catch(()=>({}));
     if(r.status===401){m.remove();agreed=0;agSet("");showToast("צריך להתחבר שוב כיועצת");agLoginOpen();return;}
     const L=j.orders||[];const box=m.querySelector("#agRows");
     if(!L.length){box.innerHTML=`<p class="ag-sub">עדיין אין הזמנות על השם שלך.</p>`;return;}
-    const st=o=>o.status==="approved"?(o.lock?"🔒 בהכנה":"✓ אושרה"):o.status==="shipped"?"🚚 יצאה":"⏳ ממתינה לאישור";
+    const st=o=>o.status==="prop"?(o.ask?"💬 הלקוח ביקש שינוי":o.seen?"👀 הלקוח פתח את הקישור – ממתינה לאישורו":"📲 נשלחה ללקוח – ממתינה לאישורו"):o.status==="approved"?(o.stage||"✓ אושרה"):o.status==="shipped"?"🚚 יצאה":(o.custOk?"✅ הלקוח אישר · ⏳ ממתינה למשה":"⏳ ממתינה לאישור משה");
     box.innerHTML=L.map(o=>`<div class="ag-ord${o.lock?" locked":""}"><div><b>${esc(o.org||o.name||o.ref)}</b>${o.test?" 🧪":""}<small>${esc(o.ref)} · ${o.boxes} מארזים${o.gross?` · ${money(Math.round(o.gross))} כולל מע״מ`:""}${o.date?` · 📅 ${esc(new Date(o.date).toLocaleDateString("he-IL"))}`:""}</small>
-      <small class="ag-st">${st(o)}${o.edited?" · ✏️ עודכנה":""}${o.lock?` · ${esc(o.lock)}`:""}</small></div>${o.lock?`<span class="ag-lock">🔒</span>`:`<button type="button" data-agedit="${esc(o.ref)}">✏️ שינוי</button>`}</div>`).join("");
-    box.onclick=e=>{const b=e.target.closest("[data-agedit]");if(b)agOpenOrder(b.dataset.agedit);};
+      <small class="ag-st">${st(o)}${o.edited?" · ✏️ עודכנה":""}${o.lock&&o.status!=="approved"?` · ${esc(o.lock)}`:""}</small>${o.ask?`<span class="ag-ask">💬 ${esc(o.ask.t)}</span>`:""}</div>
+      <div class="ag-acts">${o.status==="prop"?`<button type="button" data-agedit="${esc(o.ref)}" data-prop="1">✏️ שינוי</button><a class="ag-big wa" style="padding:8px 12px;font-size:14px;margin:0" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("הקישור לאישור ההזמנה: "+o.link)}">📲 שוב</a>`
+        :o.lock?`<span class="ag-lock" title="${esc(o.lock)}">🔒</span>`:`<button type="button" data-agedit="${esc(o.ref)}">✏️ שינוי</button>`}<button type="button" class="sec" data-agdup="${esc(o.ref)}">📋 שכפול</button></div></div>`).join("");
+    box.onclick=e=>{const d=e.target.closest("[data-agdup]");if(d){agOpenOrder(d.dataset.agdup,true);return;}const b=e.target.closest("[data-agedit]");if(b)b.dataset.prop?agOpenProp(b.dataset.agedit):agOpenOrder(b.dataset.agedit);};
   }catch(e){m.querySelector("#agRows").innerHTML=`<p class="ag-sub">אין חיבור, נסו שוב</p>`;}}
+// a link the customer has not approved yet: opened again under the same number; sending a new link replaces the old one
+async function agOpenProp(ref){showToast("פותח את ההצעה…");
+  try{const r=await fetch("/api/office?a=agorder&ref="+encodeURIComponent(ref),{cache:"no-store"});const j=await r.json().catch(()=>({}));
+    if(!r.ok){showToast(j.error||"לא הצלחנו לפתוח את ההצעה");return;}
+    if(j.status!=="prop")return agOpenOrder(ref);   // the customer already approved it: a regular change
+    const ed=j.src.ed||edFromOld(j.src,null);const res=edApply(ed);if(!res.ok){showToast("המוצרים כבר לא זמינים בבונה");return;}
+    orderRef=ref;lateKey=j.src.lateKey||"";refWho=[$("fOrg").value,$("fName").value,$("fPhone").value.replace(/\D/g,"")].map(x=>String(x||"").trim()).join("|");AG_EDIT=null;
+    if(j.src.test){try{sessionStorage.setItem("noya_test","1");}catch(e){}}
+    document.querySelector(".ag-m")?.remove();openSummary();agUI();showToast("ההצעה נפתחה ✓ משנים ושולחים ללקוח קישור חדש (הקישור הקודם יבוטל)");
+  }catch(e){showToast("אין חיבור, נסו שוב");}}
 async function agSaveEdit(){if(!AG_EDIT)return;
   if(!validate()){$("fErr").scrollIntoView({block:"center",behavior:"smooth"});return;}
   const btn=$("agSave");btn.disabled=true;btn.textContent="שומר…";
@@ -3971,6 +4011,68 @@ async function agSaveEdit(){if(!AG_EDIT)return;
   }catch(e){showToast("אין חיבור, נסו שוב");}
   finally{btn.disabled=false;btn.textContent="💾 שמירת העדכון";}}
 $("agSave").addEventListener("click",agSaveEdit);
+// ===== consultant work mode: a clean screen, one button to Moshe (waits for the server's OK), a link for the customer's approval =====
+function agUI(){const on=agOn(),ed=!!AG_EDIT;document.body.classList.toggle("ag-mode",on);
+  const send=document.querySelector("#sumView .send"),box=$("agSendBox");if(!send||!box)return;
+  send.hidden=on||ed;$("copyOrder").hidden=on||ed;box.hidden=!on||ed;if($("agEditBox"))$("agEditBox").hidden=!ed;
+  if($("agCust"))$("agCust").hidden=!on||ed;
+  if(on&&$("moreDet"))$("moreDet").open=true;
+  if($("fVat"))$("fVat").required=!on;const vl=$("fVatLbl");if(vl)vl.innerHTML=on?'ח.פ / עוסק מורשה <span class="opt">(אפשר להשלים בהמשך)</span>':"ח.פ / עוסק מורשה *";}
+// the same checks as a customer's order (logo and address files uploaded, order cards ready)
+async function agReady(){if(!validate()){$("fErr").scrollIntoView({block:"center",behavior:"smooth"});return false;}
+  if(BTYPES){btSnap();showToast("מכין את כרטיסי ההזמנה…");await makeTypeCards();}
+  else if(shareAvailable&&orderImg.key!==orderKey()){clearTimeout(orderCardT);await Promise.race([makeOrderCard(),new Promise(r=>setTimeout(r,3000))]);}
+  else if(orderCardP&&!orderImg.url)await Promise.race([orderCardP,new Promise(r=>setTimeout(r,3000))]);
+  if(anyNeedLogo()&&engFiles.some(f=>!f.url&&!f.err)){showToast("רגע, קובץ הלוגו עדיין עולה…");return false;}
+  if(isIndiv()&&addrFiles.some(f=>!f.url&&!f.err)){showToast("רגע, קובץ הכתובות עדיין עולה…");return false;}
+  return true;}
+async function postJson(url,body,tries){for(let i=0;i<(tries||2);i++){try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+    if(r.ok)return {ok:true,j};if(r.status<500)return {ok:false,j,status:r.status};}catch(e){}if(i<(tries||2)-1)await new Promise(r=>setTimeout(r,1500));}return {ok:false,j:{error:"אין חיבור לאינטרנט – ההזמנה לא נשלחה. נסו שוב."}};}
+function agDone(title,html,o){$("doneTitle").textContent=title;$("doneText").innerHTML=html;$("doneImg").src=$("sumImg").src;
+  $("doneSum").innerHTML=BTYPES?`<b>${totalBoxes()} מארזים · ${btFilled().length} סוגים · ${money(grandTotal())} לפני מע"מ</b>`:`<b>${boxes} מארזים · ${money(grandTotal())} לפני מע"מ</b><br>${[...cart].map(([id,q])=>esc(byId[id].name)+(q>1?" × "+q:"")).join(" · ")}`;
+  const addrLater=isIndiv()&&!addrFiles.some(f=>f.url);$("doneAddr").hidden=!addrLater||!o;
+  if(addrLater&&o)$("doneAddr").innerHTML=`<span>📎 קובץ הכתובות עוד לא הגיע. שלחו ללקוח את הקישור האישי – הקובץ נכנס ישר להזמנה:</span><a class="wa" href="https://wa.me/?text=${encodeURIComponent(`להעלאת קובץ הכתובות להזמנה ${o.ref}:\n${location.origin}/addr.html?ref=${encodeURIComponent(o.ref)}&k=${lateKey}`)}" target="_blank" rel="noopener" style="text-decoration:none;border-radius:12px">שליחת הקישור ללקוח בוואטסאפ</a>`;
+  $("doneLogo").hidden=true;$("doneRef").textContent=o?"מספר הזמנה: "+o.ref:"";$("resend").hidden=true;showView("done");try{localStorage.removeItem("noya_draft");}catch(e){}}
+async function agSendDirect(){if(!agOn())return;const btn=$("agSendMoshe");if(btn.disabled)return;
+  btn.disabled=true;const was=btn.textContent;btn.textContent="שולח…";
+  try{if(!(await agReady()))return;const o=buildOrder();
+    const r=await postJson(window.NOYA_INBOX_ENDPOINT||"api/office?a=inbox",{...orderPayload(o.ref,"agent"),text:o.text},3);
+    if(!r.ok){showToast(r.j.error==="limit"?"יותר מדי הזמנות היום – פנו למשה":(r.j.error||"ההזמנה לא נשלחה, נסו שוב"));return;}
+    agDone("ההזמנה התקבלה אצל משה ✓",`הזמנה <b>${esc(o.ref)}</b> נשמרה במערכת, ומשה קיבל מייל והתראה. אפשר לעקוב אחריה ב"📋 ההזמנות שלי".`,o);
+  }finally{btn.disabled=false;btn.textContent=was;}}
+const waNum=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("972")?d:d.startsWith("0")?"972"+d.slice(1):d;};
+async function agSendCustomer(){if(!agOn())return;const btn=$("agSendCust");if(btn.disabled)return;
+  btn.disabled=true;const was=btn.textContent;btn.textContent="מכין קישור…";
+  try{if(!(await agReady()))return;const o=buildOrder();
+    const r=await postJson("/api/office?a=agprop",{order:{...orderPayload(o.ref,"agent"),text:o.text}},2);
+    if(!r.ok){if(r.status===401){agreed=0;agSet("");showToast("צריך להתחבר שוב כיועצת");agLoginOpen();return;}showToast(r.j.error||"הקישור לא נוצר, נסו שוב");return;}
+    const first=($("fName").value||"").trim().split(" ")[0],msg=`היי${first?" "+first:""} 👋\nזו ההזמנה שסגרנו (${o.ref}) – כל הפרטים, המארז והמחיר בקישור.\nאם הכול נכון, לוחצים "מאשר" ושלחנו אותה לביצוע 🎁\n${r.j.url}\n\n${AG.name}, נויה במתנה`;
+    const m=document.createElement("div");m.className="ag-m";
+    m.innerHTML=`<div class="ag-list"><div class="ag-lh"><h3>📲 הקישור לאישור הלקוח מוכן</h3><button type="button" class="x" aria-label="סגירה">✕</button></div>
+      <p class="ag-sub">הלקוח רואה את המארז, הכמויות והמחיר, ולוחץ "✓ מאשר". ההזמנה נכנסת אז ישר למשה, על השם שלך. אם הלקוח מבקש שינוי – תראי את זה ב"ההזמנות שלי".</p>
+      <a class="ag-big wa" target="_blank" rel="noopener" href="https://wa.me/${waNum($("fPhone").value)}?text=${encodeURIComponent(msg)}">שליחה ל${esc(first||"לקוח")} בוואטסאפ</a>
+      <button type="button" class="ag-big ghost" id="agCopyLink">העתקת הקישור</button><input readonly value="${esc(r.j.url)}" dir="ltr" class="ag-url"></div>`;
+    document.body.appendChild(m);m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+    m.querySelector("#agCopyLink").onclick=async()=>{try{await navigator.clipboard.writeText(msg);showToast("ההודעה עם הקישור הועתקה");}catch(e){m.querySelector(".ag-url").select();}};
+  }finally{btn.disabled=false;btn.textContent=was;}}
+document.body.classList.toggle("v-build",!!$("sumView")?.hidden&&!!$("doneView")?.hidden);   // the builder is the first view
+$("agSendMoshe").addEventListener("click",agSendDirect);$("agSendCust").addEventListener("click",agSendCustomer);
+// ---- existing customer: one tap fills the contact and delivery details from her earlier orders ----
+let agCustList=null;
+async function agCustLoad(){if(agCustList)return agCustList;try{const j=await (await fetch("/api/office?a=agcustomers",{cache:"no-store"})).json();agCustList=j.list||[];}catch(e){agCustList=[];}return agCustList;}
+function agCustRender(){const q=($("agCustIn").value||"").trim().toLowerCase(),box=$("agCustRes");if(!agCustList){box.hidden=true;return;}
+  const L=agCustList.filter(c=>!q||[c.org,c.name,c.phone,c.vat].join(" ").toLowerCase().includes(q)).slice(0,8);
+  box.hidden=!L.length&&!q;box.innerHTML=L.length?L.map((c,i)=>`<button type="button" data-cu="${agCustList.indexOf(c)}"><b>${esc(c.org||c.name)}</b><small>${esc([c.org?c.name:"",c.phone,c.city].filter(Boolean).join(" · "))}</small></button>`).join(""):`<p class="ag-sub">לא נמצא לקוח כזה – ממלאים למטה כלקוח חדש</p>`;}
+$("agCustIn").addEventListener("focus",async()=>{await agCustLoad();agCustRender();});
+$("agCustIn").addEventListener("input",agCustRender);
+$("agCustRes").addEventListener("click",e=>{const b=e.target.closest("[data-cu]");if(!b)return;const c=agCustList[+b.dataset.cu];if(!c)return;
+  const set=(id,v)=>{if($(id)&&v!==undefined)$(id).value=v||"";};set("fOrg",c.org);set("fName",c.name);set("fPhone",c.phone);set("fEmail",c.email);set("fVat",c.vat);
+  if(c.city||c.street){set("fCity",c.city);set("fStreet",c.street);set("fAddrNote",c.addrNote);}
+  if(c.rcvName&&$("rcvSame")){const same=c.rcvName===c.name&&c.rcvPhone===c.phone;$("rcvSame").checked=same;if(!same){set("fRcvName",c.rcvName);set("fRcvPhone",c.rcvPhone);}$("rcvSame").dispatchEvent(new Event("change"));}
+  try{syncDlv();}catch(e){}$("agCustIn").value="";$("agCustRes").hidden=true;showToast(`✓ הפרטים של ${c.org||c.name} מולאו`);
+  ["fName","fPhone","fOrg","fVat"].forEach(id=>{try{checkField(id);}catch(e){}});});
+document.addEventListener("click",e=>{if(!e.target.closest("#agCust"))$("agCustRes")&&($("agCustRes").hidden=true);});
+
 
 (async()=>{if(/[?&#]yoetzet\b/.test(location.search+location.hash))setTimeout(agLoginOpen,600);
   let n="";try{n=localStorage.getItem(AG_NAME_KEY)||"";}catch(e){}if(!n||!/^https?:/.test(location.protocol))return;
@@ -4060,7 +4162,7 @@ function buildOrder(){
   const f=id=>$(id).value.trim(), date=f("fDate")?new Date(f("fDate")).toLocaleDateString("he-IL"):"";
   const sa=stockAlerts();
   const lines=[`הזמנת ${BTYPES?"מארזים":"מארז"} – נויה במתנה (${ref})`,"",...(sa.length?["לתשומת לב נויה במתנה:",...sa,""]:[]),
-    `שם: ${f("fName")}`,`טלפון: ${f("fPhone")}`,f("fEmail")?`מייל: ${f("fEmail")}`:null,f("fOrg")?`ארגון: ${f("fOrg")}`:null,f("fVat")?`ח.פ / ע.מ: ${f("fVat")}`:null,curAgent()?`🧑‍💼 יועץ/ת מארזים / הגעה: ${curAgent()}`:null,curQuote()?`📝 לפי הצעת מחיר: ${curQuote()}`:null,giftFor?`🎁 המתנות מיועדות ל: ${giftFor}`:null,"",
+    `שם: ${f("fName")}`,`טלפון: ${f("fPhone")}`,f("fEmail")?`מייל: ${f("fEmail")}`:null,f("fOrg")?`ארגון: ${f("fOrg")}`:null,f("fVat")?`ח.פ / ע.מ: ${f("fVat")}`:agOn()?"🧾 ח.פ: יושלם בהמשך":null,curAgent()?`🧑‍💼 יועץ/ת מארזים / הגעה: ${curAgent()}`:null,curQuote()?`📝 לפי הצעת מחיר: ${curQuote()}`:null,giftFor?`🎁 המתנות מיועדות ל: ${giftFor}`:null,"",
     ...(isIndiv()?[dlvMode()==="vip"?`⭐ אספקה: משלוח פרטני VIP לכל מקבל (${ils(CONFIG.vipPerBox)} למארז)`:`📦 אספקה: משלוח פרטני לכל מקבל (${ils(CONFIG.indivPerBox)} למארז)`,
       `📎 קובץ כתובות: ${addrFiles.filter(x=>x.url).map(x=>`${x.name} – ${x.url}${x.count?` (${x.count} כתובות)`:""}`).join(" | ")||"יישלח בהמשך"}`]
     :dlvMode()==="ship"?["🚚 אספקה: משלוח לכתובת אחת",
