@@ -235,7 +235,7 @@ function whLines(o, db) {
   const seen = {};
   return (o.lines || []).map(l => { const base = `${l.type || ""}|${l.sku || l.name || l.bid || ""}`, k = seen[base] = (seen[base] || 0) + 1;
     return { key: k > 1 ? base + "#" + k : base, name: l.isPack ? String(l.name || "").replace(/^אריזה:\s*/, "📦 ") : (l.name || prod(l.sku)?.name || l.sku || ""), sku: l.sku || "",
-      perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack, cat: l.isPack ? "אריזה" : (catOf(l.sku) || "אחר"), loc: String(prod(l.sku)?.loc || "").slice(0, 20) }; }); }
+      bid: String(l.bid || "").slice(0, 40), perBox: +l.perBox || 0, qty: +l.qty || 0, type: l.type || "", pack: !!l.isPack, cat: l.isPack ? "אריזה" : (catOf(l.sku) || "אחר"), loc: String(prod(l.sku)?.loc || "").slice(0, 20) }; }); }
 const whVer = (o, lines) => crypto.createHash("sha1").update(JSON.stringify([+o.boxes || 0, lines.map(l => [l.key, l.qty])])).digest("hex").slice(0, 10);
 const whNeedAddr = o => ["indiv", "vip"].includes(o.dlvMode) && !(o.addrFiles || []).length && !o.addrOk;
 // quality steps: one sample box per box type photographed and approved by Moshe before the rest are packed; a photo of the first big carton
@@ -931,7 +931,11 @@ export default async function handler(req, res) {
         if (lang) { const T = []; list.forEach(o => { o.lines.forEach(l => T.push(l.name, l.cat)); (o.types || []).forEach(t => T.push(t.name)); T.push(o.notes, o.org, o.city);
             o.issues.forEach(x => T.push(x.name, x.t, x.reply)); (o.samples || []).forEach(x => T.push(x.type, x.note)); });
           try { tr = await trMap(T, lang); } catch (e) { tr = {}; } }
-        res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString(), tr }); return; }
+        // a photo for every product line (the packers recognise products by picture, whatever their language)
+        let pics = {}; try { const need = new Set(); list.forEach(o => o.lines.forEach(l => { if (l.bid) { need.add(l.bid); need.add(l.bid.replace(/^pack:/, "")); } }));
+          const c = need.size ? await readCatalog() : null; [...(c?.products || []), ...(c?.packs || [])].forEach(p => { const id = String(p?.id || ""), u = String(p?.photo || p?.img || "");
+            if (need.has(id) && (/^img\/[a-z0-9_./-]+$/i.test(u) || /^https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\//i.test(u))) pics[id] = u; }); } catch (e) { pics = {}; }
+        res.status(200).json({ ok: true, me: u.name, orders: list, today: ilDay(), at: new Date().toISOString(), tr, pics }); return; }
       if (a === "whimg") { const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; } const o = (db?.orders || []).find(x => x.id === String(req.query.id || "")); const ti = req.query.t !== undefined && req.query.t !== "" ? +req.query.t : -1;
         const src = ti >= 0 ? (o?.types || [])[ti]?.cardImg : (o?.cardImg || (o?.types || []).find(t => t.cardImg)?.cardImg); if (!src) { res.status(404).json({ error: "אין תמונה" }); return; }
         if (whPhotoOk(src)) { try { const r = await fetch(src, { cache: "no-store" }); const buf = decrypt(Buffer.from(await r.arrayBuffer())); res.status(200).json({ ok: true, type: buf[0] === 0x89 ? "image/png" : "image/jpeg", b64: buf.toString("base64"), plain: true }); } catch (e) { res.status(200).json({ ok: false }); } return; }
