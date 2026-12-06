@@ -361,11 +361,23 @@ async function icCall(m, body) { const tok = process.env.ICOUNT_TOKEN; if (!tok)
   const r = await fetch("https://api.icount.co.il/api/v3.php/" + m, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({})); if (j.status === false) throw new Error(j.reason || j.error || "iCount"); return j; }
 const icStr = v => String(v ?? "").trim();
-function icCard(id, c, info) { const i = info || {}, pick = (...k) => { for (const x of k) { const v = icStr(i[x] ?? c[x]); if (v && v !== "0") return v; } return ""; };
-  const first = pick("first_name"), last = pick("last_name");
-  return { id: +id, org: pick("client_name", "company_name"), name: pick("contact_person", "contact_name") || [first, last].filter(Boolean).join(" "),
-    phone: pick("mobile", "phone", "client_phone", "contact_mobile", "contact_phone"), email: pick("email", "contact_email").toLowerCase(), vat: pick("vat_id").replace(/\D/g, ""),
-    city: pick("bus_city", "city"), street: [pick("bus_street", "street"), pick("bus_no", "street_no")].filter(Boolean).join(" ") }; }
+// a customer card from iCount – the field names aren't fixed (phone may be mobile / phone / contact_phone…, a contact may sit in a list),
+// so every value in the card is read and matched by its name
+function icFlat(o, out = [], pre = "", d = 0) { if (!o || typeof o !== "object" || d > 3) return out;
+  for (const [k, v] of Object.entries(o)) { const key = (pre ? pre + "." : "") + k;
+    if (v && typeof v === "object") icFlat(Array.isArray(v) ? v.slice(0, 3) : v, out, key, d + 1); else { const t = icStr(v); if (t && t !== "0" && t !== "null") out.push([key.toLowerCase(), t]); } }
+  return out; }
+function icCard(id, c, info) { const F = icFlat({ ...(c || {}), ...(info || {}) }), leaf = k => k.split(".").pop();
+  const get = (...res) => { for (const re of res) { const hit = F.find(([k]) => re.test(leaf(k)) || re.test(k)); if (hit) return hit[1]; } return ""; };
+  const org = get(/^client_name$/, /^company_name$/, /^name$/);
+  const first = get(/^(contact_)?first_?name$/, /^fname$/), last = get(/^(contact_)?last_?name$/, /^lname$/);
+  const phone = get(/^(mobile|cellular|cell_?phone|contact_mobile)$/, /^(phone|client_phone|contact_phone|bus_phone|tel|telephone)$/, /(mobile|phone|cell|tel)/).replace(/[^\d+\-\s]/g, "").trim();
+  const email = get(/^(email|client_email|contact_email|bus_email)$/, /e?mail/).toLowerCase();
+  const city = get(/^(bus_city|city|client_city)$/, /city/);
+  const st = get(/^(bus_street|street|client_street|address|bus_address)$/, /(street|address)/), no = get(/^(bus_no|street_no|house_no|bus_house|number)$/);
+  return { id: +id, org, name: get(/^(contact_person|contact_name|contact_full_name)$/) || [first, last].filter(Boolean).join(" "),
+    phone: /\d{7}/.test(phone.replace(/\D/g, "")) ? phone : "", email: email.includes("@") ? email : "", vat: get(/^(vat_id|vat|company_id|hp)$/).replace(/\D/g, ""),
+    city, street: [st, no && !st.includes(no) ? no : ""].filter(Boolean).join(" ") }; }
 async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = await readIcDir(), by = new Map((d.list || []).map(c => [c.id, c]));
   const j = await icCall("client/get_list", {}); const raw = j.clients || j.data?.clients || {}; const all = Array.isArray(raw) ? raw : Object.values(raw);
   const seen = new Set(); let added = 0;
@@ -373,11 +385,13 @@ async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = awai
     const base = icCard(id, c); if (!prev) { by.set(id, { ...base, infoAt: "" }); added++; } else { for (const k of Object.keys(base)) if (base[k]) prev[k] = base[k]; } }
   for (const id of [...by.keys()]) if (!seen.has(id)) by.delete(id);   // deleted in iCount → gone here too
   // details (phone, contact, address) come from client/info – a few at a time, oldest first, within the time budget; the rest next night
-  const todo = [...by.values()].filter(c => !c.infoAt || Date.now() - new Date(c.infoAt).getTime() > 30 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));
+  const todo = [...by.values()].filter(c => !c.infoAt || c.v !== 2 || Date.now() - new Date(c.infoAt).getTime() > 30 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));   // v2 = read with the field-name matcher
+  let keys = d.keys || [];
   let det = 0; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
     try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info || r.data || r; const x = icCard(c.id, {}, info);
-      for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); det++; } catch (e) {} }));
-  const out = { at: new Date().toISOString(), list: [...by.values()] }; await writeIcDir(out);
+      for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); c.v = 2; det++;
+      if (!keys.length) keys = [...new Set(icFlat(info).map(([k]) => k))].slice(0, 80); } catch (e) {} }));
+  const out = { at: new Date().toISOString(), list: [...by.values()], keys }; await writeIcDir(out);
   return { ok: true, total: out.list.length, added, details: det, left: [...by.values()].filter(c => !c.infoAt).length }; }
 // on an iCount document for an existing card: fill only what is empty there (phone / e-mail / company number)
 async function icFillEmpty(id, cu) { try { if (!(+id > 0) || !cu) return; const d = await readIcDir(), c = (d.list || []).find(x => x.id === +id); if (!c || !c.infoAt) return;
@@ -662,8 +676,9 @@ export default async function handler(req, res) {
     }
     if (a === "icclients") {   // customers from iCount: Vercel Cron nightly, or the owner's "🔄 סנכרון עכשיו"; ?st=1 → status only
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
-      if (req.query.st) { const d = await readIcDir(); res.status(200).json({ ok: true, at: d.at, total: (d.list || []).length, detailed: (d.list || []).filter(c => c.infoAt).length }); return; }
-      try { res.status(200).json(await syncIcClients(req.method === "POST" ? 50e3 : 240e3)); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
+      if (req.query.st) { const d = await readIcDir(); const L = d.list || [];
+        res.status(200).json({ ok: true, at: d.at, total: L.length, detailed: L.filter(c => c.infoAt).length, withPhone: L.filter(c => c.phone).length, withCity: L.filter(c => c.city).length, keys: d.keys || [] }); return; }
+      try { res.status(200).json(await syncIcClients(req.method === "POST" ? 200e3 : 240e3)); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
     if (a === "whday") {   // Vercel Cron, evening: one summary of the warehouse's day instead of a push per carton / shipment
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
       const [{ st }, { db }] = await Promise.all([readWh(), readDb()]); const day = ilDay(), on = t => t && new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }) === day;
