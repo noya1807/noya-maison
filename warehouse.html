@@ -503,7 +503,7 @@ function issueForm(o){const m=modal();FORM=true;let kind="missing";
 // ---------- shipping: how many boxes, cartons, who takes it, and a picture as proof ----------
 function compress(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
-function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=false;   // Moshe (Dec 2026): no shipment photo neededlet photo="";
+function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=false;let photo="";   // Moshe (Dec 2026): no shipment photo needed
   let couriers=[];try{couriers=JSON.parse(localStorage.getItem("noya_wh_cour")||"[]");}catch(e){}
   if(o.needAddr){toast(L("📎 עוד לא הגיע קובץ הכתובות – משה צריך לאשר לפני יציאה"),6000);return;}
   if(o.needSample&&!o.sampleOk){toast(L("📸 מארז הדוגמה עוד לא אושר ע״י משה"),5000);return;}
