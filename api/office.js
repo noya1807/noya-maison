@@ -387,12 +387,12 @@ async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = awai
   // details (phone, contact, address) come from client/info – a few at a time, oldest first, within the time budget; the rest next night
   const todo = [...by.values()].filter(c => !c.infoAt || c.v !== 2 || Date.now() - new Date(c.infoAt).getTime() > 30 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));   // v2 = read with the field-name matcher
   let keys = d.keys || [];
-  let det = 0; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
+  let det = 0, errs = 0, lastErr = ""; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
     try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info || r.data || r; const x = icCard(c.id, {}, info);
       for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); c.v = 2; det++;
-      if (!keys.length) keys = [...new Set(icFlat(info).map(([k]) => k))].slice(0, 80); } catch (e) {} }));
-  const out = { at: new Date().toISOString(), list: [...by.values()], keys }; await writeIcDir(out);
-  return { ok: true, total: out.list.length, added, details: det, left: [...by.values()].filter(c => !c.infoAt).length }; }
+      if (!keys.length) keys = [...new Set(icFlat(info).map(([k]) => k))].slice(0, 80); } catch (e) { errs++; if (!lastErr) lastErr = String(e.message || e).slice(0, 200); } }));
+  const out = { at: new Date().toISOString(), list: [...by.values()], keys, errs, lastErr }; await writeIcDir(out);
+  return { ok: true, total: out.list.length, added, details: det, errs, lastErr, left: [...by.values()].filter(c => !c.infoAt).length }; }
 // on an iCount document for an existing card: fill only what is empty there (phone / e-mail / company number)
 async function icFillEmpty(id, cu) { try { if (!(+id > 0) || !cu) return; const d = await readIcDir(), c = (d.list || []).find(x => x.id === +id); if (!c || !c.infoAt) return;
     const upd = {}; const ph = icStr(cu.phone), em = icStr(cu.email).toLowerCase(), vat = icStr(cu.vat).replace(/\D/g, "");
@@ -677,7 +677,7 @@ export default async function handler(req, res) {
     if (a === "icclients") {   // customers from iCount: Vercel Cron nightly, or the owner's "🔄 סנכרון עכשיו"; ?st=1 → status only
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
       if (req.query.st) { const d = await readIcDir(); const L = d.list || [];
-        res.status(200).json({ ok: true, at: d.at, total: L.length, detailed: L.filter(c => c.infoAt).length, withPhone: L.filter(c => c.phone).length, withCity: L.filter(c => c.city).length, keys: d.keys || [] }); return; }
+        res.status(200).json({ ok: true, at: d.at, total: L.length, detailed: L.filter(c => c.infoAt).length, withPhone: L.filter(c => c.phone).length, withCity: L.filter(c => c.city).length, keys: d.keys || [], errs: d.errs || 0, lastErr: d.lastErr || "" }); return; }
       try { res.status(200).json(await syncIcClients(req.method === "POST" ? 200e3 : 240e3)); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
     if (a === "whday") {   // Vercel Cron, evening: one summary of the warehouse's day instead of a push per carton / shipment
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
@@ -935,6 +935,12 @@ export default async function handler(req, res) {
         s.subs[u.name] = L.slice(-6); return s; });
       if (a === "agsub") await agNotify(u.name, "🔔 ההתראות הופעלו בטלפון הזה. מעכשיו תקבלי כאן כל עדכון על ההזמנות שלך.", "", "").catch(() => {});
       res.status(200).json({ ok: true }); return; }
+    if (a === "agicinfo") {   // the full iCount card of one customer, read live when a consultant picks it (phone, contact, address), so it never waits for the nightly sync
+      const u = agCookieUser(req); const { db } = await readDb(); if (!agValid(u, db)) { res.status(401).json({ error: "צריך להתחבר כיועצת" }); return; }
+      const id = +req.query.id; if (!(id > 0)) { res.status(400).json({ error: "id" }); return; }
+      try { const r = await icCall("client/info", { client_id: id }); const info = r.client_info || r.data || r;
+        res.status(200).json({ ok: true, card: icCard(id, {}, info), keys: [...new Set(icFlat(info).map(([k]) => k))].slice(0, 60) }); }
+      catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
     if (a === "agorders" || a === "agorder" || a === "agcustomers" || a === "agstats" || ((a === "agupdate" || a === "agprop") && req.method === "POST")) {
       const body = req.method === "POST" ? (await readBody(req) || {}) : null;
       const u = agCookieUser(req); const [{ db }, { st }] = await Promise.all([readDb(), readWh()]);

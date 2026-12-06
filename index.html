@@ -4134,7 +4134,15 @@ $("agCustRes").addEventListener("click",e=>{const b=e.target.closest("[data-cu]"
   if(c.city||c.street){set("fCity",c.city);set("fStreet",c.street);set("fAddrNote",c.addrNote);}
   if(c.rcvName&&$("rcvSame")){const same=c.rcvName===c.name&&c.rcvPhone===c.phone;$("rcvSame").checked=same;if(!same){set("fRcvName",c.rcvName);set("fRcvPhone",c.rcvPhone);}$("rcvSame").dispatchEvent(new Event("change"));}
   try{syncDlv();}catch(e){}$("agCustIn").value="";$("agCustRes").hidden=true;showToast(`✓ הפרטים של ${c.org||c.name} מולאו`);
+  if(c.icId)agIcLive(c);
   ["fName","fPhone","fOrg","fVat"].forEach(id=>{try{checkField(id);}catch(e){}});});
+// an iCount customer: the full card (phone, contact, address) is read live from iCount; only empty fields are filled
+async function agIcLive(c){const id=+c.icId;try{const j=await (await fetch("/api/office?a=agicinfo&id="+id,{cache:"no-store"})).json();
+  if(agCustIc!==id)return;if(!j.ok){showToast("⚠️ לא הצלחנו לקרוא את כרטיס הלקוח מ-iCount: "+(j.error||""));return;}
+  const x=j.card||{},got=[];const fill=(fid,v,lbl)=>{if(v&&$(fid)&&!$(fid).value.trim()){$(fid).value=v;got.push(lbl);}};
+  fill("fName",x.name,"איש קשר");fill("fPhone",x.phone,"טלפון");fill("fEmail",x.email,"מייל");fill("fVat",x.vat,"ח.פ");fill("fCity",x.city,"עיר");fill("fStreet",x.street,"רחוב");
+  ["fName","fPhone","fEmail","fVat"].forEach(fid=>{try{checkField(fid);}catch(e){}});
+  showToast(got.length?`✓ נמשך מ-iCount: ${got.join(", ")}`:`בכרטיס ב-iCount אין טלפון, איש קשר או כתובת${(j.keys||[]).length?" · שדות: "+j.keys.slice(0,14).join(", "):""}`);}catch(e){}}
 document.addEventListener("click",e=>{if(!e.target.closest("#agCust"))$("agCustRes")&&($("agCustRes").hidden=true);});
 
 
