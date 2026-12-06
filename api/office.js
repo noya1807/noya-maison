@@ -31,6 +31,7 @@ import { blobHost, readCatalog } from "./catalog.js";
 import { readFile as readFileFs } from "node:fs/promises";
 import pathMod from "node:path";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import * as AI from "./_ai.js";
 
 const DB_PREFIX = "office/db/";
@@ -622,6 +623,16 @@ export default async function handler(req, res) {
       res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");   // edge-cached
       res.status(200).json({ list: await readShowcase() }); return;
     }
+    if (a === "whday") {   // Vercel Cron, evening: one summary of the warehouse's day instead of a push per carton / shipment
+      if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
+      const [{ st }, { db }] = await Promise.all([readWh(), readDb()]); const day = ilDay(), on = t => t && new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }) === day;
+      const by = Object.fromEntries((db?.orders || []).map(o => [o.id, o])); let out = 0, outBoxes = 0, cartons = 0, wait = 0, open = 0; const names = [];
+      for (const [id, w] of Object.entries(st.orders || {})) { const o = by[id]; if (!o || o.test) continue;
+        (w.ships || []).filter(x => on(x.at)).forEach(x => { out++; outBoxes += +x.boxes || 0; names.push(o.customer?.org || o.customer?.name || o.ref); });
+        if (on(w.carton?.at)) cartons++; wait += Object.values(w.samples || {}).filter(x => x.st === "wait").length; open += (w.issues || []).filter(x => x.st !== "done").length; }
+      if (!out && !cartons && !wait && !open) { res.status(200).json({ ok: true, skipped: "quiet day" }); return; }
+      const r = await ntfyPush(`🌙 סיכום המחסן להיום`, `🚚 יצאו ${out} משלוחים · ${outBoxes} מארזים${names.length ? ` (${[...new Set(names)].slice(0, 6).join(", ")}${names.length > 6 ? "…" : ""})` : ""} · 📦 ${cartons} קרטונים צולמו${wait ? ` · 📸 ${wait} דוגמאות מחכות לך` : ""}${open ? ` · ⚠️ ${open} בעיות פתוחות` : ""}`, undefined, "https://build.noyaglobal.com/admin?wh=1");
+      res.status(200).json({ ok: true, out, cartons, wait, open, push: r.ok }); return; }
     if (a === "backup") {   // daily Vercel Cron: copy the latest (encrypted) database to office/backups/, kept 30 days
       const cronOk = process.env.CRON_SECRET ? req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` : /vercel-cron/i.test(req.headers["user-agent"] || "");
       if (!cronOk && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
@@ -1039,8 +1050,8 @@ export default async function handler(req, res) {
         if (sample !== null) { const lk = whqLinks(id, sample, b.photo);
           await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. ✓ מאשר – המחסן ממשיך מיד. ✕ לתקן – נפתח הממשק לכתוב מה לתקן.`, undefined, whOrderLink(id),
             { attach: lk.img, actions: [{ action: "http", label: "✓ מאשר", url: lk.ok, method: "POST", clear: true }, { action: "view", label: "✕ לתקן", url: whOrderLink(id) }] }).catch(() => {}); }
-        if (carton) await ntfyPush(`${tst}📦 קרטון ראשון צולם · ${o.ref}`, `${org} · ${who}. התמונה בהזמנה ← 📦 מהמחסן.`, undefined, whOrderLink(id)).catch(() => {});
-        if (ship) await ntfyPush(`${tst}🚚 ${ship.full ? "יצאה" : "יצא חלק"} · ${o.ref} · ${org}`, `${ship.boxes} מארזים${ship.full ? "" : ` · יצאו עד עכשיו ${ship.total} מתוך ${+o.boxes || 0}`}${ship.cartons ? ` · ${ship.cartons} קרטונים` : ""}${ship.courier ? ` · ${ship.courier}` : ""} (${who})`).catch(() => {});
+        // carton photo: no phone push (Moshe, Dec 2026) – it waits in the 📸 מהמחסן tab and in the evening summary
+        // shipment: no phone push – it shows on the order and in the evening summary
         if (agOf(o) && (mail === "ready" || ship)) await agNotify(agOf(o), `${tst}${mail === "ready" ? `📦 ההזמנה של ${org} ארוזה ומוכנה` : ship.full ? `🚚 ההזמנה של ${org} יצאה ללקוח` : `🚚 יצאו ${ship.total} מתוך ${+o.boxes || 0} מארזים של ${org}`}`, o.ref, mail === "ready" ? "ready" : "ship" + (ship?.total || "")).catch(() => {});
         if (mail && db?.settings?.autoCustMail && o.customer?.email) await sendCustMail(o.customer.email, `נויה במתנה · עדכון להזמנה ${o.ref}`, custText(o, mail)).catch(() => {});
         res.status(200).json({ ok: true, order: whOrder(o, st.orders[id], db) }); return; }
@@ -1222,7 +1233,12 @@ export default async function handler(req, res) {
     }
     if (a === "data" && req.method === "GET") { res.status(200).json(await readDb()); return; }
     if (a === "data" && req.method === "PUT") { seasonCache.at = 0;
-      const { db, baseRev } = await readBody(req);
+      let body;
+      if (String(req.headers["x-enc"] || "") === "gzip") {   // the back office sends its data compressed (~8× smaller – far from the 4.5MB request limit)
+        let raw = Buffer.isBuffer(req.body) ? req.body : req.body instanceof Uint8Array ? Buffer.from(req.body) : null; if (!raw) { const ch = []; for await (const c of req) ch.push(c); raw = Buffer.concat(ch); }
+        body = JSON.parse(zlib.gunzipSync(raw).toString()); }
+      else body = await readBody(req);
+      const { db, baseRev } = body || {};
       if (!db || typeof db !== "object" || !Array.isArray(db.products) || !Array.isArray(db.shipments)) { res.status(400).json({ error: "bad data" }); return; }
       const versions = await dbVersions();
       const cur = versions[0]?.pathname || "";
@@ -1233,7 +1249,8 @@ export default async function handler(req, res) {
       if (old.length) await del(old).catch(() => {});
       // an order Moshe has just approved → the warehouse tablets ring (once per approval)
       const fresh = (db.orders || []).filter(o => o.status === "approved" && o.approvedAt && Date.now() - new Date(o.approvedAt).getTime() < 30 * 60e3);
-      for (const o of fresh.slice(0, 10)) await whNotify(`${o.test ? "🧪 " : ""}🆕 הזמנה חדשה לאריזה`, `${o.customer?.org || o.customer?.name || ""} · ${+o.boxes || 0} מארזים`, `n|${o.id}|${o.approvedAt}`).catch(() => {});
+      if (fresh.length) { let rang = {}; try { rang = (await readAgn()).st.whn || {}; } catch (e) {}
+        for (const o of fresh.slice(0, 10)) { const k = `n|${o.id}|${o.approvedAt}`; if (!rang[k]) await whNotify(`${o.test ? "🧪 " : ""}🆕 הזמנה חדשה לאריזה`, `${o.customer?.org || o.customer?.name || ""} · ${+o.boxes || 0} מארזים`, k).catch(() => {}); } }
       res.status(200).json({ rev: blob.pathname, savedAt: db.savedAt }); return;
     }
 

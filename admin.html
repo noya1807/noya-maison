@@ -235,6 +235,7 @@ const DEFAULT_CATS=[["DB","דבש"],["WN","יין ואלכוהול"],["CH","שו
 const DEFAULT_SETTINGS={packT1:3,packT2:4,packT3:5,costCarton:1,markup:3,costFiller:0,costLabor:0,costCard:0,costEngrave:0,shipOne:0,shipIndiv:0,shipVip:0,minMargin:30,vatRate:18};
 const emptyDb=()=>({v:1,products:[],shipments:[],suppliers:[],orders:[],stockAdj:[],settings:{...DEFAULT_SETTINGS},categories:DEFAULT_CATS.map(c=>({...c})),seq:{}});
 
+let dbBase="";   // the data as last loaded / saved – the base for merging when another window saved in between
 let db=null,rev="",dirty=false,saving=false,view="today",sel=null,selOrder=null;
 
 // in-page confirmation (native confirm() dialogs are blocked in some browsers / in-app panes)
@@ -256,7 +257,7 @@ $("#loginForm").onsubmit=async e=>{e.preventDefault();$("#loginErr").hidden=true
 
 async function boot(){
   const j=await api("data");
-  db=j.db||emptyDb();rev=j.rev||"";
+  db=j.db||emptyDb();rev=j.rev||"";dbBase=JSON.stringify(db);
   db.products??=[];db.shipments??=[];db.suppliers??=[];db.categories??=DEFAULT_CATS.map(c=>({...c}));db.seq??={};db.orders??=[];db.stockAdj??=[];db.settings={...DEFAULT_SETTINGS,...(db.settings||{})};
   $("#login").hidden=true;$("#app").hidden=false;setSave(j.db?"שמור":"מערכת חדשה – הנתונים יישמרו אוטומטית");render();pullInbox();setTimeout(whMerge,1500);
   try{const qa=new URLSearchParams(location.search).get("approve");if(qa){history.replaceState(null,"",location.pathname);let n=0;const t=setInterval(()=>{const o=db.orders.find(x=>x.ref===qa);
@@ -274,10 +275,35 @@ async function boot(){
 // ---------- saving (automatic, debounced) ----------
 function setSave(t,cls){const e=$("#saveState");e.textContent=t;e.className=cls||"";}
 function touch(){_costs=null;dirty=true;setSave("שומר…");clearTimeout(touch.t);touch.t=setTimeout(save,4000);}
+// three-way merge, item by item: what I changed since the base wins; what the other window changed (and I didn't) is kept
+function mergeDb(base,mine,theirs){const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  const mergeArr=(b,m,t)=>{b=b||[];m=m||[];t=t||[];const key=x=>x&&typeof x==="object"?(x.id??x.sku??x.ref):undefined;
+    if(![...b,...m,...t].every(x=>key(x)!==undefined))return same(m,b)?t:m;   // a list without ids: whole list
+    const B=new Map(b.map(x=>[key(x),x])),M=new Map(m.map(x=>[key(x),x])),T=new Map(t.map(x=>[key(x),x])),out=[];
+    t.forEach(x=>{const k=key(x);if(M.has(k)){const mi=M.get(k),bi=B.get(k);out.push(same(mi,bi)?x:same(x,bi)?mi:(mi&&x&&typeof mi==="object"&&!Array.isArray(mi)?mergeDb(bi||{},mi,x):mi));}else if(!B.has(k))out.push(x);else if(!same(x,B.get(k)))out.push(x);});   // deleted by me: gone, unless they changed it
+    m.forEach(x=>{const k=key(x);if(!T.has(k)&&!B.has(k))out.push(x);});   // new on my side
+    return out;};
+  const out={...theirs};
+  for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){const b=base[k],m=mine[k],t=theirs[k];
+    if(same(m,b)){out[k]=t;continue;}if(same(t,b)){out[k]=m;continue;}
+    if(Array.isArray(m)&&Array.isArray(t))out[k]=mergeArr(b,m,t);
+    else if(m&&t&&typeof m==="object"&&typeof t==="object"&&!Array.isArray(m))out[k]=mergeDb(b||{},m,t);
+    else out[k]=m;}
+  return out;}
+async function putDb(body){const txt=JSON.stringify(body);
+  if(typeof CompressionStream!=="undefined"&&!putDb.off){try{const gz=await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+      return await api("data",{method:"PUT",headers:{"Content-Type":"application/octet-stream","X-Enc":"gzip"},raw:gz});}catch(e){if(e.status===409)throw e;putDb.off=true;}}   // compressed: ~15× smaller; if the server can't read it – plain from now on
+  return api("data",{method:"PUT",body});}
 async function save(){
   if(saving){touch();return;}if(!dirty)return;saving=true;dirty=false;
-  try{const j=await api("data",{method:"PUT",body:{db,baseRev:rev}});rev=j.rev;setSave("✓ נשמר "+new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}),"okc");clearTimeout(icountSync.t);icountSync.t=setTimeout(icountSync,1500);}
-  catch(e){dirty=true;setSave("⚠ לא נשמר: "+e.message,"bad");if(e.status===409)toast("הנתונים עודכנו בחלון אחר. רעננו את הדף.",6000);}
+  let sent="";try{sent=JSON.stringify(db);let j;
+    try{j=await putDb({db,baseRev:rev});}
+    catch(e){if(e.status!==409)throw e;   // another window (phone / computer / a notification link) saved in between – merge, don't lose anything
+      const L=await api("data");const merged=mergeDb(JSON.parse(dbBase||"{}"),JSON.parse(sent),L.db||{});
+      Object.keys(db).forEach(k=>{if(!(k in merged))delete db[k];});Object.assign(db,merged);rev=L.rev||"";sent=JSON.stringify(db);
+      j=await putDb({db,baseRev:rev});setTimeout(()=>{try{render();}catch(err){}},0);}
+    rev=j.rev;dbBase=sent;setSave("✓ נשמר "+new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}),"okc");clearTimeout(icountSync.t);icountSync.t=setTimeout(icountSync,1500);}
+  catch(e){dirty=true;setSave("⚠ לא נשמר: "+e.message,"bad");clearTimeout(save.r);save.r=setTimeout(save,8000);}   // tries again by itself
   finally{saving=false;}
 }
 window.addEventListener("beforeunload",e=>{if(dirty||saving){e.preventDefault();e.returnValue="";}});
@@ -425,6 +451,10 @@ function exceptions(){
   const open=o=>!["cancelled","lead","won","lost"].includes(o.status)&&fulOf(o)!=="shipped";
   const who=o=>o.customer?.org||o.customer?.name||o.ref;
   const g=(key,icon,title,items)=>{if(items.length)G.push({key,icon,title,items});};
+  // order = who is stuck because of me: the warehouse first, then approvals, then what leaves soon (Dec 2026)
+  const mine=o=>!o.agent||o.agent==="משה",soon=o=>ordDays(o)!==null&&ordDays(o)<=2;   // a consultant's order: her job, unless it is about to leave
+  g("whsample","📸","מארזי דוגמה שמחכים לאישור שלך – המחסן לא ממשיך עד שתאשר",db.orders.filter(o=>o.status==="approved"&&Object.values(WHS[o.id]?.samples||{}).some(x=>x.st==="wait")).map(o=>({o,t:`${who(o)} · ${o.boxes} מארזים · ${Object.entries(WHS[o.id].samples).filter(([,x])=>x.st==="wait").map(([t])=>t||"מארז").join(", ")}`})));
+  g("whiss","⚠️","בעיות שהמחסן דיווח ומחכות לטיפול שלך",db.orders.filter(o=>(WHS[o.id]?.issues||[]).some(x=>x.st!=="done")).map(o=>({o,t:`${who(o)} · ${(WHS[o.id].issues||[]).filter(x=>x.st!=="done").map(x=>[x.name,x.qty?x.qty+" יח׳":"",x.t].filter(Boolean).join(" ")).join(" | ")}`})));
   g("approve","⏳","ממתינות לאישור שלך יותר מ-24 שעות",db.orders.filter(o=>o.status==="pending"&&now-new Date(o.createdAt)>24*H)
     .map(o=>({o,t:`${who(o)} · ${o.boxes} מארזים · התקבלה לפני ${Math.floor((now-new Date(o.createdAt))/D)||1} ימים`})));
   g("due","⏰","תאריך היעד קרוב (עד 3 ימים) ועוד לא מוכנה",db.orders.filter(o=>o.status==="approved"&&["engrave","packing"].includes(fulOf(o))&&ordDays(o)!==null&&ordDays(o)<=3)
@@ -432,22 +462,32 @@ function exceptions(){
   g("buy","🛒","פריטים שצריך להזמין להזמנות פתוחות",buyRows(S).map(r=>({o:r.orders[0],t:`${r.name}${r.short?` · חסרים ${r.short}`:""}${r.transit?` · בדרך ${r.transit}`:""} · ${r.orders.length} הזמנות`})));
   if(0)g("stock","⚠","חסר מלאי להזמנות פתוחות",db.orders.filter(o=>["pending","approved"].includes(o.status)&&open(o)&&orderCalc(o).lines.some(l=>l.sku&&(S[l.sku]?.available??0)<0))
     .map(o=>({o,t:`${who(o)} · חסר: ${orderCalc(o).lines.filter(l=>l.sku&&(S[l.sku]?.available??0)<0).map(l=>prodBySku(l.sku)?.name||l.name).slice(0,3).join(", ")}`})));
-  g("addr","📎","משלוח לכל מקבל – קובץ הכתובות עוד לא הגיע",db.orders.filter(o=>!o.addrOk&&["pending","approved"].includes(o.status)&&open(o)&&["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length)
+  g("addr","📎","משלוח לכל מקבל – קובץ הכתובות עוד לא הגיע",db.orders.filter(o=>!o.addrOk&&["pending","approved"].includes(o.status)&&open(o)&&["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length&&(mine(o)||soon(o)||agRemind(o,"addr",`📎 ${who(o)}: עוד לא הגיע קובץ הכתובות – לשלוח ללקוח את תבנית האקסל`)))
     .map(o=>({o,t:`${who(o)} · ${o.boxes} מארזים${o.customer?.phone?` · ${o.customer.phone}`:""}`})));
   g("ready","📦","מוכנות יותר מיומיים ועוד לא יצאו",db.orders.filter(o=>o.status==="approved"&&fulOf(o)==="ready"&&(()=>{const l=[...(o.fulLog||[])].reverse().find(x=>x.ful==="ready");return l&&now-new Date(l.at)>48*H;})())
     .map(o=>({o,t:`${who(o)} · ${DLV_SHORT[o.dlvMode]||""}`})));
-  g("quote","📝","הצעות מחיר שעומדות לפוג או פגו – כדאי לחזור ללקוח",db.orders.filter(o=>o.status==="quote"&&(()=>{const age=(now-new Date(o.createdAt))/D;return age>=QUOTE_VALID_DAYS-2&&age<=QUOTE_VALID_DAYS+7;})())
+  g("quote","📝","הצעות מחיר שעומדות לפוג או פגו – כדאי לחזור ללקוח",db.orders.filter(o=>o.status==="quote"&&(()=>{const age=(now-new Date(o.createdAt))/D;return age>=QUOTE_VALID_DAYS-2&&age<=QUOTE_VALID_DAYS+7&&(mine(o)||age>QUOTE_VALID_DAYS+2||agRemind(o,"quote",`📝 ${who(o)}: הצעת המחיר עומדת לפוג – כדאי לחזור ללקוח`));})())
     .map(o=>{const left=Math.ceil(QUOTE_VALID_DAYS-(now-new Date(o.createdAt))/D);return {o,t:`${who(o)} · ${o.boxes} מארזים${o.agent?` · ${o.agent}`:""} · ${left>0?`פגה בעוד ${left} ימים`:"פגה"}${o.customer?.phone?` · ${o.customer.phone}`:""}`};}));
-  g("whsample","📸","מארזי דוגמה שמחכים לאישור שלך – המחסן לא ממשיך עד שתאשר",db.orders.filter(o=>o.status==="approved"&&Object.values(WHS[o.id]?.samples||{}).some(x=>x.st==="wait")).map(o=>({o,t:`${who(o)} · ${o.boxes} מארזים · ${Object.entries(WHS[o.id].samples).filter(([,x])=>x.st==="wait").map(([t])=>t||"מארז").join(", ")}`})));
-  g("whiss","⚠️","בעיות שהמחסן דיווח ומחכות לטיפול שלך",db.orders.filter(o=>(WHS[o.id]?.issues||[]).some(x=>x.st!=="done")).map(o=>({o,t:`${who(o)} · ${(WHS[o.id].issues||[]).filter(x=>x.st!=="done").map(x=>[x.name,x.qty?x.qty+" יח׳":"",x.t].filter(Boolean).join(" ")).join(" | ")}`})));
   return G;
 }
+// a consultant's order: the reminder goes to her (🔔 in her builder + phone), once a day – returns false so it stays off Moshe's list
+const agSent=new Set();
+function agRemind(o,kind,t){const day=new Date().toISOString().slice(0,10),k=`${o.ref}|${kind}|${day}`;
+  if(!agSent.has(k)){agSent.add(k);api("agnotify",{method:"POST",body:{name:o.agent,ref:o.ref||"",t:(o.test?"🧪 ":"")+t,key:"remind|"+k}}).catch(()=>{});}return false;}
+// warehouse photos: each one loads only when it scrolls into view (a peak day can hold dozens – megabytes on a phone)
+function lazyWhThumbs(root){const L=[...root.querySelectorAll("[data-whthumb]")].filter(im=>!im.dataset.lz);if(!L.length)return;
+  const go=async im=>{try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(im.dataset.whthumb)});if(j.ok){im.src=`data:${j.type};base64,${j.b64}`;im.style.display="block";}}catch(e){}};
+  if(!("IntersectionObserver" in window)){L.forEach(go);return;}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);go(e.target);}}),{rootMargin:"300px"});
+  L.forEach(im=>{im.dataset.lz=1;if(!im.offsetParent&&im.style.display==="none"){im.style.display="block";im.style.minHeight="60px";}io.observe(im);});}
 function exceptionsPanel(){
   const G=exceptions(),n=G.reduce((t,x)=>t+x.items.length,0);
   if(!n)return `<div class="panel" style="margin-bottom:14px;border-color:#b9d8c2;background:#f1f8f3"><b>✅ אין שום דבר תקוע כרגע.</b> <span class="muted">הכל זורם.</span></div>`;
   return `<div class="panel exc" style="margin-bottom:14px;border:1px solid #e8c79a;background:#fff8ec"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0 0 6px">🔔 דורש טיפול היום <span class="muted" style="font-size:14px">(${n})</span></h2><button class="btn sm ghost" data-digest title="אותו סיכום נשלח אליך במייל כל בוקר ב-07:30">📧 שליחה למייל עכשיו</button></div>
-  ${G.map(x=>`<details ${x.items.length<=6?"open":""} style="margin:6px 0"><summary><b>${x.icon} ${esc(x.title)}</b> <span class="muted">(${x.items.length})</span></summary>
-    <ul style="margin:4px 0 0;padding-inline-start:18px">${x.items.slice(0,40).map(i=>`<li><a href="#" data-exo="${esc(i.o.id)}">${esc(i.o.ref||"")}</a> · ${esc(i.t)}</li>`).join("")}</ul></details>`).join("")}</div>`;
+  ${(()=>{let left=10;const li=i=>`<li><a href="#" data-exo="${esc(i.o.id)}">${esc(i.o.ref||"")}</a> · ${esc(i.t)}</li>`;   // the first 10, in order of who waits for me; the rest folded under "later"
+    const URG=new Set(["whsample","whiss","approve"]);return G.map(x=>{const show=Math.max(0,Math.min(URG.has(x.key)?Math.max(left,3):left,x.items.length));left=Math.max(0,left-show);   /* what blocks others always shows at least 3 */const rest=x.items.slice(show,60);
+      return `<details ${show?"open":""} style="margin:6px 0"><summary><b>${x.icon} ${esc(x.title)}</b> <span class="muted">(${x.items.length})</span>${show?"":' <span class="muted">· אחר כך</span>'}</summary>
+      <ul style="margin:4px 0 0;padding-inline-start:18px">${x.items.slice(0,show).map(li).join("")}</ul>${rest.length?`<details style="margin:2px 0 0 18px"><summary class="muted">${show?`ועוד ${x.items.length-show}`:"הצגה"}</summary><ul style="margin:4px 0 0;padding-inline-start:18px">${rest.map(li).join("")}</ul></details>`:""}</details>`;}).join("");})()}</div>`;
 }
 function bindExceptions(){document.querySelectorAll("[data-digest]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const j=await api("digest",{qs:"&force=1"});toast(j.sent?"✓ נשלח למייל":"לא נשלח: "+(j.error||j.reason||""));}catch(e){toast("שגיאה בשליחה");}b.disabled=false;});document.querySelectorAll("[data-exo]").forEach(a=>a.onclick=async e=>{e.preventDefault();view="orders";selOrder=a.dataset.exo;render();});}
 function navBadge(){const b=document.querySelector('#nav button[data-v="orders"]');if(!b)return;const n=exceptions().reduce((t,x)=>t+x.items.length,0);b.innerHTML=`<i>🎁</i><span>הזמנות</span>${n?`<span class="nbadge">${n}</span>`:""}`;}
@@ -2807,7 +2847,7 @@ function bindWhPanel(o){
   const sam=async(type,st,note)=>{try{const j=await api("whsample",{method:"POST",body:{id:o.id,type,st,note}});if(j.w)WHS[o.id]=j.w;renderOrder();}catch(e){toast("לא נשמר: "+e.message,5000);}};
   document.querySelectorAll("[data-whsok]").forEach(b=>b.onclick=async()=>{await sam(b.dataset.whsok,"ok","");toast("✓ אושר – במחסן ממשיכים לארוז לפי הדוגמה");});
   document.querySelectorAll("[data-whsfix]").forEach(b=>b.onclick=async()=>{const t=prompt("מה לתקן במארז הדוגמה? (מוצג למחסנאי)");if(t===null)return;await sam(b.dataset.whsfix,"fix",t.trim());toast("✕ נשלח למחסן לתיקון");});
-  document.querySelectorAll("[data-whthumb]").forEach(async im=>{try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(im.dataset.whthumb)});if(j.ok){im.src=`data:${j.type};base64,${j.b64}`;im.style.display="block";}}catch(e){}});
+  lazyWhThumbs(document);
   document.querySelectorAll("[data-whpic]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(b.dataset.whpic)});if(!j.ok)throw new Error("");
     let m=document.getElementById("whPicM");if(m)m.remove();m=document.createElement("div");m.id="whPicM";m.className="askwrap";m.innerHTML=`<div class="askb" style="max-width:820px"><img src="data:${j.type};base64,${j.b64}" style="width:100%;border-radius:10px" alt=""><div class="row" style="margin-top:10px"><button class="btn" id="whPicX">סגירה</button></div></div>`;
     document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.id==="whPicX")m.remove();};}catch(e){toast("לא הצלחתי לפתוח את התמונה");}b.disabled=false;});}
@@ -2841,7 +2881,7 @@ function renderWh(){const L=whItems(),wait=L.filter(x=>x.wait),info=L.filter(x=>
     <h2>⏳ מחכה לאישור שלך ${wait.length?`<span class="nbadge">${wait.length}</span>`:""}</h2>${wait.length?wait.map(card).join(""):'<div class="ck-ready">✅ אין כרגע שום דבר שמחכה לך מהמחסן</div>'}
     ${info.length?`<h2 style="margin-top:22px">👀 לידיעה (${info.length}) <button class="btn sm ghost" id="whSeenAll">✓ ראיתי הכול</button></h2>${info.map(card).join("")}`:""}`;
   const root=$("#view");loadBoxPics(root);
-  root.querySelectorAll("[data-whthumb]").forEach(async im=>{try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(im.dataset.whthumb)});if(j.ok){im.src=`data:${j.type};base64,${j.b64}`;im.style.display="block";}}catch(e){}});
+  lazyWhThumbs(root);
   root.querySelectorAll("img[data-whpic]").forEach(im=>im.onclick=()=>{let m=document.getElementById("whPicM");if(m)m.remove();m=document.createElement("div");m.id="whPicM";m.className="askwrap";m.innerHTML=`<div class="askb" style="max-width:860px"><img src="${im.src}" style="width:100%;border-radius:10px" alt=""><div class="row" style="margin-top:10px"><button class="btn" id="whPicX">סגירה</button></div></div>`;document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.id==="whPicX")m.remove();};});
   root.querySelectorAll("[data-whopen]").forEach(b=>b.onclick=()=>openOrder(b.dataset.whopen));
   $("#whRef").onclick=async()=>{toast("בודק…");await whMerge();renderWh();whNavBadge();};
