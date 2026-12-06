@@ -1289,6 +1289,12 @@ h1.brand{margin:0;line-height:1.2}
 .ag-bar{position:fixed;top:8px;left:8px;z-index:80;background:#3b2a20;color:#f3e3c3;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}.ag-bar button{background:none;border:0;color:#e7cf98;text-decoration:underline;cursor:pointer;font:inherit;margin-inline-start:6px}
 .ag-m{position:fixed;inset:0;background:rgba(30,20,12,.55);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px}.ag-m form{background:#fffaf3;border-radius:18px;padding:22px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px}
 .ag-m h3{margin:0}.ag-m select,.ag-m input{font-size:17px;padding:10px;border-radius:10px;border:1px solid #d8c7a8}.ag-m .go{background:#3b2a20;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:16px;cursor:pointer}.ag-m .x{background:none;border:0;cursor:pointer;color:#7a6656}.ag-m .err{color:#a3271d;font-size:14px;margin:0}
+.ag-edit-ban{background:#fff4dc;border:2px solid #c9a24f;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px;line-height:1.5}.ag-edit-ban small{color:#6b5543}.ag-edit-ban button{background:none;border:0;color:#8a5a12;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
+.ag-edit{display:flex;flex-direction:column;gap:10px;margin:10px 0}.ag-edit input{width:100%}.ag-edit .go{background:#3b2a20;color:#fff;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:17px;cursor:pointer}
+.ag-list{background:#fffaf3;border-radius:18px;padding:18px;max-width:520px;width:100%;max-height:86vh;overflow:auto}.ag-lh{display:flex;justify-content:space-between;align-items:center}.ag-lh h3{margin:0}.ag-lh .x{background:none;border:0;font-size:20px;cursor:pointer}
+.ag-sub{color:#7a6656;font-size:14px;margin:6px 0 10px}.ag-ord{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e6d6bd;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+.ag-ord small{display:block;color:#7a6656;font-size:13px;margin-top:2px}.ag-ord .ag-st{color:#3b2a20;font-weight:600}.ag-ord button{background:#3b2a20;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.ag-ord.locked{opacity:.65}.ag-lock{font-size:20px}
 .agent-row{display:block;margin:4px 0 12px}.agent-row select{display:block;width:100%;margin-top:4px}
 .qapprove{margin:14px 0 6px;padding:12px 16px;border-radius:12px;background:#2f7d4f;color:#fff;text-align:center;display:flex;flex-direction:column;gap:3px}.qapprove b{font-size:17px}.qapprove span{font-size:12.5px;opacity:.92}
 .season-bar{background:#3f271c;color:#f6e6c8;text-align:center;font-size:13.5px;line-height:1.5;padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center}
@@ -1505,6 +1511,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
 <main class="sum-view" id="sumView" hidden>
   <section class="sum-box">
     <button class="back" id="backBtn">→ חזרה לעריכת המארז</button>
+    <div class="ag-edit-ban" id="agEditBan" hidden></div>
     <div class="sum-img"><img id="sumImg" alt="תמונת המארז שבניתם"></div>
     <button class="wa-share wide" id="sumShare"><svg class="wa-ico" viewBox="0 0 32 32" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.3 19.4L3 29l6.8-1.8A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-4 1 1.1-3.9-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.8.8a3.2 3.2 0 0 0 2.1-1.5 2.6 2.6 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg>שתפו לאישור בוואטסאפ</button>
     <button type="button" class="save-box" data-save>💾 שמרו לי את המארז <small>וחזרו אליו מכל מכשיר</small></button>
@@ -1629,6 +1636,10 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       </details>
       <section class="clients mini" id="clientsSum" aria-label="בין לקוחותינו"><h3>בין לקוחותינו</h3><div class="cl-view"><div class="cl-track"></div></div></section>
       <p class="err" id="fErr" hidden></p>
+      <div class="ag-edit" id="agEditBox" hidden>
+        <label>מה השתנה? <span class="opt">(לא חובה – משה יראה גם את כל השינויים מסומנים)</span><input id="agNote" maxlength="300" placeholder="למשל: הלקוח ביקש להוסיף 20 מארזים"></label>
+        <button type="button" class="go" id="agSave">💾 שמירת העדכון</button>
+      </div>
       <div class="send">
         <button type="button" class="go" id="sendMail">✉ שליחה במייל</button>
         <button type="button" class="wa" id="sendWa">שליחה בוואטסאפ</button>
@@ -3837,7 +3848,7 @@ const curAgent=()=>(document.getElementById("fAgent")?.value||"").trim().slice(0
 const AG_NAME_KEY="noya_ag_name";
 function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);}catch(e){}
   if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
-  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 מצב יועצת: ${esc(name)}<button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;}else if(b)b.remove();
+  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 מצב יועצת: ${esc(name)}<button type="button" id="agMine">📋 ההזמנות שלי</button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;}else if(b)b.remove();
   try{renderSumLines();renderQty();}catch(e){}}
 function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!agOn())return;
   const list=listPer(),inp=$("agIn");$("agWho").textContent="· "+AG.name+(BTYPES?` · מארז "${BTYPES[btCur].name}"`:"");
@@ -3861,8 +3872,106 @@ function agLoginOpen(){const m=document.createElement("div");m.className="ag-m";
     try{const r=await fetch("/api/office?a=aglogin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,pin})});const j=await r.json().catch(()=>({}));
       if(!r.ok){er.textContent=j.error||"הכניסה נכשלה";er.hidden=false;return;}m.remove();agSet(j.name);showToast(`שלום ${j.name}! עכשיו אפשר לקבוע מחיר בסיכום ההזמנה 🤝`);}
     catch(err){er.textContent="אין חיבור, נסו שוב";er.hidden=false;}};}
-async function agLogout(){try{await fetch("/api/office?a=aglogout",{method:"POST"});}catch(e){}agreed=0;if(BTYPES)BTYPES.forEach(t=>t.agreed=0);agSet("");showToast("יצאת ממצב יועצת");}
+async function agLogout(){if(AG_EDIT)agEditEnd();try{await fetch("/api/office?a=aglogout",{method:"POST"});}catch(e){}agreed=0;if(BTYPES)BTYPES.forEach(t=>t.agreed=0);agSet("");showToast("יצאת ממצב יועצת");}
 $("agLoginBtn").addEventListener("click",agLoginOpen);
+// ===== "ההזמנות שלי" (consultant mode): her own orders; an order opens again in the builder and is saved under the same number
+//       until it moves to preparation or a packer takes it. An approved order goes back to Moshe for approval. =====
+var AG_EDIT=null;   // {ref, wasApproved} while a consultant is changing an order
+const ED_FIELDS=["fName","fPhone","fEmail","fOrg","fVat","fDate","fNotes","fCity","fStreet","fAddrNote","fRcvName","fRcvPhone","fDlvNote","fShipAgreed","engNotes","cardText"];
+// the builder's own picture of the order, sent with every order so it can be opened again exactly as it was
+function edSnap(){try{const names={};const add=id=>{const p=byId[id];if(p&&p.custom)names[id]={name:p.what||p.name,desc:p.desc||""};};
+  if(BTYPES){btSnap();BTYPES.forEach(t=>[...t.cart.keys()].forEach(add));}else [...cart.keys()].forEach(add);
+  return {v:1,d:draftData(),f:Object.fromEntries(ED_FIELDS.map(id=>[id,($(id)&&$(id).value)||""]).filter(([,v])=>v)),rc:!!$("rcvSame")?.checked,dlv:dlvPicked(),vip:!!$("vipChk")?.checked,
+    gf:giftFor,cs:!!cardSelf,cu:names,addr:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0})),eng:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url}))};}catch(e){return null;}}
+// orders sent before the snapshot existed: rebuilt from what was sent / what the back office keeps
+function edFromOld(src,o){const ed={v:1,f:{},rc:true,dlv:"",vip:false,gf:"",cs:false,cu:{},addr:[],eng:[]};
+  const c=(src&&src.customer)||o?.customer||{};Object.assign(ed.f,{fName:c.name||"",fPhone:c.phone||"",fEmail:c.email||"",fOrg:c.org||"",fVat:c.vat||""});
+  const dl=(src&&src.dlv)||{};const mode=dl.mode||o?.dlvMode||"ship";ed.dlv=mode==="vip"?"indiv":mode;ed.vip=mode==="vip";
+  const d2=(src&&src.dlv)||o?.dlv||{};Object.assign(ed.f,{fCity:d2.city||"",fStreet:d2.street||"",fAddrNote:d2.addrNote||"",fRcvName:d2.rcvName||"",fRcvPhone:d2.rcvPhone||"",fDate:(src?.date||o?.date||"").slice(0,10),fNotes:src?.notes??o?.notes??""});
+  if(mode==="custom")ed.f.fDlvNote=d2.addrNote||"";if(d2.rcvName&&(d2.rcvName!==c.name||d2.rcvPhone!==c.phone))ed.rc=false;
+  ed.addr=((src?.dlv?.files)||o?.addrFiles||[]).filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:+x.count||0}));ed.eng=((src?.engraveFiles)||o?.engraveFiles||[]).filter(x=>x.url);
+  let types=[];
+  if(src){types=(Array.isArray(src.types)&&src.types.length?src.types:[{name:"",items:src.items,pack:src.pack,boxes:src.boxes}]).map(t=>{(t.items||[]).forEach(([id,nm])=>{if(/^x[a-z0-9]{3,16}$/.test(id))ed.cu[id]={name:String(nm||"").split(" – ")[0],desc:String(nm||"").split(" – ").slice(1).join(" – ")};});
+    return {name:t.name||"",items:(t.items||[]).map(([id,,q])=>[String(id),+q||1]),pack:t.pack?.id||"none",boxes:+t.boxes||+src.boxes||1,eng:[],cardOn:+t.card>0||(!src.types&&+src.card>0),agreed:0};});
+    if(src.agreed&&types.length===1)types[0].agreed=Math.round((+src.agreed.goods||0)/Math.max(1,types[0].boxes)*100)/100;}
+  else if(o){const by={};(o.lines||[]).forEach(l=>{const k=l.type||"";(by[k]??={name:k,items:[],pack:"none",boxes:0,eng:[],cardOn:!!o.card,agreed:0});
+      if(l.isPack)by[k].pack=String(l.bid||"").replace(/^pack:/,"")||"none";else by[k].items.push([String(l.bid||""),+l.perBox||1]);});
+    types=Object.values(by);types.forEach(t=>{const ti=(o.types||[]).find(x=>String(x.name||"")===t.name);t.boxes=+ti?.boxes||+o.boxes||1;});
+    if(o.agreed&&types.length===1)types[0].agreed=Math.round((+o.agreed.goods||0)/Math.max(1,types[0].boxes)*100)/100;}
+  ed.d=types.length>1?{v:1,at:Date.now(),cur:0,types}:{v:1,at:Date.now(),one:types[0]||{items:[]}};ed.old=true;return ed;}
+function edApply(ed){const missing=[];
+  Object.entries(ed.cu||{}).forEach(([k,v])=>{if(/^x[a-z0-9]{3,16}$/.test(k)&&!byId[k])byId[k]=mkCustom({id:k,name:v.name||"",desc:v.desc||""});});try{customsSave();}catch(e){}
+  const fix=o=>{const all=o.items||[],items=all.filter(([id,q])=>byId[id]&&+q>0);all.forEach(([id])=>{if(!byId[id])missing.push(id);});
+    const t=btNew(String(o.name||"").slice(0,18));t.cart=new Map(items.map(([id,q])=>[id,Math.min(99,+q)]));
+    t.pack=o.pack&&o.pack!=="none"?(PACKS.find(k=>k.id===o.pack)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));
+    t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&t.pack.id===id))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.cardSelf=!!ed.cs;t.budget=+o.budget||0;t.agreed=Math.max(0,+o.agreed||0);return t;};
+  // start from a clean builder (like "בניית מארז נוסף"), then put the order in
+  BTYPES=null;btCur=0;manual=new Map();engFiles=[];addrFiles=[];addrCount=0;$("orderForm").reset();
+  const d=ed.d||{};
+  if(d.types&&d.types.length>1){const ts=d.types.map(fix).filter(t=>t.cart.size);if(!ts.length)return {ok:false};BTYPES=ts;btCur=0;btEnter(0);}
+  else{const t=fix(d.one||(d.types||[])[0]||{});if(!t.cart.size)return {ok:false};btUse(t);}
+  renderPacks();renderBT();renderModePick();update(false);
+  Object.entries(ed.f||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});
+  if($("rcvSame"))$("rcvSame").checked=ed.rc!==false;
+  document.querySelectorAll('input[name="dlv"]').forEach(r=>r.checked=r.value===ed.dlv);if($("vipChk"))$("vipChk").checked=!!ed.vip;
+  giftFor=ed.gf||"";document.querySelectorAll("#forOpts button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.for===giftFor));
+  cardSelf=!!ed.cs;const cw=document.querySelector(`input[name="cardWho"][value="${cardSelf?"self":"us"}"]`);if(cw)cw.checked=true;$("cardUs").hidden=cardSelf;$("cardSelfNote").hidden=!cardSelf;
+  addrFiles=(ed.addr||[]).map(x=>({...x,err:""}));engFiles=(ed.eng||[]).map(x=>({...x,err:""}));
+  const ag=$("fAgent");if(ag&&[...ag.options].some(o=>o.value===AG.name))ag.value=AG.name;
+  try{renderAddrFiles();}catch(e){}try{syncDlv();}catch(e){}
+  return {ok:true,missing:[...new Set(missing)].length};}
+function agEditUI(){const on=!!AG_EDIT,ban=$("agEditBan"),box=$("agEditBox");if(!ban||!box)return;
+  ban.hidden=!on;box.hidden=!on;document.querySelector("#sumView .send").hidden=on;$("copyOrder").hidden=on;
+  if(on)ban.innerHTML=`✏️ עורכים את הזמנה <b>${esc(AG_EDIT.ref)}</b>${AG_EDIT.org?` · ${esc(AG_EDIT.org)}`:""}<br><small>${AG_EDIT.wasApproved?"משה כבר אישר אותה – אחרי השמירה היא חוזרת לאישור שלו.":"השינויים נשמרים באותה הזמנה (בלי הזמנה כפולה)."}</small> <button type="button" id="agEditCancel">ביטול העריכה</button>`;
+  if(on)$("agEditCancel").onclick=()=>{agEditEnd();$("newBox").click();showToast("העריכה בוטלה – ההזמנה נשארה כמו שהייתה");};}
+function agEditEnd(){AG_EDIT=null;orderRef="";lateKey="";refWho="";agEditUI();}
+async function agOpenOrder(ref){showToast("פותח את ההזמנה…");
+  try{const r=await fetch("/api/office?a=agorder&ref="+encodeURIComponent(ref),{cache:"no-store"});const j=await r.json().catch(()=>({}));
+    if(!r.ok){showToast(j.error||"לא הצלחנו לפתוח את ההזמנה");return;}
+    if(j.lock){showToast("🔒 "+j.lock+". לשינוי – פנו למשה.");return;}
+    const ed=(j.src&&j.src.ed)||(j.order&&j.order.ed)||edFromOld(j.src,j.order);
+    const res=edApply(ed);if(!res.ok){showToast("המוצרים בהזמנה כבר לא זמינים בבונה. לשינוי – פנו למשה.");return;}
+    const c=(j.src&&j.src.customer)||j.order?.customer||{};
+    orderRef=ref;lateKey=(j.src&&j.src.lateKey)||j.order?.lateKey||"";refWho=[$("fOrg").value,$("fName").value,$("fPhone").value.replace(/\D/g,"")].map(x=>String(x||"").trim()).join("|");
+    AG_EDIT={ref,wasApproved:j.status==="approved",org:c.org||c.name||""};
+    if((j.src&&j.src.test)||j.order?.test){try{sessionStorage.setItem("noya_test","1");}catch(e){}}
+    document.querySelector(".ag-m")?.remove();openSummary();agEditUI();
+    showToast(res.missing?`ההזמנה נפתחה. ${res.missing} פריטים כבר לא בבונה – בדקו את המארז`:ed.old?"ההזמנה נפתחה ✓ בדקו חריטה וכרטיס ברכה לפני השמירה":"ההזמנה נפתחה ✓ משנים ושומרים");
+  }catch(e){showToast("אין חיבור, נסו שוב");}}
+async function agMyOrders(){const m=document.createElement("div");m.className="ag-m";
+  m.innerHTML=`<div class="ag-list"><div class="ag-lh"><h3>📋 ההזמנות שלי</h3><button type="button" class="x" aria-label="סגירה">✕</button></div><p class="ag-sub">אפשר לשנות הזמנה עד שהיא עוברת להכנה או שהמחסנאי מתחיל להכין אותה.</p><div id="agRows"><p class="ag-sub">טוען…</p></div></div>`;
+  document.body.appendChild(m);m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+  try{const r=await fetch("/api/office?a=agorders",{cache:"no-store"});const j=await r.json().catch(()=>({}));
+    if(r.status===401){m.remove();agreed=0;agSet("");showToast("צריך להתחבר שוב כיועצת");agLoginOpen();return;}
+    const L=j.orders||[];const box=m.querySelector("#agRows");
+    if(!L.length){box.innerHTML=`<p class="ag-sub">עדיין אין הזמנות על השם שלך.</p>`;return;}
+    const st=o=>o.status==="approved"?(o.lock?"🔒 בהכנה":"✓ אושרה"):o.status==="shipped"?"🚚 יצאה":"⏳ ממתינה לאישור";
+    box.innerHTML=L.map(o=>`<div class="ag-ord${o.lock?" locked":""}"><div><b>${esc(o.org||o.name||o.ref)}</b>${o.test?" 🧪":""}<small>${esc(o.ref)} · ${o.boxes} מארזים${o.gross?` · ${money(Math.round(o.gross))} כולל מע״מ`:""}${o.date?` · 📅 ${esc(new Date(o.date).toLocaleDateString("he-IL"))}`:""}</small>
+      <small class="ag-st">${st(o)}${o.edited?" · ✏️ עודכנה":""}${o.lock?` · ${esc(o.lock)}`:""}</small></div>${o.lock?`<span class="ag-lock">🔒</span>`:`<button type="button" data-agedit="${esc(o.ref)}">✏️ שינוי</button>`}</div>`).join("");
+    box.onclick=e=>{const b=e.target.closest("[data-agedit]");if(b)agOpenOrder(b.dataset.agedit);};
+  }catch(e){m.querySelector("#agRows").innerHTML=`<p class="ag-sub">אין חיבור, נסו שוב</p>`;}}
+async function agSaveEdit(){if(!AG_EDIT)return;
+  if(!validate()){$("fErr").scrollIntoView({block:"center",behavior:"smooth"});return;}
+  const btn=$("agSave");btn.disabled=true;btn.textContent="שומר…";
+  try{
+    if(BTYPES){btSnap();await makeTypeCards();}
+    else if(shareAvailable&&orderImg.key!==orderKey()){clearTimeout(orderCardT);await Promise.race([makeOrderCard(),new Promise(r=>setTimeout(r,3000))]);}
+    if(anyNeedLogo()&&engFiles.some(f=>!f.url&&!f.err)){showToast("רגע, קובץ הלוגו עדיין עולה…");return;}
+    if(isIndiv()&&addrFiles.some(f=>!f.url&&!f.err)){showToast("רגע, קובץ הכתובות עדיין עולה…");return;}
+    const lk=lateKey,o=buildOrder();if(o.ref!==AG_EDIT.ref){orderRef=AG_EDIT.ref;lateKey=lk;}const o2=o.ref===AG_EDIT.ref?o:buildOrder();lateKey=lk||lateKey;
+    const r=await fetch("/api/office?a=agupdate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:AG_EDIT.ref,note:($("agNote").value||"").trim(),order:{...orderPayload(AG_EDIT.ref,"agedit"),text:o2.text}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){showToast(j.error||"השמירה נכשלה, נסו שוב");return;}
+    const ref=AG_EDIT.ref,wa=j.wasApproved;agEditEnd();$("agNote").value="";
+    $("doneTitle").textContent="העדכון נשמר ✓";
+    $("doneText").innerHTML=`הזמנה <b>${esc(ref)}</b> עודכנה, ומשה קיבל התראה עם כל השינויים.${wa?" <b>היא חוזרת לאישור שלו</b>, ועד אז המחסן לא מתחיל להכין אותה.":""}`;
+    $("doneImg").src=$("sumImg").src;$("doneSum").innerHTML=BTYPES?`<b>${totalBoxes()} מארזים · ${btFilled().length} סוגים · ${money(grandTotal())} לפני מע"מ</b>`:`<b>${boxes} מארזים · ${money(grandTotal())} לפני מע"מ</b><br>${[...cart].map(([id,q])=>esc(byId[id].name)+(q>1?" × "+q:"")).join(" · ")}`;
+    $("doneAddr").hidden=true;$("doneLogo").hidden=true;$("doneRef").textContent="מספר הזמנה: "+ref;$("resend").hidden=true;
+    showView("done");try{localStorage.removeItem("noya_draft");}catch(e){}
+  }catch(e){showToast("אין חיבור, נסו שוב");}
+  finally{btn.disabled=false;btn.textContent="💾 שמירת העדכון";}}
+$("agSave").addEventListener("click",agSaveEdit);
+
 (async()=>{if(/[?&#]yoetzet\b/.test(location.search+location.hash))setTimeout(agLoginOpen,600);
   let n="";try{n=localStorage.getItem(AG_NAME_KEY)||"";}catch(e){}if(!n||!/^https?:/.test(location.protocol))return;
   agSet(n);   // optimistic; checked with the server right away
@@ -3936,7 +4045,7 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
     dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),...(shipFlat()?{flat:shipFlat()}:{}),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote"),agreed:shipAgreed()}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),
-    total:withVat(grandTotal()),totalNet:grandTotal(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor,...(isTestMode()?{test:true}:{})};}
+    total:withVat(grandTotal()),totalNet:grandTotal(),ed:edSnap(),date:g("fDate"),notes:[...stockAlerts(),g("fNotes")].filter(Boolean).join("\n"),giftFor,...(isTestMode()?{test:true}:{})};}
 // one order card per box type (multi mode), made right before sending
 async function makeTypeCards(){if(!BTYPES||!shareAvailable)return;const org=($("fOrg").value||"").trim(),dl=dlvDetail();
   const jobs=btFilled().map(i=>withBT(i,()=>{const t=BTYPES[i],src=i===btCur?$("sumImg").src:t.img;if(!src)return null;
@@ -4014,7 +4123,7 @@ $("resend").onclick=()=>send(lastSend||"wa");
 $("copyOrder").onclick=async()=>{if(!validate())return;const o=buildOrder();
   try{await navigator.clipboard.writeText(o.text);showToast("פרטי ההזמנה הועתקו. אפשר להדביק במייל או בוואטסאפ ל-054-3219070");}
   catch(e){showToast("ההעתקה נחסמה בדפדפן. שלחו בוואטסאפ ל-054-3219070");}};
-$("newBox").onclick=()=>{orderRef="";lateKey="";if(BTYPES){BTYPES=null;btCur=0;cart=new Map();manual=new Map();pack=NO_PACK;engSel=new Set();renderPacks();renderBT();renderModePick();}cart.clear();manual.clear();boxes=1;engSel.clear();engFiles=[];addrFiles=[];addrCount=0;renderAddrFiles();cardOn=false;cardSelf=false;$("orderForm").reset();syncDlv();$("cardUs").hidden=false;$("cardSelfNote").hidden=true;document.querySelector('input[name="cardWho"][value="us"]').checked=true;$("cardText").value="";$("engNotes").value="";update(true);showView("build");};
+$("newBox").onclick=()=>{if(AG_EDIT){AG_EDIT=null;agEditUI();}$("resend").hidden=false;orderRef="";lateKey="";if(BTYPES){BTYPES=null;btCur=0;cart=new Map();manual=new Map();pack=NO_PACK;engSel=new Set();renderPacks();renderBT();renderModePick();}cart.clear();manual.clear();boxes=1;engSel.clear();engFiles=[];addrFiles=[];addrCount=0;renderAddrFiles();cardOn=false;cardSelf=false;$("orderForm").reset();syncDlv();$("cardUs").hidden=false;$("cardSelfNote").hidden=true;document.querySelector('input[name="cardWho"][value="us"]').checked=true;$("cardText").value="";$("engNotes").value="";update(true);showView("build");};
 
 
 // ===================== "בין לקוחותינו" (fixed, all names shown) + downloadable quote (PDF) =====================

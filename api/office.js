@@ -194,6 +194,8 @@ const whNeedSample = o => (+o.boxes || 0) >= 2;
 const whNeedCarton = o => (+o.boxes || 0) >= 2;   // also for self-pickup
 const whSampleOk = (o, w) => !whNeedSample(o) || whTypes(o).every(t => w?.samples?.[t]?.st === "ok");
 const whOrderLink = id => "https://build.noyaglobal.com/admin?order=" + encodeURIComponent(id);
+// a consultant changed an approved order: held from the warehouse until the back office loaded the change (agEditAt) or 2 days passed
+const agHeld = (o, st) => { const h = st?.agHold?.[o.ref]; return !!h && !(String(o.agEditAt || "") >= String(h)) && Date.now() - new Date(h).getTime() < 2 * 864e5; };
 const whActive = w => !!w && (!!w.take || +w.packed > 0 || Object.keys(w.checks || {}).length > 0 || (w.ships || []).length > 0);
 // what a packer may see: no prices, no costs, no phones / e-mails
 function whOrder(o, w, db) {
@@ -492,8 +494,8 @@ export default async function handler(req, res) {
       if (++inboxCount > INBOX_DAILY) { res.status(429).json({ error: "limit" }); return; }
       const o = await readBody(req);
       const raw = JSON.stringify(o || {});
-      if (raw.length > 40000 || !/^(NOYA|Q)-[A-Z0-9-]{4,24}$/i.test(String(o?.ref || ""))) { res.status(400).json({ error: "bad order" }); return; }
-      o.receivedAt = new Date().toISOString(); if (o.test) o.test = true; else delete o.test;
+      if (raw.length > 60000 || !/^(NOYA|Q)-[A-Z0-9-]{4,24}$/i.test(String(o?.ref || ""))) { res.status(400).json({ error: "bad order" }); return; }
+      o.receivedAt = new Date().toISOString(); if (o.test) o.test = true; else delete o.test; delete o.agEdit;
       if (/^NOYA-LOADTEST/i.test(String(o.ref))) { res.status(200).json({ ok: true, test: true }); return; }
       if (o.agreed && typeof o.agreed === "object") {   // a price agreed by a consultant counts only when she is really logged in
         const u = agCookieUser(req); let ok = false; if (u && u.name === String(o.agreed.by || "")) { try { const { db } = await readDb(); ok = agValid(u, db); } catch (e) {} }
@@ -708,13 +710,65 @@ export default async function handler(req, res) {
     }
     if (a === "agme") { const u = agCookieUser(req); if (!u) { res.status(200).json({ ok: false }); return; } const { db } = await readDb(); res.status(200).json(agValid(u, db) ? { ok: true, name: u.name } : { ok: false }); return; }
     if (a === "aglogout") { res.setHeader("Set-Cookie", `${AG_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
+    // ----- consultant: "ההזמנות שלי" – her own orders only; she may change an order until it moves to preparation or a packer takes it.
+    //       A change replaces the order under the same number, and an approved order goes back to Moshe for approval again. -----
+    if (a === "agorders" || a === "agorder" || (a === "agupdate" && req.method === "POST")) {
+      const body = a === "agupdate" ? (await readBody(req) || {}) : null;
+      const u = agCookieUser(req); const [{ db }, { st }] = await Promise.all([readDb(), readWh()]);
+      if (!agValid(u, db)) { res.status(401).json({ error: "צריך להתחבר כיועצת" }); return; }
+      const mine = o => !!o && (String(o.agent || "") === u.name || String(o.agreed?.by || "") === u.name);
+      const lockOf = o => { const w = st.orders?.[o.id];
+        if (o.status === "approved") return (o.fulLog || []).length ? "ההזמנה כבר עברה להכנה" : whActive(w) ? "המחסנאי כבר התחיל להכין את ההזמנה" : "";
+        if (o.status === "pending") return whActive(w) ? "משה החזיר את ההזמנה לבדיקה באמצע ההכנה" : "";
+        return o.status === "cancelled" ? "ההזמנה בוטלה" : "ההזמנה כבר לא פתוחה לשינויים"; };
+      // orders still waiting in the inbox (sent, not yet loaded into the back office) are waiting for approval
+      const inbox = []; try { const { blobs } = await list({ prefix: INBOX_PREFIX, limit: 300 });
+        await Promise.all(blobs.map(async b => { try { const r = await fetch(b.url, { cache: "no-store" }); if (!r.ok) return; const x = JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString());
+          if (!["quote", "lead", "call", "addr"].includes(x.kind) && /^NOYA-/i.test(String(x.ref || ""))) inbox.push({ ...x, _url: b.url, _at: b.uploadedAt }); } catch (e) {} })); } catch (e) {}
+      const newest = ref => inbox.filter(x => x.ref === ref).sort((p, q) => String(q.receivedAt || q._at).localeCompare(String(p.receivedAt || p._at)))[0] || null;
+      if (a === "agorders") {
+        const since = Date.now() - 120 * 864e5, out = new Map();
+        (db?.orders || []).filter(o => mine(o) && ["pending", "approved", "shipped"].includes(o.status) && /^NOYA-/i.test(String(o.ref || "")) && new Date(o.createdAt || 0).getTime() > since).forEach(o => {
+          const ib = newest(o.ref);
+          out.set(o.ref, { ref: o.ref, org: o.customer?.org || "", name: o.customer?.name || "", boxes: +(ib?.boxes ?? o.boxes) || 0, gross: +(ib?.total ?? o.gross) || 0, date: o.date || "", at: o.createdAt || "",
+            status: ib?.agEdit ? "pending" : o.status, wasApproved: o.status === "approved", lock: lockOf(o), edited: !!(ib?.agEdit || o.agEdited), test: !!o.test }); });
+        inbox.filter(x => mine(x) && !out.has(x.ref)).forEach(x => out.set(x.ref, { ref: x.ref, org: x.customer?.org || "", name: x.customer?.name || "", boxes: +x.boxes || 0, gross: +x.total || 0, date: x.date || "", at: x.receivedAt || x._at || "", status: "pending", lock: "", edited: !!x.agEdit, test: !!x.test }));
+        res.status(200).json({ ok: true, me: u.name, orders: [...out.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 80) }); return; }
+      const ref = String((a === "agorder" ? req.query.ref : body.ref) || "");
+      if (!/^NOYA-[A-Z0-9-]{4,24}$/i.test(ref)) { res.status(400).json({ error: "מספר הזמנה לא תקין" }); return; }
+      const dbo = (db?.orders || []).find(o => o.ref === ref), ib = newest(ref);
+      if (!(dbo ? mine(dbo) : mine(ib))) { res.status(404).json({ error: "ההזמנה לא נמצאה ברשימה שלך" }); return; }
+      const lock = dbo ? lockOf(dbo) : "";
+      if (a === "agorder") {   // what the builder needs to open the order again: the newest version that was sent, and the back-office copy
+        const src = ib ? Object.fromEntries(Object.entries(ib).filter(([k]) => !k.startsWith("_"))) : null;
+        res.status(200).json({ ok: true, lock, status: dbo?.status || "pending", src, order: dbo ? { ref: dbo.ref, ed: dbo.ed || null, customer: dbo.customer || {}, boxes: dbo.boxes, lines: dbo.lines || [], types: dbo.types || null,
+          dlvMode: dbo.dlvMode, dlv: dbo.dlv || {}, shipCharge: dbo.shipCharge, gross: dbo.gross, date: dbo.date || "", notes: dbo.notes || "", agent: dbo.agent || "", agreed: dbo.agreed || null,
+          addrFiles: dbo.addrFiles || [], engraveFiles: dbo.engraveFiles || [], cardImg: dbo.cardImg || "", lateKey: dbo.lateKey || "", engrave: !!dbo.engrave, card: !!dbo.card, test: !!dbo.test } : null }); return; }
+      // ---- agupdate ----
+      if (lock) { res.status(409).json({ error: "🔒 " + lock + ". לשינוי – פנו למשה." }); return; }
+      const o = body.order; const raw = JSON.stringify(o || {});
+      if (!o || typeof o !== "object" || raw.length > 60000 || o.ref !== ref) { res.status(400).json({ error: "ההזמנה לא תקינה" }); return; }
+      const at = new Date().toISOString();
+      // the warehouse must not start the old version while Moshe has not yet seen the change (checked again inside the save, so a packer who just took it wins)
+      try { await updateWh(s => { if (dbo && whActive(s.orders?.[dbo.id])) throw Object.assign(new Error("taken"), { taken: true }); (s.agHold ??= {})[ref] = at;
+          Object.keys(s.agHold).forEach(k => { if (Date.now() - new Date(s.agHold[k]).getTime() > 30 * 864e5) delete s.agHold[k]; }); return s; }); }
+      catch (e) { if (e.taken) { res.status(409).json({ error: "🔒 המחסנאי התחיל להכין את ההזמנה הרגע. לשינוי – פנו למשה." }); return; } throw e; }
+      delete o.kind; o.via = "agedit"; o.agent = u.name; o.receivedAt = at; if (o.test) o.test = true; else delete o.test;
+      o.agEdit = { by: u.name, at, wasApproved: dbo?.status === "approved", note: String(body.note || "").slice(0, 300) };
+      if (o.agreed && typeof o.agreed === "object") o.agreed = { by: u.name, listGoods: +o.agreed.listGoods || 0, goods: +o.agreed.goods || 0, verified: true }; else delete o.agreed;
+      await put(`${INBOX_PREFIX}${ref.replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+      const older = inbox.filter(x => x.ref === ref).map(x => x._url); if (older.length) await del(older).catch(() => {});   // the newest version replaces the earlier ones
+      const c = o.customer || {}, tst = o.test ? "🧪 תרגול · " : "";
+      await ntfyPush(`${tst}✏️ ${u.name} עדכנה הזמנה · ${c.org || c.name || ref}`, `${ref} · ${+o.boxes || 0} מארזים${o.agEdit.wasApproved ? " · ההזמנה אושרה קודם – חוזרת לאישור שלך" : ""}${o.agEdit.note ? " · " + o.agEdit.note : ""}`, undefined, "https://build.noyaglobal.com/admin?ref=" + encodeURIComponent(ref)).catch(() => {});
+      res.status(200).json({ ok: true, ref, wasApproved: o.agEdit.wasApproved }); return;
+    }
     if (a === "whlogout") { res.setHeader("Set-Cookie", `${WH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`); res.status(200).json({ ok: true }); return; }
     if (a === "whorders" || a === "whset" || a === "whimg" || a === "whphoto") {
       const u = authed(req) ? { name: "משה", owner: true } : whUser(req); if (!u) { res.status(401).json({ error: "צריך קוד מחסן" }); return; }
       const okCode = db => u.owner || (!!db?.settings?.whPinHash && String(db.settings.whPinHash).slice(0, 12) === u.ph);   // a new code logs every tablet out
       if (a === "whorders") { const [{ db }, { st }] = await Promise.all([readDb(), readWh()]); if (!okCode(db)) { res.status(401).json({ error: "הקוד הוחלף – צריך להתחבר מחדש" }); return; } const day = Date.now() - 7 * 86400e3;   // shipped orders stay 7 days (search / history)
         // approved orders + orders Moshe took back for a change while they were already being packed (shown as paused, never silently gone)
-        const list = (db?.orders || []).filter(o => o.status === "approved" || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
+        const list = (db?.orders || []).filter(o => (o.status === "approved" && !(agHeld(o, st) && !whActive(st.orders[o.id]))) || (o.status === "pending" && whActive(st.orders[o.id]))).map(o => whOrder(o, st.orders[o.id], db))
           .filter(x => x.ful !== "shipped" || new Date((st.orders[x.id]?.at) || 0).getTime() > day);
         const lang = ["en", "ar"].includes(String(req.query.lang || "")) ? String(req.query.lang) : ""; let tr = {};
         if (lang) { const T = []; list.forEach(o => { o.lines.forEach(l => T.push(l.name, l.cat)); (o.types || []).forEach(t => T.push(t.name)); T.push(o.notes, o.org, o.city);
@@ -736,6 +790,7 @@ export default async function handler(req, res) {
       if (a === "whset" && req.method === "POST") { const b = await readBody(req) || {}; const id = String(b.id || ""); const { db } = await readDb(); if (!okCode(db)) { res.status(401).json({ error: "צריך להתחבר מחדש" }); return; }
         const o = (db?.orders || []).find(x => x.id === id && ["approved", "pending"].includes(x.status));
         if (!o) { res.status(404).json({ error: "ההזמנה לא נמצאה" }); return; }
+        if (o.status === "approved" && !b.release) { const { st: s0 } = await readWh(); if (agHeld(o, s0) && !whActive(s0.orders[o.id])) { res.status(409).json({ error: "⏸ יועצת עדכנה את ההזמנה הרגע. מחכים לאישור של משה." }); return; } }
         if (o.status !== "approved" && !(b.action === "take" && b.release)) { res.status(409).json({ error: "⏸ משה החזיר את ההזמנה לבדיקה. לא ממשיכים עד שתאושר שוב." }); return; }
         const uid = String(b.uid || crypto.randomUUID()).replace(/[^A-Za-z0-9-]/g, "").slice(0, 40), at = new Date().toISOString(), who = u.name;
         const lines = whLines(o, db), ver = whVer(o, lines), line = k => lines.find(l => l.key === String(k || ""));

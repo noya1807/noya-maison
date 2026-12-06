@@ -1280,7 +1280,10 @@ const VATR=()=>num(db.settings.vatRate)/100;
 async function pullInbox(){
   try{const {orders}=await api("inbox");if(!orders?.length)return;let n=0;const urls=[];
     let nq=0,nl=0,nld=0;db.lateFiles??=[];
-    orders.filter(o=>o.kind!=="addr").forEach(o=>{urls.push(o._url);const ex=db.orders.find(x=>x.ref===o.ref);if(ex&&!["pending","lead"].includes(ex.status))return;const ord=orderFromBuilder(o);
+    let nae=0;
+    orders.filter(o=>o.kind!=="addr").sort((a,b)=>String(a.receivedAt||"").localeCompare(String(b.receivedAt||""))).forEach(o=>{urls.push(o._url);const ex=db.orders.find(x=>x.ref===o.ref);
+      if(o.agEdit){if(agEditApply(o,ex))nae++;return;}
+      if(ex&&!["pending","lead"].includes(ex.status))return;const ord=orderFromBuilder(o);
       if(ex){ord.addrFiles=[...(ex.addrFiles||[]).filter(f=>f.late),...ord.addrFiles];Object.assign(ex,ord,{id:ex.id,notes:ex.notes||ord.notes,ful:ex.ful||""});}else{db.orders.push(ord);if(ord.status==="quote")nq++;else if(ord.status==="lead")nld++;else n++;}});
     // an order the customer sent after downloading a quote (same device, quote still valid / approval link in the PDF) → the quote is marked "הפכה להזמנה"
     let nw=0;db.orders.forEach(ord=>{if(!ord.quoteRef||ord.quoteRef===ord.ref||["quote","won","lost","cancelled"].includes(ord.status))return;
@@ -1292,7 +1295,7 @@ async function pullInbox(){
     db.orders.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
     await new Promise(r=>{touch();setTimeout(r,1200);});await save();
     if(!dirty)await api("inboxdone",{method:"POST",body:{urls}}).catch(()=>{});
-    if(n||nq||nl||nld||nw)toast([n?`${n} הזמנות חדשות`:"",nq?`${nq} הצעות מחיר חדשות`:"",nld?`${nld} לידים חדשים (מארז שמור)`:"",nl?`${nl} קבצי כתובות חדשים`:"",nw?`${nw} הצעות מחיר הפכו להזמנות`:""].filter(Boolean).join(" ו-")+" מהבונה",5000);if(view==="dash"||view==="orders")render();
+    if(n||nq||nl||nld||nw||nae)toast([n?`${n} הזמנות חדשות`:"",nae?`✏️ ${nae} הזמנות עודכנו ע״י יועצות`:"",nq?`${nq} הצעות מחיר חדשות`:"",nld?`${nld} לידים חדשים (מארז שמור)`:"",nl?`${nl} קבצי כתובות חדשים`:"",nw?`${nw} הצעות מחיר הפכו להזמנות`:""].filter(Boolean).join(" ו-")+" מהבונה",5000);if(view==="dash"||view==="orders")render();
   }catch(e){}
 }
 // ---------- 777 in the builder's slot machine → 21 hot meals to "האור של אורי". Mark each one after you sent the donation: the site counter grows only then ----------
@@ -1310,6 +1313,43 @@ async function loadJack(){const el=$("#jpBox");if(!el)return;
       el.insertAdjacentHTML("beforeend",`<div style="margin-top:10px;padding-top:8px;border-top:1px solid #eee"><b>📲 שיתופים בסטורי מהבונה (₪18 לארוחה)</b> · החודש: <b>${num(sh.month)}</b> מתוך ${num(sh.cap)} = <b>₪${num(sh.month*18)}</b> להעברה · סה״כ מאז ההתחלה: ${num(sh.total)} ארוחות`
         +(ks.length?`<div class="muted" style="margin-top:4px">${ks.map(k=>`${k.slice(5)}/${k.slice(0,4)}: ${num(sh.months[k])} ארוחות (₪${num(sh.months[k]*18)})`).join(" · ")}</div>`:"")+`</div>`);}catch(e){}
   }catch(e){el.hidden=true;}}
+// ---------- a consultant (יועצת) changed her order in the builder ("ההזמנות שלי"): same order number, every change listed, an approved order returns to approval ----------
+function agEditApply(o,ex){const e=o.agEdit||{},by=String(e.by||"יועצת").slice(0,30);
+  const ord=orderFromBuilder(o);ord.agent=by;
+  if(!ex){ord.agEdited={by,at:e.at||o.receivedAt,changes:["נשלחה מחדש לפני שנקלטה"],wasApproved:false};ord.agEditAt=o.receivedAt;db.orders.push(ord);return true;}
+  const open=ex.status==="pending"||(ex.status==="approved"&&!(ex.fulLog||[]).length);
+  if(!open){logAct(ex,`⛔ ${by} ניסתה לעדכן את ההזמנה, אבל היא כבר בהכנה – העדכון לא נכנס`);toast(`⛔ העדכון של ${by} להזמנה ${ex.ref} לא נכנס – ההזמנה כבר בהכנה`,8000);return false;}
+  const V=1+VATR(),mn=x=>money(Math.round(num(x))),ch=[];
+  const key=l=>(l.type?l.type+": ":"")+(l.isPack?l.name:(l.sku?(prodBySku(l.sku)?.name||l.name):l.name));
+  const A=new Map((ex.lines||[]).map(l=>[key(l),num(l.perBox)])),B=new Map((ord.lines||[]).map(l=>[key(l),num(l.perBox)]));
+  B.forEach((q,k)=>{if(!A.has(k))ch.push(`➕ ${k}${q>1?` × ${q}`:""}`);else if(A.get(k)!==q)ch.push(`🔁 ${k}: ${A.get(k)} ← ${q} למארז`);});
+  A.forEach((q,k)=>{if(!B.has(k))ch.push(`➖ ${k}`);});
+  if(num(ex.boxes)!==num(ord.boxes))ch.push(`📦 מארזים: ${num(ex.boxes)} ← ${num(ord.boxes)}`);
+  // shipping: a price Moshe set stays while the delivery type and the number of boxes are the same
+  const keepShip=ex.shipSet&&ex.dlvMode===ord.dlvMode&&num(ex.boxes)===num(ord.boxes);
+  if(keepShip){ord.gross=Math.round((num(ord.gross)-num(ord.shipCharge)+num(ex.shipCharge))*100)/100;ord.shipCharge=num(ex.shipCharge);ord.shipSet=ex.shipSet;}
+  if(ex.dlvMode!==ord.dlvMode)ch.push(`🚚 אספקה: ${(DLV_SHORT[ex.dlvMode]||ex.dlvMode||"")} ← ${(DLV_SHORT[ord.dlvMode]||ord.dlvMode||"")}`);
+  else if(Math.abs(num(ex.shipCharge)-num(ord.shipCharge))>0.5)ch.push(`🚚 משלוח: ${mn(num(ex.shipCharge)/V)} ← ${mn(num(ord.shipCharge)/V)} לפני מע״מ`);
+  if(Math.abs(num(ex.gross)-num(ord.gross))>0.5)ch.push(`💰 סה״כ: ${mn(ex.gross)} ← ${mn(ord.gross)} כולל מע״מ${ex.priceEdit?" (המחיר שקבעת הוחלף במחיר שלה)":""}`);
+  if(String(ex.date||"")!==String(ord.date||""))ch.push(`📅 תאריך: ${ex.date?fmtDate(ex.date):"—"} ← ${ord.date?fmtDate(ord.date):"—"}`);
+  const cu=["org","name","phone","email","vat"].filter(k=>String(ex.customer?.[k]||"")!==String(ord.customer?.[k]||""));if(cu.length)ch.push("👤 פרטי לקוח עודכנו");
+  if(String(ex.dlv?.city||"")+String(ex.dlv?.street||"")!==String(ord.dlv?.city||"")+String(ord.dlv?.street||""))ch.push("📍 כתובת המשלוח עודכנה");
+  if(String(ex.notes||"")!==String(ord.notes||""))ch.push("📝 ההערות עודכנו");
+  if(!!ex.engrave!==!!ord.engrave)ch.push(ord.engrave?"✨ נוספה חריטה":"✨ החריטה הוסרה");
+  if(!!ex.card!==!!ord.card)ch.push(ord.card?"💌 נוסף כרטיס ברכה":"💌 כרטיס הברכה הוסר");
+  if(e.note)ch.push(`💬 ${String(e.note).slice(0,200)}`);
+  const wasAppr=ex.status==="approved";
+  ord.addrFiles=[...(ex.addrFiles||[]).filter(f=>f.late),...ord.addrFiles];
+  const keep={id:ex.id,createdAt:ex.createdAt,source:ex.source,log:ex.log,icount:ex.icount,icountDocs:ex.icountDocs,paid:ex.paid,quoteRef:ex.quoteRef||ord.quoteRef,cardImg:ord.cardImg||ex.cardImg||"",ful:""};
+  ["priceEdit","frozen","approvedAt","shipSet"].forEach(k=>delete ex[k]);
+  Object.assign(ex,ord,keep,{status:"pending",agEditAt:o.receivedAt,agEdited:{by,at:e.at||o.receivedAt,changes:ch.length?ch:["נשמרה בלי שינוי בתוכן"],wasApproved:wasAppr}});
+  if(wasAppr&&ex.icount?.docnum)ex.icountPriceTodo={docnum:ex.icount.docnum,doctype:ex.icount.doctype,url:ex.icount.url||"",gross:ex.gross};
+  logAct(ex,`✏️ ${by} עדכנה את ההזמנה${wasAppr?" (אחרי האישור – חזרה לאישור שלך)":""}: ${(ch.length?ch:["בלי שינוי בתוכן"]).join(" · ")}`.slice(0,200));
+  return true;}
+function agEditBanner(o){const a=o.agEdited;if(!a||o.status!=="pending")return "";
+  return `<div class="panel" style="border:2px solid #c9a24f;background:#fffaf0;margin:8px 0 12px"><b style="font-size:16px">✏️ ${esc(a.by)} עדכנה את ההזמנה</b> <span class="muted">· ${esc(new Date(a.at).toLocaleString("he-IL"))}</span>
+    ${a.wasApproved?`<p class="warn" style="margin:6px 0 0"><b>ההזמנה הייתה מאושרת – העדכון החזיר אותה לאישור שלך.</b> המחסן לא רואה אותה עד שתאשר שוב.</p>`:""}
+    <ul style="margin:8px 0 0;padding-inline-start:20px">${(a.changes||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`;}
 function orderFromBuilder(o){
   const boxes=Math.max(1,num(o.boxes)||1);
   const linked=bid=>db.products.filter(x=>!x.alt&&(x.builderIds||[]).includes(String(bid))).map(x=>x.sku); // alt = וריאנט חלופי (ריח B) של אותו פריט – לא נספר כחלק מסט
@@ -1326,7 +1366,7 @@ function orderFromBuilder(o){
   return {id:uid(),ref:o.ref,...(o.test?{test:true}:{}),agent:String(o.agent||"").slice(0,40),...(/^Q-[A-Z0-9-]{4,24}$/i.test(String(o.quoteRef||""))?{quoteRef:String(o.quoteRef)}:{}),source:isC?`📞 בקשת שיחה – ${callWhen}`:isL?"ליד – לקוח שמר מארז בבונה":isQ?"הצעת מחיר מהבונה":"בונה",createdAt:o.receivedAt||new Date().toISOString(),status:isL?"lead":isQ?"quote":"pending",customer:o.customer||{},boxes,lines,types:typesInfo,link:o.link||"",
     engrave:num(o.engrave)>0,card:num(o.card)>0,dlvMode:mode,dlvName:o.dlv?.name||"",shipCharge:num(o.dlv?.total),gross:num(o.total),date:o.date||"",notes:isC?[`📞 שיחה: ${callWhen}`,o.note?`💬 ${o.note}`:""].filter(Boolean).join("\n"):(o.notes||""),text:o.text||"",
     dlv:{city:o.dlv?.city||"",street:o.dlv?.street||"",addrNote:o.dlv?.addrNote||"",rcvName:o.dlv?.rcvName||"",rcvPhone:o.dlv?.rcvPhone||""},
-    addrFiles:(o.dlv?.files||[]).map(f=>({name:f.name,url:f.url,count:num(f.count)})),engraveFiles:o.engraveFiles||[],cardImg:o.cardImg||"",lateKey:o.lateKey||"",ful:"",
+    addrFiles:(o.dlv?.files||[]).map(f=>({name:f.name,url:f.url,count:num(f.count)})),engraveFiles:o.engraveFiles||[],cardImg:o.cardImg||"",lateKey:o.lateKey||"",ful:"",...(o.ed&&typeof o.ed==="object"?{ed:o.ed}:{}),
     ...(o.agreed&&num(o.agreed.goods)>0?{agreed:{by:String(o.agreed.by||"").slice(0,30),list:num(o.agreed.listGoods),goods:num(o.agreed.goods),ok:!!o.agreed.verified}}:{})};
 }
 function orderCalc(o){
@@ -2059,7 +2099,7 @@ function renderOrder(){
   setTimeout(navPush,0);
   const locked=o.status!=="pending";const c=orderCalc(o);const S=stockAll();const dis=locked?"disabled":"";
   const prodOpts=db.products.map(p=>`<option value="${esc(p.sku)}">${esc(p.name)}</option>`).join("");
-  $("#view").innerHTML=`<button class="back" id="oBack">→ כל ההזמנות</button>
+  $("#view").innerHTML=`<button class="back" id="oBack">→ כל ההזמנות</button>${agEditBanner(o)}
   <div class="row" style="justify-content:space-between"><div><h1>הזמנה <span class="sku">${esc(o.ref||"")}</span></h1><p class="sub">${esc(o.source)} · ${esc(new Date(o.createdAt).toLocaleString("he-IL"))} · <span class="pill ${ORD_ST[o.status][1]}">${ORD_ST[o.status][0]}</span>${o.test?' <span class="pill st-prod">🧪 הזמנת תרגול – לא נספרת בשום מקום</span>':""}${paidPill(o)}${o.quoteRef&&o.quoteRef!==o.ref?` · נוצרה מהצעת מחיר <a href="#" data-goref="${esc(o.quoteRef)}">${esc(o.quoteRef)}</a>`:o.quoteRef?" · נוצרה מהצעת המחיר הזו":""}${o.convertedTo?` · הפכה להזמנה <a href="#" data-goref="${esc(o.convertedTo)}">${esc(o.convertedTo)}</a>`:""}</p></div>
     ${(()=>{const docs=o.icountDocs||(o.icount?[o.icount]:[]),hasInv=docs.some(d=>d.doctype!=="order"&&d.doctype!=="offer"),f=fulOf(o);
     // ONE primary action for the current stage; everything else goes to "⋯ עוד"
@@ -2619,7 +2659,7 @@ function pendingHTML(list){const S=stockAll(),L=pendingSort(list),CK=new Map(L.m
   <div class="tablewrap"><table><thead><tr><th>בדיקה</th><th>לקוח</th><th class="num">מארזים</th><th class="num">לפני מע״מ</th><th class="num">רווח</th><th>מחכה</th><th>אספקה</th></tr></thead><tbody>
   ${L.map(o=>{const k=CK.get(o.id),c=orderCalc(o),pr=[...k.bad,...k.warn];return `<tr class="click" data-pq="${esc(o.id)}">
     <td style="white-space:normal;max-width:300px">${k.ready?'<span class="pill st-wh">✅ מוכנה</span>':`<span class="pill ${k.bad.length?"st-prod":"st-port"}">⚠️ ${k.n} לבדוק</span><div class="muted" style="font-size:12px;margin-top:3px">${esc(pr.slice(0,2).map(x=>x.t).join(" · "))}${pr.length>2?" …":""}</div>`}</td>
-    <td><b>${esc(o.customer?.org||o.customer?.name||"")}</b>${o.test?' <span class="pill st-prod">🧪</span>':""}${o.agent?`<br><span class="muted" style="font-size:12px">🧑‍💼 ${esc(o.agent)}</span>`:""}</td>
+    <td><b>${esc(o.customer?.org||o.customer?.name||"")}</b>${o.test?' <span class="pill st-prod">🧪</span>':""}${o.agent?`<br><span class="muted" style="font-size:12px">🧑‍💼 ${esc(o.agent)}</span>`:""}${o.agEdited&&o.status==="pending"?` <span class="pill st-port" title="${esc((o.agEdited.changes||[]).join(" · "))}">✏️ עודכנה${o.agEdited.wasApproved?" · לאישור שוב":""}</span>`:""}</td>
     <td class="num">${num(o.boxes)}</td><td class="num">${money(Math.round(num(c.net)))}</td><td class="num ${pfText(c)}">${pfDot(c)} ${Math.round(c.margin*100)}%</td>
     <td>${waitTxt(o)}</td><td style="white-space:nowrap">${o.date?esc(fmtDate(o.date))+urgPill(o):'<span class="muted">—</span>'}<br><span class="muted" style="font-size:12px">${esc(DLV_SHORT[o.dlvMode]||"")}</span></td></tr>`;}).join("")||'<tr><td colspan="7" class="muted">אין הזמנות שמחכות לאישור 🎉</td></tr>'}
   </tbody></table></div>`;}
@@ -2647,7 +2687,7 @@ function reviewMode(startId){if(!startId)return;
     const li=l=>{const x=l.sku?S[l.sku]:null,short=!x?0:o.test?Math.max(0,num(l.qty)-Math.max(0,Math.round(x.available))):Math.max(0,-Math.round(x.available));return `<li>${l.perBox?`<b>${num(l.perBox)} ×</b> `:""}${esc(l.sku?(prodBySku(l.sku)?.name||l.name):l.name)}${short?` <span class="bad" style="font-size:12px">· חסרים ${short}</span>`:""}</li>`;};
     m.innerHTML=`<div class="pe-box rv"><div class="row" style="justify-content:space-between;align-items:center"><span class="muted">הזמנה ${i+1} מתוך ${Q.length} · ${esc(o.ref||"")}</span><button class="btn sm ghost" id="rvX">✕ סגירה</button></div>
       <h2>${esc(o.customer?.org||o.customer?.name||"")}${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}</h2>
-      <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}</div>
+      <div class="muted">${esc(o.customer?.name&&o.customer?.org?o.customer.name:"")}${o.agent?` · 🧑‍💼 ${esc(o.agent)}`:""} · מחכה ${waitTxt(o)}</div>${agEditBanner(o)}
       <div class="chips"><span class="pill">📦 ${b} מארזים</span><span class="pill">${esc(DLV_SHORT[o.dlvMode]||o.dlvName||"")}${o.dlv?.city?" · "+esc(o.dlv.city):""}</span>${o.date?`<span class="pill">📅 ${esc(fmtDate(o.date))}</span>${urgPill(o)}`:""}${o.engrave?'<span class="pill">✨ חריטה</span>':""}${o.card?'<span class="pill">💌 כרטיס</span>':""}</div>
       ${boxPicsHTML(o)}
       <div class="box-l">${types.map(t=>`<b>🎁 ${t?esc(t)+" · "+num((o.types||[]).find(x=>x.name===t)?.boxes)+" מארזים":"בכל מארז"}</b><ul style="margin:4px 0 6px;padding-inline-start:20px">${items.filter(l=>!t||l.type===t).map(li).join("")}</ul>`).join("")}${packL?`<div class="muted">📦 ${esc(String(packL.name||"").replace(/^אריזה:\s*/,""))}</div>`:""}</div>
@@ -2728,6 +2768,9 @@ async function whMerge(){try{const j=await api("whstate");let ch=0;const prev=WH
     if(w.take&&w.take.at&&!known.has(w.take.at+"|🙋 התחיל לארוז")){(o.log??=[]).push({at:w.take.at,who:(w.take.by||"")+" (מחסן)",t:"🙋 התחיל לארוז"});ch++;}}
   if(ch){if(ch>=1)touch();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");if(!typing){if(selOrder)renderOrder();else if(view==="orders"||view==="today")render();}}}catch(e){}}
 setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},90000);
+// new orders and consultants' changes come in by themselves while the back office is open (and when coming back to the tab)
+setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();});
 function bindWatch(){if(!$("#watchNow"))return;$("#watchNow").onclick=async()=>{const b=$("#watchNow"),out=$("#watchRes");b.disabled=true;b.textContent="בודק…";
   try{const j=await api("watch");out.innerHTML=`<ul class="chk">${(j.checks||[]).map(x=>`<li class="${x.ok?"":"x"}"><span>${x.ok?"✅":"⛔"}</span><b>${esc(x.name)}</b><span>${esc(x.note||"תקין")}${!x.ok&&x.fix?`<br><small>מה לעשות: ${esc(x.fix)}</small>`:""}</span></li>`).join("")}</ul>`;}
   catch(e){out.innerHTML=`<p class="bad">הבדיקה נכשלה: ${esc(e.message)}</p>`;}finally{b.disabled=false;b.textContent="🛡️ בדיקה עכשיו";}};}
