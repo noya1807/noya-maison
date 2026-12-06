@@ -161,6 +161,7 @@ td input,td select{padding:4px 6px}
 .wh-card.wait{border:2px solid #e3b866;background:#fffaf0}.wh-card.issue{border-color:#e8a29a;background:#fff6f4}
 .wh-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.wh-cmp figure{margin:0}.wh-cmp figcaption{font-weight:700;margin-bottom:4px}@media(max-width:640px){.wh-cmp{grid-template-columns:1fr}}
 .wh-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wh-acts .big-act{flex:1;min-width:220px}
+body:has(#rvOk) .wh-pop{display:none!important}   /* never over the quick review and its ✓ button */
 .wh-pop{position:fixed;z-index:9999;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:440px;margin-inline:auto;background:#3b2a20;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:4px;animation:whpop .35s ease}
 .wh-pop span{color:#e9dcc6;font-size:14px}@keyframes whpop{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .nbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11.5px;line-height:18px;text-align:center;margin-inline-start:4px}
@@ -258,6 +259,11 @@ async function boot(){
   db=j.db||emptyDb();rev=j.rev||"";
   db.products??=[];db.shipments??=[];db.suppliers??=[];db.categories??=DEFAULT_CATS.map(c=>({...c}));db.seq??={};db.orders??=[];db.stockAdj??=[];db.settings={...DEFAULT_SETTINGS,...(db.settings||{})};
   $("#login").hidden=true;$("#app").hidden=false;setSave(j.db?"שמור":"מערכת חדשה – הנתונים יישמרו אוטומטית");render();pullInbox();setTimeout(whMerge,1500);
+  try{const qa=new URLSearchParams(location.search).get("approve");if(qa){history.replaceState(null,"",location.pathname);let n=0;const t=setInterval(()=>{const o=db.orders.find(x=>x.ref===qa);
+      if(!o&&++n<=24)return;clearInterval(t);if(!o){toast("ההזמנה לא נמצאה",6000);return;}
+      if(o.status!=="pending"){toast(o.status==="approved"?`✓ ${o.customer?.org||o.ref} כבר מאושרת`:`ההזמנה ${o.ref} לא ממתינה לאישור`,6000);openOrder(o.id);return;}
+      const kk=orderChecks(o);if(kk.ready){approveNow(o);render();toast(`✓ ההזמנה של ${o.customer?.org||o.customer?.name||o.ref} אושרה`,8000);}
+      else{view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);toast(`⛔ לא אושרה – קודם לסדר: ${kk.block.map(x=>x.t).join(" · ")}`,9000);}},500);}}catch(e){}
   try{const qr=new URLSearchParams(location.search).get("ref");if(qr){history.replaceState(null,"",location.pathname);let n=0;const t=setInterval(()=>{const o=db.orders.find(x=>x.ref===qr);
       if(o||++n>24){clearInterval(t);if(!o)return;if(o.status==="pending"){view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);}else openOrder(o.id);}},500);}}catch(e){}
   try{if(new URLSearchParams(location.search).get("wh")==="1"){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();view="wh";sel=null;selOrder=null;render();},300);}}catch(e){}
@@ -2244,8 +2250,8 @@ function renderOrder(){
   if($("#oAddLine"))$("#oAddLine").onclick=async()=>{(o.lines??=[]).push({sku:"",name:"",qty:num(o.boxes)||1,perBox:1});re();};
   const setSt=(st,msg)=>{const was=o.status;if(st==="approved")shipAccept(o);
     if(st==="pending"&&was==="approved")agPing(o,`↩ משה החזיר את ההזמנה של ${orgName(o)} לבדיקה`,"back");if(st==="cancelled")agPing(o,`✕ ההזמנה של ${orgName(o)} בוטלה`,"cancel");logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
-  if($("#oApprove"))$("#oApprove").onclick=async()=>{if(orderChecks(o).ready){setSt("approved","ההזמנה אושרה ✓");return;}
-    approveChecklist(o,()=>setSt("approved","ההזמנה אושרה ✓"));};
+  if($("#oApprove"))$("#oApprove").onclick=async()=>{const kk=orderChecks(o);if(kk.ready){setSt("approved","ההזמנה אושרה ✓");return;}
+    toast(`⛔ קודם לסדר: ${kk.block.map(x=>x.t).join(" · ")}`,7000);const f=document.querySelector("#oChecks .ck-bad [data-fx]");if(f)f.scrollIntoView({block:"center"});};
   if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());loadBoxPics();
   if($("#oTest"))$("#oTest").onclick=async()=>{if(!o.test&&o.icount?.docnum&&!await askC("להזמנה הזו כבר נוצר מסמך ב-iCount. לסמן אותה כתרגול בכל זאת? (את המסמך צריך לבטל ב-iCount בנפרד)"))return;
     o.test=!o.test;logAct(o,o.test?"🧪 סומנה כהזמנת תרגול":"סימון התרגול בוטל");touch();renderOrder();toast(o.test?"🧪 סומנה כתרגול – לא נספרת ברווח, במלאי וב-iCount":"ההזמנה נספרת שוב כרגיל");};
@@ -2644,7 +2650,7 @@ function orderChecks(o,S){
     else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${o.test?"":""}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]],short);});
   const tps=o.types&&o.types.length>1?o.types:null,noImg=tps?tps.filter(t=>!t.cardImg).map(t=>t.name):(o.cardImg?[]:[""]);
   noImg.forEach(t=>add("bad","img:"+t,`📸 אין תמונת מארז${t?" ל"+t:""} – המחסנאי חייב לראות איך המארז נראה`,[["📸 העלאת תמונה","boximg",t]]));
-  if(!String(o.customer?.vat||"").replace(/\D/g,"")&&!o.test&&o.source==="בונה")add("warn","vat",`🧾 חסר ח.פ – ${o.agent?o.agent+" סימנה שהוא יושלם בהמשך":"לבקש מהלקוח"} (צריך לחשבונית)`,[["✓ בסדר","ack","vat"],["פתיחה","open"]]);
+  if(!String(o.customer?.vat||"").replace(/\D/g,"")&&String(o.customer?.org||"").trim()&&!o.test&&o.source==="בונה")add("warn","vat",`🧾 חסר ח.פ – ${o.agent?o.agent+" סימנה שהוא יושלם בהמשך":"לבקש מהלקוח"} (צריך לחשבונית)`,[["✓ בסדר","ack","vat"],["פתיחה","open"]]);
   if(o.dlvMode==="custom"&&!o.shipSet)num(o.shipCharge)>0
     ?add("warn","ship",`🚚 משלוח בתיאום: ${o.agent?o.agent+" הקלידה":"הוקלד"} ${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לכל המשלוח לפני מע״מ – לאשר?`,[["✓ מאשר","shipok"],["🚚 שינוי","shipedit"]])
     :add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
@@ -2662,10 +2668,14 @@ function orderChecks(o,S){
   if(dup)add("warn","dup",`👯 אותו לקוח שלח עוד הזמנה ב-3 הימים האחרונים: ${dup.customer?.org||dup.ref} · ${num(dup.boxes)} מארזים · ${money(Math.round(num(dup.gross)))}. אם הוא לא שלח פעמיים בטעות – "✓ לא כפולה"`,[["✓ לא כפולה","ack","dup"]]);
   if(["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length&&!o.addrOk)add("info","addrf","📎 קובץ הכתובות עוד לא הגיע – אפשר לאשר, המחסן יחכה לו");
   if(o.test)add("info","test","🧪 הזמנת תרגול – לא נספרת בשום מקום");
-  R.ready=!R.bad.length&&!R.warn.length;R.n=R.bad.length+R.warn.length;return R;}
+  // only what would break the order blocks approval (Moshe, Dec 2026): no box picture (the warehouse can't pack), no price, a custom item with no price,
+  // shipping to every recipient with no charge decided. Everything else is shown for information – no "approve anyway?" window.
+  R.block=R.bad.filter(x=>x.k==="price"||x.k.startsWith("img:")||(x.k==="ship"&&["indiv","vip","custom"].includes(o.dlvMode))||(x.k.startsWith("buy:n:")&&c.lines.some(l=>!l.sku&&"n:"+String(l.name||"")===x.k.slice(4)&&!(num(l.price)>0))));
+  R.ready=!R.block.length;R.n=R.bad.length+R.warn.length;R.clean=!R.bad.length&&!R.warn.length;return R;}
 function checksHTML(k){const row=(x,lvl)=>`<div class="ck-row ck-${lvl}"><span>${esc(x.t)}</span>${x.fix.length?`<span class="row">${x.fix.map(([label,act,arg])=>act==="date"
     ?`<input type="date" data-fxdate style="width:auto;padding:6px 8px">`:`<button class="btn sm ${act==="ack"||act==="open"||act==="shipfree"?"ghost":"gold"}" data-fx="${act}" data-arg="${esc(arg??"")}">${esc(label)}</button>`).join("")}</span>`:""}</div>`;
-  return (k.ready?'<div class="ck-ready">✅ הכל תקין – מוכנה לאישור</div>':"")+k.bad.map(x=>row(x,"bad")).join("")+k.warn.map(x=>row(x,"warn")).join("")+k.info.map(x=>row(x,"info")).join("");}
+  const blk=new Set((k.block||[]).map(x=>x.k));
+  return (k.ready?`<div class="ck-ready">${k.clean?"✅ הכל תקין – מוכנה לאישור":"✅ אפשר לאשר · מה שלמטה לידיעה בלבד"}</div>`:`<div class="ck-row ck-bad" style="font-weight:800">⛔ לפני אישור צריך לסדר את מה שמסומן ⛔</div>`)+k.bad.map(x=>row({...x,t:(blk.has(x.k)?"⛔ ":"")+x.t},"bad")).join("")+k.warn.map(x=>row(x,"warn")).join("")+k.info.map(x=>row(x,"info")).join("");}
 // a fix in one tap; returns false when it opened another screen
 // the shipping price the consultant typed for "משלוח בתיאום" is accepted as is (one tap, or by approving the order)
 function shipAccept(o){if(o.shipSet||o.dlvMode!=="custom"||!(num(o.shipCharge)>0))return;logAct(o,"🚚 מחיר המשלוח שהוקלד אושר");
@@ -2692,7 +2702,7 @@ function boxImgUpload(o,type){return new Promise(ok=>{const i=document.createEle
     catch(e){toast("התמונה לא הועלתה",5000);ok(false);}};i.click();});}
 function approveNow(o){shipAccept(o);logAct(o,"✓ אישור סופי");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();touch();
   setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}
-const waitH=o=>Math.max(0,(Date.now()-new Date(o.createdAt).getTime())/36e5);
+const waitH=o=>Math.max(0,(Date.now()-new Date((o.agEdited&&o.agEditAt)||o.createdAt).getTime())/36e5);   // a consultant's change: from the change
 const waitTxt=o=>{const h=waitH(o);return `<span class="${h>=24?"bad":h>=8?"warn":"muted"}" style="font-weight:700">${h<1?"עכשיו":h<24?Math.floor(h)+" שעות":Math.floor(h/24)+(Math.floor(h/24)===1?" יום":" ימים")}</span>`;};
 // urgent delivery dates (within a week) first, then whoever has waited longest
 function pendingSort(L){const t=todayIso(),wk=addDi(t,7);return L.slice().sort((a,b)=>{const da=a.date?String(a.date).slice(0,10):"",dd=b.date?String(b.date).slice(0,10):"",ua=!!da&&da<=wk,ub=!!dd&&dd<=wk;
@@ -2704,7 +2714,7 @@ function pendingHTML(list){const S=stockAll(),L=pendingSort(list),CK=new Map(L.m
     ${bn?`<button class="btn ghost" id="pqBuy">🛒 מה להזמין (${bn})</button>`:""}</div>
   <div class="tablewrap"><table><thead><tr><th>בדיקה</th><th>לקוח</th><th class="num">מארזים</th><th class="num">לפני מע״מ</th><th class="num">רווח</th><th>מחכה</th><th>אספקה</th></tr></thead><tbody>
   ${L.map(o=>{const k=CK.get(o.id),c=orderCalc(o),pr=[...k.bad,...k.warn];return `<tr class="click" data-pq="${esc(o.id)}">
-    <td style="white-space:normal;max-width:300px">${k.ready?'<span class="pill st-wh">✅ מוכנה</span>':`<span class="pill ${k.bad.length?"st-prod":"st-port"}">⚠️ ${k.n} לבדוק</span><div class="muted" style="font-size:12px;margin-top:3px">${esc(pr.slice(0,2).map(x=>x.t).join(" · "))}${pr.length>2?" …":""}</div>`}</td>
+    <td style="white-space:normal;max-width:300px">${k.ready?`<span class="pill st-wh">✅ מוכנה</span>${k.n?`<div class="muted" style="font-size:12px;margin-top:3px">ℹ️ ${k.n} לידיעה</div>`:""}`:`<span class="pill st-prod">⛔ ${k.block.length} חוסם</span><div class="muted" style="font-size:12px;margin-top:3px">${esc(pr.slice(0,2).map(x=>x.t).join(" · "))}${pr.length>2?" …":""}</div>`}</td>
     <td><b>${esc(o.customer?.org||o.customer?.name||"")}</b>${o.test?' <span class="pill st-prod">🧪</span>':""}${o.agent?`<br><span class="muted" style="font-size:12px">🧑‍💼 ${esc(o.agent)}</span>`:""}${o.agEdited&&o.status==="pending"?` <span class="pill st-port" title="${esc((o.agEdited.changes||[]).join(" · "))}">✏️ עודכנה${o.agEdited.wasApproved?" · לאישור שוב":""}</span>`:""}</td>
     <td class="num">${num(o.boxes)}</td><td class="num">${money(Math.round(num(c.net)))}</td><td class="num ${pfText(c)}">${pfDot(c)} ${Math.round(c.margin*100)}%</td>
     <td>${waitTxt(o)}</td><td style="white-space:nowrap">${o.date?esc(fmtDate(o.date))+urgPill(o):'<span class="muted">—</span>'}<br><span class="muted" style="font-size:12px">${esc(DLV_SHORT[o.dlvMode]||"")}</span></td></tr>`;}).join("")||'<tr><td colspan="7" class="muted">אין הזמנות שמחכות לאישור 🎉</td></tr>'}
@@ -2748,7 +2758,7 @@ function reviewMode(startId){if(!startId)return;
     $("#rvX").onclick=close;$("#rvOpen").onclick=()=>{close();openOrder(o.id);};
     $("#rvSkip").onclick=()=>{done.skip++;i++;draw();};
     $("#rvCancel").onclick=async()=>{if(!await askC(`לבטל את ההזמנה של ${o.customer?.org||o.customer?.name||o.ref}? המוצרים ששוריינו חוזרים למלאי.`))return;logAct(o,"✕ בוטלה");o.status="cancelled";o.ful="";delete o.frozen;delete o.approvedAt;touch();done.cancel++;Q.splice(i,1);toast("ההזמנה בוטלה");draw();};
-    $("#rvOk").onclick=async()=>{const kk=orderChecks(o);if(!kk.ready&&!await askC(`נשארו ${kk.n} דברים פתוחים:\n${[...kk.bad,...kk.warn].map(x=>"• "+x.t).join("\n")}\n\nלאשר בכל זאת?`))return;
+    $("#rvOk").onclick=async()=>{const kk=orderChecks(o);if(!kk.ready){toast(`⛔ קודם לסדר: ${kk.block.map(x=>x.t).join(" · ")}`,7000);const f=document.querySelector(".ck-bad [data-fx]");if(f)f.scrollIntoView({block:"center"});return;}
       approveNow(o);done.ok++;Q.splice(i,1);toast(`✓ ${o.customer?.org||o.ref} אושרה`);draw();};};
   draw();}
 // what has to be ordered for open orders (pending + approved): one list, one tap "🛒 הזמנתי" per item, copy / WhatsApp
@@ -2848,7 +2858,8 @@ function renderWh(){const L=whItems(),wait=L.filter(x=>x.wait),info=L.filter(x=>
   if($("#whSeenAll"))$("#whSeenAll").onclick=()=>{info.forEach(it=>seen(it.o.id,whKeyOf(it.o,it.kind,it.x)));touch();renderWh();};}
 // something new from the warehouse while the back office is open: it pops up (once per item)
 const whPopped=new Set();let whFirst=true;
-function whPopNew(){const L=whItems().filter(x=>x.wait),fresh=L.filter(x=>!whPopped.has(whKeyOf(x.o,x.kind,x.x)));L.forEach(x=>whPopped.add(whKeyOf(x.o,x.kind,x.x)));
+function whPopNew(){if(document.getElementById("rvOk")){clearTimeout(whPopNew.t);whPopNew.t=setTimeout(whPopNew,15000);return;}   // waits until the quick review is closed
+  const L=whItems().filter(x=>x.wait),fresh=L.filter(x=>!whPopped.has(whKeyOf(x.o,x.kind,x.x)));L.forEach(x=>whPopped.add(whKeyOf(x.o,x.kind,x.x)));
   if(whFirst){whFirst=false;if(!L.length)return;}else if(!fresh.length)return;
   if(view==="wh"){renderWh();return;}const list=whFirst?L:(fresh.length?fresh:L);
   let m=document.getElementById("whPop");if(m)m.remove();m=document.createElement("div");m.id="whPop";m.className="wh-pop";
