@@ -1343,7 +1343,9 @@ function agEditApply(o,ex){const e=o.agEdit||{},by=String(e.by||"יועצת").sl
   const keep={id:ex.id,createdAt:ex.createdAt,source:ex.source,log:ex.log,icount:ex.icount,icountDocs:ex.icountDocs,paid:ex.paid,quoteRef:ex.quoteRef||ord.quoteRef,cardImg:ord.cardImg||ex.cardImg||"",ful:""};
   ["priceEdit","frozen","approvedAt","shipSet"].forEach(k=>delete ex[k]);
   Object.assign(ex,ord,keep,{status:"pending",agEditAt:o.receivedAt,agEdited:{by,at:e.at||o.receivedAt,changes:ch.length?ch:["נשמרה בלי שינוי בתוכן"],wasApproved:wasAppr}});
-  if(wasAppr&&ex.icount?.docnum)ex.icountPriceTodo={docnum:ex.icount.docnum,doctype:ex.icount.doctype,url:ex.icount.url||"",gross:ex.gross};
+  const oldOrd=(ex.icountDocs||[]).find(d=>d.doctype==="order"&&!d.replaced),hasInvDoc=(ex.icountDocs||[]).some(d=>!["order","offer"].includes(d.doctype));
+  if(wasAppr&&oldOrd&&!hasInvDoc){oldOrd.replaced=true;ex.icountOld={docnum:oldOrd.docnum,url:oldOrd.url||""};delete ex.icountPriceTodo;}   // a new iCount order is made when Moshe approves again
+  else if(wasAppr&&ex.icount?.docnum)ex.icountPriceTodo={docnum:ex.icount.docnum,doctype:ex.icount.doctype,url:ex.icount.url||"",gross:ex.gross};
   logAct(ex,`✏️ ${by} עדכנה את ההזמנה${wasAppr?" (אחרי האישור – חזרה לאישור שלך)":""}: ${(ch.length?ch:["בלי שינוי בתוכן"]).join(" · ")}`.slice(0,200));
   return true;}
 function agEditBanner(o){const a=o.agEdited;if(!a||o.status!=="pending")return "";
@@ -1747,15 +1749,16 @@ async function icClientFor(o){
   return 0;}
 function icRemember(o,id){if(!+id)return;o.icountClientId=+id;const k=custKey(o);if(k){(db.settings.icountClientMap??={})[k]=+id;}touch();}
 // on final approval: an "הזמנה" document is created in iCount (not a tax document). Later, in iCount, it is converted to an invoice / receipt / delivery note as usual – the builder follows that chain for "שולם".
-async function icountAutoOrder(o){
-  if(o.test||db.settings.icountAutoOrder===false||(o.icountDocs||[]).some(d=>d.doctype==="order"))return;
-  try{const items=icountItems(o);if(!items.length)return;
+const icOrderDoc=o=>(o.icountDocs||[]).find(d=>d.doctype==="order"&&!d.replaced);
+async function icountAutoOrder(o,force){
+  if(o.test||(!force&&db.settings.icountAutoOrder===false)||icOrderDoc(o))return;
+  try{const items=icountItems(o);if(!items.length){o.icountErr="אין שורות להזמנה";touch();return;}
     const cid=await icClientFor(o);
     const j=await api("icount",{method:"POST",body:{doctype:"order",client_id:cid,vat_id:o.customer?.vat||"",client_name:o.customer?.org||o.customer?.name||"לקוח",email:o.customer?.email||"",phone:o.customer?.phone||"",items,comments:`הזמנה ${o.ref}${o.customer?.name&&o.customer?.org?` · איש קשר: ${o.customer.name}`:""}${o.agent?` · ${o.agent}`:""}`}});
-    if(!j.ok){toast("ההזמנה לא נוצרה ב-iCount: "+(j.error||""),7000);return;}
-    const doc={doctype:"order",docnum:j.docnum,url:j.url,at:new Date().toISOString()};(o.icountDocs??=[]).push(doc);if(!o.icount)o.icount=doc;icRemember(o,j.client_id||cid);touch();
+    if(!j.ok){o.icountErr=String(j.error||"שגיאה לא ידועה").slice(0,200);touch();if(selOrder===o.id)renderOrder();toast("ההזמנה לא נוצרה ב-iCount: "+(j.error||""),7000);return;}
+    const doc={doctype:"order",docnum:j.docnum,url:j.url,at:new Date().toISOString()};(o.icountDocs??=[]).push(doc);if(!o.icount||o.icount.replaced||o.icount.doctype==="order")o.icount=doc;delete o.icountErr;logAct(o,`🧾 נוצרה ב-iCount הזמנה מס׳ ${j.docnum}`);icRemember(o,j.client_id||cid);touch();
     toast(`✓ נוצרה ב-iCount הזמנה מס׳ ${j.docnum}`);if(selOrder===o.id)renderOrder();setTimeout(icountStockSync,3000);
-  }catch(e){toast("ההזמנה לא נוצרה ב-iCount (שגיאת חיבור)",6000);}}
+  }catch(e){o.icountErr="שגיאת חיבור";touch();if(selOrder===o.id)renderOrder();toast("ההזמנה לא נוצרה ב-iCount (שגיאת חיבור)",6000);}}
 // choose the document; a tax invoice-receipt also needs how the customer paid
 function icountChoose(o){
   const total=Math.round(num(o.gross)*100)/100,today=new Date().toISOString().slice(0,10);
@@ -2151,6 +2154,12 @@ function renderOrder(){
       <div class="k">${Math.round(c.margin*100)}% מהמכירה לפני מע״מ${b?` · <b>${money(Math.round(c.profit/b))} למארז</b>`:""}</div>
       ${c.missing?`<div class="k warn">⚠ לא סופי, חסרה עלות לפריט</div>`:""}</div>
   </div>`;})()}
+  ${o.status==="approved"&&!icOrderDoc(o)&&!(o.icountDocs||[]).some(d=>!["order","offer"].includes(d.doctype))?`<div class="panel" style="border-color:${o.test?"#e2d3c0":"#e8a79a"};background:${o.test?"#faf6f1":"#fff3f0"}"><b>🧾 אין הזמנה ב-iCount</b> –
+    ${o.test?"🧪 הזמנת תרגול: לא נשלחת ל-iCount (כדי לא ללכלך את הנהלת החשבונות).":o.icountErr?`הניסיון נכשל: ${esc(o.icountErr)}`:db.settings.icountAutoOrder===false?"היצירה האוטומטית כבויה בהגדרות.":"עוד לא נוצרה."}
+    ${o.test?"":`<span class="row" style="gap:8px;margin-top:8px"><button class="btn sm gold" id="oIcMake">🧾 יצירת ההזמנה ב-iCount עכשיו</button></span>`}</div>`:""}
+  ${o.status==="approved"&&icOrderDoc(o)?`<p class="muted" style="margin:6px 0">🧾 ב-iCount: הזמנה מס׳ <b>${esc(icOrderDoc(o).docnum)}</b>${icOrderDoc(o).url?` · <a href="${esc(icOrderDoc(o).url)}" target="_blank" rel="noopener">פתיחה</a>`:""}</p>`:""}
+  ${o.icountOld?`<div class="panel" style="border-color:#e8c79a;background:#fff8ec"><b>🧾 לבטל ב-iCount את ההזמנה הישנה מס׳ ${esc(o.icountOld.docnum)}</b> – ${icOrderDoc(o)?`נוצרה במקומה הזמנה מעודכנת מס׳ ${esc(icOrderDoc(o).docnum)}.`:"ההזמנה עודכנה ע״י היועצת. באישור תיווצר ב-iCount הזמנה מעודכנת."}
+    <span class="row" style="gap:8px;margin-top:8px">${o.icountOld.url?`<a class="btn sm ghost" href="${esc(o.icountOld.url)}" target="_blank" rel="noopener">פתיחת הישנה ב-iCount</a>`:""}<button class="btn sm" id="oIcOldOk">✓ ביטלתי ב-iCount</button></span></div>`:""}
   ${o.icountPriceTodo?`<div class="panel" style="border-color:#e8c79a;background:#fff8ec"><b>🧾 לעדכן גם ב-iCount:</b> המחיר שונה אחרי שנוצר ${esc(IC_TYPES[o.icountPriceTodo.doctype]||"מסמך")} ${esc(o.icountPriceTodo.docnum)}. הסכום החדש: <b>${money(Math.round(o.icountPriceTodo.gross))} כולל מע״מ</b>.
     <span class="row" style="gap:8px;margin-top:8px">${o.icountPriceTodo.url?`<a class="btn sm ghost" href="${esc(o.icountPriceTodo.url)}" target="_blank" rel="noopener">פתיחת המסמך ב-iCount</a>`:""}<button class="btn sm" id="oIcPriceOk">✓ עדכנתי ב-iCount</button></span></div>`:""}
   ${c.missing?`<p class="warn">⚠ ל-${c.missing} שורות אין עלות: צריך לקשר אותן למוצר, או להקליד עלות ידנית בשורה. עד אז הרווח גבוה מהאמת.</p>`:""}
@@ -2251,6 +2260,8 @@ function renderOrder(){
   document.querySelectorAll("[data-shipedit]").forEach(b=>b.onclick=()=>shipEditor(o));
   if($("#oShipOk"))$("#oShipOk").onclick=()=>{logAct(o,"🚚 מחיר המשלוח שהוקלד אושר");o.shipSet={net:Math.round(num(o.shipCharge)/(1+VATR())*100)/100,mode:"tot",at:new Date().toISOString(),approved:true};touch();renderOrder();toast("✓ מחיר המשלוח אושר");};
   document.querySelectorAll("[data-priceedit]").forEach(b=>b.onclick=()=>priceEditor(o));
+  if($("#oIcMake"))$("#oIcMake").onclick=async e=>{e.target.disabled=true;e.target.textContent="יוצר…";await icountAutoOrder(o,true);renderOrder();};
+  if($("#oIcOldOk"))$("#oIcOldOk").onclick=()=>{logAct(o,`🧾 ההזמנה הישנה מס׳ ${o.icountOld.docnum} בוטלה ב-iCount`);delete o.icountOld;touch();renderOrder();toast("✓ סומן");};
   if($("#oIcPriceOk"))$("#oIcPriceOk").onclick=()=>{delete o.icountPriceTodo;touch();renderOrder();toast("✓ סומן: עודכן ב-iCount");};
   if($("#oAdv"))$("#oAdv").onclick=async()=>{const n=fulNext(o);o.ful=n;logAct(o,"⏭ "+(FUL[n]?.[0]||n));(o.fulLog??=[]).push({ful:n,at:new Date().toISOString()});touch();renderOrder();toast(fulLabel(o)[0]);stageChanged(o);};
   if($("#oFulBack"))$("#oFulBack").onclick=async()=>{const order=[o.engrave?"engrave":null,"packing","ready","shipped"].filter(Boolean);const i=order.indexOf(fulOf(o));if(i>0){o.ful=order[i-1];touch();renderOrder();}};
