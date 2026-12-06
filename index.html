@@ -3690,6 +3690,7 @@ const cardCost=()=>cardOn?(+CONFIG.cardPrice||0):0;
 const listPer=()=>totals().total+engCost()+cardCost();
 // a logged-in consultant (יועצת) can set the price per box she agreed with the customer; everything (total, quote, order) follows it
 const agOn=()=>!!(AG&&AG.name);
+const AG_TAB_KEY="noya_ag_tab";   // consultant mode lives only in the tab she entered through "כניסת יועצות"; a plain visit is the customer's view
 const orderPer=()=>agOn()&&agreed>0?agreed:listPer();
 const needLogo=()=>engSel.size>0||(cardOn&&!cardSelf);
 const engKind=id=>bOf(id)&&bOf(id).brandKind==="sleeve"?"חבק":"חריטה";
@@ -3889,7 +3890,7 @@ const curAgent=()=>(document.getElementById("fAgent")?.value||"").trim().slice(0
 
 // ===== consultant mode (מצב יועצת): Moshe gives each consultant a personal code; logged in, she can set the price she agreed with the customer =====
 const AG_NAME_KEY="noya_ag_name";
-function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);}catch(e){}
+function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);name?sessionStorage.setItem(AG_TAB_KEY,"1"):sessionStorage.removeItem(AG_TAB_KEY);}catch(e){}
   if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
   let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 <span class="lg">מצב יועצת: </span>${esc(name)}<button type="button" id="agBell" aria-label="עדכונים">🔔<b id="agBadge" class="ag-badge" hidden></b></button><button type="button" id="agMine">📋<span class="lg"> ההזמנות שלי</span></button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;$("agBell").onclick=()=>agFeedOpen();setTimeout(()=>{try{agFeedLoad();}catch(e){}},300);}else if(b)b.remove();
   try{agUI();renderSumLines();renderQty();}catch(e){}}
@@ -3905,7 +3906,9 @@ function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!a
   else{L.className="ag-light low";L.innerHTML=`<i></i><span>מתחת למינימום (הנחה של ${disc}%) – ההזמנה תגיע למשה לאישור מיוחד</span>`;}}
 $("agIn").addEventListener("input",e=>{const v=parseFloat(String(e.target.value).replace(/[^\d.]/g,""));agreed=v>0?Math.min(100000,r2(v)):0;btSnap();renderSumLines();renderQty();saveDraft();});
 $("agReset").addEventListener("click",()=>{agreed=0;btSnap();$("agIn").value="";renderSumLines();renderQty();saveDraft();});
-function agLoginOpen(){const m=document.createElement("div");m.className="ag-m";
+// already signed in on this device → straight in, no code; otherwise the code form
+async function agLoginOpen(){try{if(localStorage.getItem(AG_NAME_KEY)){const j=await (await fetch("/api/office?a=agme",{cache:"no-store"})).json();if(j.ok&&j.name){agSet(j.name);showToast(`✓ מצב יועצת: ${j.name}`);return;}}}catch(e){}agLoginForm();}
+function agLoginForm(){const m=document.createElement("div");m.className="ag-m";
   m.innerHTML=`<form><h3>🔑 כניסת יועצות</h3><p style="margin:0;color:#7a6656;font-size:14px">אחרי הכניסה אפשר לקבוע את המחיר שסגרתן עם הלקוח. הכניסה נשמרת במכשיר הזה.</p>
     <select id="agNm"><option>אפרת</option><option>ליגי</option><option>משה</option></select><input id="agPin" type="password" inputmode="numeric" placeholder="הקוד האישי" autocomplete="current-password" dir="ltr">
     <p class="err" id="agErr" hidden></p><button class="go">כניסה</button><button type="button" class="x">ביטול</button></form>`;
@@ -4147,7 +4150,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#agCust"))$("agCustR
 
 
 (async()=>{if(/[?&#]yoetzet\b/.test(location.search+location.hash))setTimeout(agLoginOpen,600);
-  let n="";try{n=localStorage.getItem(AG_NAME_KEY)||"";}catch(e){}if(!n||!/^https?:/.test(location.protocol))return;
+  let n="",tab=false;try{n=localStorage.getItem(AG_NAME_KEY)||"";tab=sessionStorage.getItem(AG_TAB_KEY)==="1";}catch(e){}if(!n||!tab||!/^https?:/.test(location.protocol))return;
   agSet(n);   // optimistic; checked with the server right away
   try{const j=await (await fetch("/api/office?a=agme",{cache:"no-store"})).json();if(!j.ok){agreed=0;agSet("");}else if(j.name!==n)agSet(j.name);}catch(e){}})();
 
