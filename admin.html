@@ -1315,6 +1315,7 @@ async function loadJack(){const el=$("#jpBox");if(!el)return;
   }catch(e){el.hidden=true;}}
 // ---------- a consultant (יועצת) changed her order in the builder ("ההזמנות שלי"): same order number, every change listed, an approved order returns to approval ----------
 function agEditApply(o,ex){const e=o.agEdit||{},by=String(e.by||"יועצת").slice(0,30);
+  if(ex&&o.receivedAt&&String(ex.agEditAt||"")>=String(o.receivedAt))return false;   // this change was already applied (the inbox copy is removed a moment later) – never again
   const ord=orderFromBuilder(o);ord.agent=by;
   if(!ex){ord.agEdited={by,at:e.at||o.receivedAt,changes:["נשלחה מחדש לפני שנקלטה"],wasApproved:false};ord.agEditAt=o.receivedAt;db.orders.push(ord);return true;}
   const open=ex.status==="pending"||(ex.status==="approved"&&!(ex.fulLog||[]).length);
