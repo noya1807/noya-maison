@@ -72,6 +72,10 @@
   ],
   "crons": [
     {
+      "path": "/api/office?a=icclients",
+      "schedule": "15 0 * * *"
+    },
+    {
       "path": "/api/office?a=whday",
       "schedule": "0 17 * * *"
     },

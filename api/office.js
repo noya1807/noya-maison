@@ -348,6 +348,42 @@ async function whNotify(title, body, key) {
       catch (e) { if ([404, 410].includes(e.statusCode)) gone.push(x.sub.endpoint); } }));
     if (gone.length) await updateAgn(s => { s.subs[WH_SUBS] = (s.subs[WH_SUBS] || []).filter(x => !gone.includes(x.sub.endpoint)); return s; }).catch(() => {});
     return { ok: true, push: sent }; } catch (e) { return { ok: false }; } }
+// ---------- customers from iCount → the builder (nightly + "sync now"): consultants find any existing customer and fill the form in one tap ----------
+// iCount stays the master: we only read; the one write is filling a field that is EMPTY on the iCount card (never overwriting) – Moshe, Dec 2026
+const IC_DIR = "office/icount-clients.bin";
+async function readIcDir() { try { const { blobs } = await list({ prefix: IC_DIR }); if (!blobs.length) return { at: "", list: [] };
+    blobs.sort((x, y) => new Date(y.uploadedAt) - new Date(x.uploadedAt)); const r = await fetch(blobs[0].url, { cache: "no-store" });
+    return JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()); } catch (e) { return { at: "", list: [] }; } }
+async function writeIcDir(d) { const b = await put(IC_DIR, encrypt(Buffer.from(JSON.stringify(d))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+  try { const { blobs } = await list({ prefix: IC_DIR }); const old = blobs.filter(x => x.url !== b.url).map(x => x.url); if (old.length) await del(old); } catch (e) {} }
+async function icCall(m, body) { const tok = process.env.ICOUNT_TOKEN; if (!tok) throw new Error("חסר ICOUNT_TOKEN ב-Vercel");
+  const r = await fetch("https://api.icount.co.il/api/v3.php/" + m, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({})); if (j.status === false) throw new Error(j.reason || j.error || "iCount"); return j; }
+const icStr = v => String(v ?? "").trim();
+function icCard(id, c, info) { const i = info || {}, pick = (...k) => { for (const x of k) { const v = icStr(i[x] ?? c[x]); if (v && v !== "0") return v; } return ""; };
+  const first = pick("first_name"), last = pick("last_name");
+  return { id: +id, org: pick("client_name", "company_name"), name: pick("contact_person", "contact_name") || [first, last].filter(Boolean).join(" "),
+    phone: pick("mobile", "phone", "client_phone", "contact_mobile", "contact_phone"), email: pick("email", "contact_email").toLowerCase(), vat: pick("vat_id").replace(/\D/g, ""),
+    city: pick("bus_city", "city"), street: [pick("bus_street", "street"), pick("bus_no", "street_no")].filter(Boolean).join(" ") }; }
+async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = await readIcDir(), by = new Map((d.list || []).map(c => [c.id, c]));
+  const j = await icCall("client/get_list", {}); const raw = j.clients || j.data?.clients || {}; const all = Array.isArray(raw) ? raw : Object.values(raw);
+  const seen = new Set(); let added = 0;
+  for (const c of all) { const id = +c.client_id || +c.id; if (!id) continue; seen.add(id); const prev = by.get(id);
+    const base = icCard(id, c); if (!prev) { by.set(id, { ...base, infoAt: "" }); added++; } else { for (const k of Object.keys(base)) if (base[k]) prev[k] = base[k]; } }
+  for (const id of [...by.keys()]) if (!seen.has(id)) by.delete(id);   // deleted in iCount → gone here too
+  // details (phone, contact, address) come from client/info – a few at a time, oldest first, within the time budget; the rest next night
+  const todo = [...by.values()].filter(c => !c.infoAt || Date.now() - new Date(c.infoAt).getTime() > 30 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));
+  let det = 0; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
+    try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info || r.data || r; const x = icCard(c.id, {}, info);
+      for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); det++; } catch (e) {} }));
+  const out = { at: new Date().toISOString(), list: [...by.values()] }; await writeIcDir(out);
+  return { ok: true, total: out.list.length, added, details: det, left: [...by.values()].filter(c => !c.infoAt).length }; }
+// on an iCount document for an existing card: fill only what is empty there (phone / e-mail / company number)
+async function icFillEmpty(id, cu) { try { if (!(+id > 0) || !cu) return; const d = await readIcDir(), c = (d.list || []).find(x => x.id === +id); if (!c || !c.infoAt) return;
+    const upd = {}; const ph = icStr(cu.phone), em = icStr(cu.email).toLowerCase(), vat = icStr(cu.vat).replace(/\D/g, "");
+    if (!c.phone && ph) upd.mobile = ph; if (!c.email && em) upd.email = em; if (!c.vat && vat.length >= 8) upd.vat_id = vat;
+    if (!Object.keys(upd).length) return; await icCall("client/update", { client_id: +id, ...upd });
+    if (upd.mobile) c.phone = ph; if (upd.email) c.email = em; if (upd.vat_id) c.vat = vat; await writeIcDir(d); } catch (e) {} }
 const whPhotoOk = u => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.endsWith(".blob.vercel-storage.com") && x.pathname.startsWith("/" + WH_PHOTO); } catch (e) { return false; } };
 let whFails = [], whLock = 0;
 // money / key problems with the AI model → one e-mail to Moshe a day + a banner in the Command Center
@@ -623,6 +659,10 @@ export default async function handler(req, res) {
       res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");   // edge-cached
       res.status(200).json({ list: await readShowcase() }); return;
     }
+    if (a === "icclients") {   // customers from iCount: Vercel Cron nightly, or the owner's "🔄 סנכרון עכשיו"; ?st=1 → status only
+      if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
+      if (req.query.st) { const d = await readIcDir(); res.status(200).json({ ok: true, at: d.at, total: (d.list || []).length, detailed: (d.list || []).filter(c => c.infoAt).length }); return; }
+      try { res.status(200).json(await syncIcClients(req.method === "POST" ? 50e3 : 240e3)); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }
     if (a === "whday") {   // Vercel Cron, evening: one summary of the warehouse's day instead of a push per carton / shipment
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
       const [{ st }, { db }] = await Promise.all([readWh(), readDb()]); const day = ilDay(), on = t => t && new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }) === day;
@@ -903,7 +943,14 @@ export default async function handler(req, res) {
           seen.set(k, { org: c.org || "", name: c.name || "", phone: c.phone || "", email: c.email || "", vat: c.vat || "", city: d?.city || "", street: d?.street || "", addrNote: d?.addrNote || "", rcvName: d?.rcvName || "", rcvPhone: d?.rcvPhone || "", dlv: mode || "", at: at || "" }); };
         (db?.orders || []).filter(o => mine(o) && !["lead", "cancelled"].includes(o.status)).forEach(o => add(o.customer, o.dlv, o.dlvMode, o.createdAt));
         inbox.filter(mine).forEach(x => add(x.customer, x.dlv, x.dlv?.mode, x.receivedAt));
-        res.status(200).json({ ok: true, list: [...seen.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 300) }); return; }
+        // + every customer in iCount (Moshe, Dec 2026: all consultants see all customers); an order's details win, the iCount card number is attached
+        const own = [...seen.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 300), ic = (await readIcDir()).list || [];
+        const kv = c => String(c.vat || "").replace(/\D/g, "").replace(/^0+/, ""), kp = c => String(c.phone || "").replace(/\D/g, "").slice(-9), ko = c => String(c.org || "").replace(/["'״׳\s.,-]/g, "").toLowerCase();
+        const idx = new Map(); ic.forEach(c => [kv(c) && "v" + kv(c), kp(c).length === 9 && "p" + kp(c), ko(c).length >= 3 && "o" + ko(c)].filter(Boolean).forEach(k => { if (!idx.has(k)) idx.set(k, c); }));
+        const used = new Set(); own.forEach(c => { const m = [kv(c) && "v" + kv(c), kp(c).length === 9 && "p" + kp(c), ko(c).length >= 3 && "o" + ko(c)].filter(Boolean).map(k => idx.get(k)).find(Boolean);
+          if (m) { c.icId = m.id; used.add(m.id); for (const f of ["vat", "email", "phone", "city", "street"]) if (!c[f] && m[f]) c[f] = m[f]; } });
+        const rest = ic.filter(c => !used.has(c.id)).map(c => ({ org: c.org, name: c.name, phone: c.phone, email: c.email, vat: c.vat, city: c.city, street: c.street, icId: c.id, src: "icount" }));
+        res.status(200).json({ ok: true, list: [...own, ...rest] }); return; }
       if (a === "agstats") {   // her sales this month: only orders Moshe approved, before VAT, without shipping
         const V = 1 + (+(db?.settings?.vatRate ?? 18) || 0) / 100, mon = String(req.query.m || "").match(/^\d{4}-\d{2}$/) ? String(req.query.m) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }).slice(0, 7);
         const L = (db?.orders || []).filter(o => !o.test && o.status === "approved" && mine(o) && String(o.approvedAt || "").slice(0, 7) === mon);
@@ -1161,7 +1208,7 @@ export default async function handler(req, res) {
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.status === false) { res.status(200).json({ ok: false, error: j.reason || j.message || j.error || ("status " + r.status) }); return; }
         const d = j.data || j;
-        let clientId = +b.client_id || 0;
+        let clientId = +b.client_id || 0; if (clientId) await icFillEmpty(clientId, { phone: b.phone, email: b.email, vat: b.vat_id });
         if (!clientId && (d.docnum || d.doc_number)) { try { const ri = await fetch("https://api.icount.co.il/api/v3.php/doc/info", { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ doctype, docnum: +(d.docnum || d.doc_number) }) }); const ji = await ri.json(); clientId = +ji?.doc_info?.client_id || 0; } catch (e) {} }
         res.status(200).json({ ok: true, doctype, docnum: d.docnum || d.doc_number || "", url: d.pdf_link || d.doc_url || "", client_id: clientId }); return;
       } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); return; }

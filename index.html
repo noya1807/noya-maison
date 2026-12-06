@@ -4099,15 +4099,15 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
 document.body.classList.toggle("v-build",!!$("sumView")?.hidden&&!!$("doneView")?.hidden);   // the builder is the first view
 $("agSendMoshe").addEventListener("click",agSendDirect);$("agSendCust").addEventListener("click",agSendCustomer);
 // ---- existing customer: one tap fills the contact and delivery details from her earlier orders ----
-let agCustList=null;
+let agCustList=null,agCustIc=0,agCustIcOrg="";   // the iCount card of the customer she picked (cleared if she changes the company / company number)
 async function agCustLoad(){if(agCustList)return agCustList;try{const j=await (await fetch("/api/office?a=agcustomers",{cache:"no-store"})).json();agCustList=j.list||[];}catch(e){agCustList=[];}return agCustList;}
 function agCustRender(){const q=($("agCustIn").value||"").trim().toLowerCase(),box=$("agCustRes");if(!agCustList){box.hidden=true;return;}
-  const L=agCustList.filter(c=>!q||[c.org,c.name,c.phone,c.vat].join(" ").toLowerCase().includes(q)).slice(0,8);
-  box.hidden=!L.length&&!q;box.innerHTML=L.length?L.map((c,i)=>`<button type="button" data-cu="${agCustList.indexOf(c)}"><b>${esc(c.org||c.name)}</b><small>${esc([c.org?c.name:"",c.phone,c.city].filter(Boolean).join(" · "))}</small></button>`).join(""):`<p class="ag-sub">לא נמצא לקוח כזה – ממלאים למטה כלקוח חדש</p>`;}
+  const qd=q.replace(/\D/g,""),L=agCustList.filter(c=>!q||[c.org,c.name,c.phone,c.vat,c.email].join(" ").toLowerCase().includes(q)||(qd.length>=5&&[c.phone,c.vat].join(" ").replace(/\D/g,"").includes(qd))).slice(0,8);
+  box.hidden=!L.length&&!q;box.innerHTML=L.length?L.map((c,i)=>`<button type="button" data-cu="${agCustList.indexOf(c)}"><b>${esc(c.org||c.name)}${c.icId?' <span style="color:#2f7a4a;font-weight:600;font-size:12px">✓ iCount</span>':""}</b><small>${esc([c.org?c.name:"",c.phone,c.city].filter(Boolean).join(" · "))}</small></button>`).join(""):`<p class="ag-sub">לא נמצא לקוח כזה – ממלאים למטה כלקוח חדש</p>`;}
 $("agCustIn").addEventListener("focus",async()=>{await agCustLoad();agCustRender();});
 $("agCustIn").addEventListener("input",agCustRender);
 $("agCustRes").addEventListener("click",e=>{const b=e.target.closest("[data-cu]");if(!b)return;const c=agCustList[+b.dataset.cu];if(!c)return;
-  const set=(id,v)=>{if($(id)&&v!==undefined)$(id).value=v||"";};set("fOrg",c.org);set("fName",c.name);set("fPhone",c.phone);set("fEmail",c.email);set("fVat",c.vat);
+  const set=(id,v)=>{if($(id)&&v!==undefined)$(id).value=v||"";};set("fOrg",c.org);set("fName",c.name);set("fPhone",c.phone);set("fEmail",c.email);set("fVat",c.vat);agCustIc=+c.icId||0;agCustIcOrg=c.org||"";
   if(c.city||c.street){set("fCity",c.city);set("fStreet",c.street);set("fAddrNote",c.addrNote);}
   if(c.rcvName&&$("rcvSame")){const same=c.rcvName===c.name&&c.rcvPhone===c.phone;$("rcvSame").checked=same;if(!same){set("fRcvName",c.rcvName);set("fRcvPhone",c.rcvPhone);}$("rcvSame").dispatchEvent(new Event("change"));}
   try{syncDlv();}catch(e){}$("agCustIn").value="";$("agCustRes").hidden=true;showToast(`✓ הפרטים של ${c.org||c.name} מולאו`);
@@ -4184,7 +4184,7 @@ function orderPayload(ref,via){const g=id=>($(id)&&$(id).value||"").trim();
     :{...one(),cardImg:orderImg.url||""};
   const agAny=agOn()&&(BTYPES?btFilled().some(i=>withBT(i,()=>agreed>0)):agreed>0);
   const listGoods=BTYPES?(btSnap(),r2(btFilled().reduce((n,i)=>n+withBT(i,()=>listPer()*boxes),0))):r2(listPer()*boxes);
-  return {ref,via,agent:curAgent(),quoteRef:curQuote(),...(agAny?{agreed:{by:AG.name,listGoods,goods:orderGoods()}}:{}),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,"")},...base,
+  return {ref,via,agent:curAgent(),quoteRef:curQuote(),...(agAny?{agreed:{by:AG.name,listGoods,goods:orderGoods()}}:{}),customer:{name:g("fName"),phone:g("fPhone"),email:g("fEmail"),org:g("fOrg"),vat:g("fVat").replace(/\D/g,""),...(agCustIc&&g("fOrg")===agCustIcOrg?{icId:agCustIc}:{})},...base,
     dlv:{mode:dlvMode(),name:dlvName(),rate:dlvRate(),...(shipFlat()?{flat:shipFlat()}:{}),total:withVat(shipCost()),...(isCustomDlv()?{addrNote:g("fDlvNote"),agreed:shipAgreed()}:{}),...(dlvMode()==="ship"?{city:g("fCity"),street:g("fStreet"),addrNote:g("fAddrNote"),
       rcvName:$("rcvSame").checked?g("fName"):g("fRcvName"),rcvPhone:$("rcvSame").checked?g("fPhone"):g("fRcvPhone")}:{}),files:addrFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url,count:x.count||0}))},
     lateKey:lateKey||(lateKey=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),engraveFiles:engFiles.filter(x=>x.url).map(x=>({name:x.name,url:x.url})),
