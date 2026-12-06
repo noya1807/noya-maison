@@ -395,6 +395,8 @@ body.revealed .bar-act{display:flex}body.revealed #barBtn{display:none}
 .for-opts button[aria-pressed="true"]{border-color:var(--cocoa);background:var(--cocoa);color:var(--paper);font-weight:700}
 .dlv legend{font-family:var(--display);font-weight:500;font-size:19px;color:var(--cocoa);padding:0;margin-bottom:8px}
 .dlv-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dlv-opts.one{grid-template-columns:1fr}
+.dlv-chg{align-self:flex-start;border:0;background:none;color:var(--cocoa-soft);font:600 13px var(--body);text-decoration:underline;cursor:pointer;padding:2px 0}
 .dlv-opt.vip:has(input:checked){background:linear-gradient(135deg,#fffaf0,#fbefd6)}
 .vip-tog{grid-template-columns:auto auto minmax(0,1fr)}
 fieldset.dlv.bad .dlv-opts .dlv-opt{border-color:#c0392b}
@@ -1608,8 +1610,11 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       </label>
       <fieldset class="dlv">
         <legend>איך תרצו לקבל את ההזמנה? *</legend>
-        <div class="dlv-opts">
-          <label class="dlv-opt"><input type="radio" name="dlv" value="ship"><span class="di">🏢</span><span><b>הכל לכתובת אחת</b><small id="shipNote"></small></span></label>
+        <div class="dlv-opts one">
+          <label class="dlv-opt"><input type="radio" name="dlv" value="ship" checked><span class="di">🏢</span><span><b>הכל לכתובת אחת</b><small id="shipNote"></small></span></label>
+        </div>
+        <button type="button" class="dlv-chg" id="dlvChg">🔁 צריך משלוח אחר? לכל מקבל עד הבית · איסוף עצמי · תיאום אישי</button>
+        <div class="dlv-opts" id="dlvMore" hidden>
           <label class="dlv-opt"><input type="radio" name="dlv" value="indiv"><span class="di">🏠</span><span><b>לכל מקבל עד הבית</b><small id="indivNote"></small></span></label>
           <label class="dlv-opt"><input type="radio" name="dlv" value="pickup"><span class="di">🏬</span><span><b>איסוף עצמי מברקן</b><small id="pickNote"></small></span></label>
           <label class="dlv-opt"><input type="radio" name="dlv" value="custom"><span class="di">🤝</span><span><b>משלוח בתיאום אישי</b><small>המחיר ייקבע מולכם באישור ההזמנה</small></span></label>
@@ -3729,7 +3734,9 @@ const shipCalcTxt=()=>shipFlat()?`${ils(shipFlat())} לכל המשלוח`:`${tot
 let addrFiles=[],addrCount=0;
 const grandTotal=()=>r2(orderGoods()+shipCost());   // all prices are BEFORE VAT
 const VAT=0.18,vatOf=n=>r2(n*VAT),withVat=n=>r2(n*(1+VAT));
+let dlvOpen=false;   // the other delivery options are folded away until asked for (default: everything to one address)
 function syncDlv(){const p=dlvPicked(),m=dlvMode(),ship=p==="ship",ind=p==="indiv";
+  $("dlvMore").hidden=ship&&!dlvOpen;$("dlvChg").hidden=!$("dlvMore").hidden;
   $("shipNote").textContent=+CONFIG.shipFlat>0?`${ils(CONFIG.shipFlat)} לכל המשלוח`:`${ils(CONFIG.shipPerBox)} למארז`;$("pickNote").textContent=`ללא עלות · ${CONFIG.pickupAddress||""}`;
   $("indivNote").textContent=`${ils(CONFIG.indivPerBox)} למארז · עד הבית או המשרד של כל מקבל: עובד, לקוח או שותף עסקי`;$("vipNote").textContent=`${ils(CONFIG.vipPerBox)} למארז · שליח VIP ייעודי, מותאם למשלוח למנכ״לים ולבכירים`;
   $("indivDesc").innerHTML=m==="vip"?"⭐ <b>משלוח VIP:</b> שליח ייעודי מוסר כל מארז אישית, מותאם למנכ״לים ולבכירים. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.":"📦 <b>משלוח פרטני:</b> כל מארז נשלח ישירות למקבל שלו. הורידו את הקובץ, מלאו שורה לכל מקבל והעלו אותו כאן.";
@@ -3738,6 +3745,7 @@ function syncDlv(){const p=dlvPicked(),m=dlvMode(),ship=p==="ship",ind=p==="indi
   $("pickBox").innerHTML=`איסוף מ: <b>${esc(CONFIG.pickupAddress||"")}</b>${CONFIG.pickupHours?` · ${esc(CONFIG.pickupHours)}`:""} · <a href="https://waze.com/ul?q=${encodeURIComponent(CONFIG.pickupAddress||"")}&navigate=yes" target="_blank" rel="noopener">ניווט ב-Waze</a>`;}
 document.querySelectorAll('input[name="dlv"]').forEach(r=>r.addEventListener("change",()=>{$("dlvErr").hidden=true;document.querySelector("fieldset.dlv").classList.remove("bad");syncDlv();renderQty();}));
 $("rcvSame").addEventListener("change",syncDlv);
+$("dlvChg").addEventListener("click",()=>{dlvOpen=true;syncDlv();});
 $("fShipAgreed").addEventListener("input",()=>renderQty());
 $("vipChk").addEventListener("change",()=>{syncDlv();renderQty();});
 function renderAddrFiles(){$("addrFiles").innerHTML=addrFiles.map((f,i)=>`<div class="eng-f"><span>📎 ${esc(f.name)}</span><span class="st ${f.url?"ok":f.err?"bad":""}">${f.url?"✓ הועלה":f.err?f.err:"מעלה…"}</span><button type="button" data-rma="${i}" aria-label="הסרת הקובץ">×</button></div>`).join("");}
@@ -3928,14 +3936,14 @@ function edApply(ed){const missing=[];
     t.pack=o.pack&&o.pack!=="none"?(PACKS.find(k=>k.id===o.pack)||NO_PACK):NO_PACK;t.boxes=Math.max(1,Math.min(100000,+o.boxes||1));
     t.engSel=new Set((o.eng||[]).filter(id=>(t.cart.has(id)||(!t.pack.none&&t.pack.id===id))&&bOf(id)?.engrave));t.cardOn=!!o.cardOn;t.cardSelf=!!ed.cs;t.budget=+o.budget||0;t.agreed=Math.max(0,+o.agreed||0);return t;};
   // start from a clean builder (like "בניית מארז נוסף"), then put the order in
-  BTYPES=null;btCur=0;manual=new Map();engFiles=[];addrFiles=[];addrCount=0;$("orderForm").reset();
+  BTYPES=null;btCur=0;manual=new Map();engFiles=[];addrFiles=[];addrCount=0;dlvOpen=false;$("orderForm").reset();
   const d=ed.d||{};
   if(d.types&&d.types.length>1){const ts=d.types.map(fix).filter(t=>t.cart.size);if(!ts.length)return {ok:false};BTYPES=ts;btCur=0;btEnter(0);}
   else{const t=fix(d.one||(d.types||[])[0]||{});if(!t.cart.size)return {ok:false};btUse(t);}
   renderPacks();renderBT();renderModePick();update(false);
   Object.entries(ed.f||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});
   if($("rcvSame"))$("rcvSame").checked=ed.rc!==false;
-  document.querySelectorAll('input[name="dlv"]').forEach(r=>r.checked=r.value===ed.dlv);if($("vipChk"))$("vipChk").checked=!!ed.vip;
+  document.querySelectorAll('input[name="dlv"]').forEach(r=>r.checked=r.value===(ed.dlv||"ship"));if($("vipChk"))$("vipChk").checked=!!ed.vip;
   giftFor=ed.gf||"";document.querySelectorAll("#forOpts button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.for===giftFor));
   cardSelf=!!ed.cs;const cw=document.querySelector(`input[name="cardWho"][value="${cardSelf?"self":"us"}"]`);if(cw)cw.checked=true;$("cardUs").hidden=cardSelf;$("cardSelfNote").hidden=!cardSelf;
   addrFiles=(ed.addr||[]).map(x=>({...x,err:""}));engFiles=(ed.eng||[]).map(x=>({...x,err:""}));
