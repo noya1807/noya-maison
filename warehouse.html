@@ -239,11 +239,11 @@ Object.assign(I18N.ar,{"בחרו את השם שלכם":"اختر اسمك","הש
 "✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.":"✨ <b>الحفر:</b> بانتظار عودة المنتجات من الحفر مع الشعار.","📸 צילום הבעיה (לא חובה)":"📸 صورة للمشكلة (اختياري)",
 "✓ ליקטתי הכל – להמשיך":"✓ جمعت كل شيء – متابعة","📸 בודקים את התמונה":"📸 تحقّق من الصورة","רואים טוב? אם התמונה חשוכה או מטושטשת – מצלמים שוב.":"هل الصورة واضحة؟ إذا كانت مظلمة أو غير واضحة – صوّر مرة أخرى.","✓ שליחה":"✓ إرسال","📸 צילום מחדש":"📸 إعادة التصوير","ביטול":"إلغاء","איזה מוצר? (לוחצים)":"أي منتج؟ (اضغط)","כללי – לא מוצר מסוים":"عام – ليس منتجًا محددًا","כמה יחידות?":"كم وحدة؟","פרטים (לא חובה)":"تفاصيل (اختياري)","שליחים אחרונים – לוחצים לבחירה:":"شركات توصيل سابقة – اضغط للاختيار:","🔎 תוצאות חיפוש ({0})":"🔎 نتائج البحث ({0})","לא נמצאו הזמנות":"لم يتم العثور على طلبات","📸 יש תמונה":"📸 توجد صورة","שלב {0} מתוך {1}":"الخطوة {0} من {1}","שחרור ההזמנה":"تحرير الطلب","🚚 משלוח חלקי":"🚚 شحنة جزئية"});
 
-Object.assign(I18N.en,{"להביא":"to bring","בכל מארז":"in each box"});
+Object.assign(I18N.en,{"📸 תמונה של המשלוח (לא חובה)":"📸 Photo of the shipment (optional)","🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מאשרים כאן.":"🚚 <b>Shipping:</b> everything is packed. When the shipment leaves (or is picked up) – confirm here.","להביא":"to bring","בכל מארז":"in each box"});
 Object.assign(I18N.en,{"📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.":"📦 <b>Packing:</b> pack all the boxes exactly like the sample. When done, tap the button below.",
 "להביא · {0} במארז":"to bring · {0} per box","במארז · סה״כ {0}":"per box · {0} in total","🔄 הכמות השתנתה – לבדוק ולסמן מחדש":"🔄 The quantity changed – check and tick again","+ מספר משלוח (לא חובה)":"+ Tracking number (optional)",
 'קודם לוחצים "אני אורז/ת את זו"':'First tap "I\'m packing this one"'});
-Object.assign(I18N.ar,{"להביא":"للإحضار","בכל מארז":"في كل علبة"});
+Object.assign(I18N.ar,{"📸 תמונה של המשלוח (לא חובה)":"📸 صورة الشحنة (اختياري)","🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מאשרים כאן.":"🚚 <b>الشحن:</b> كل شيء مغلّف. عندما تخرج الشحنة (أو تُستلم) – أكّد هنا.","להביא":"للإحضار","בכל מארז":"في كل علبة"});
 Object.assign(I18N.ar,{"📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.":"📦 <b>التغليف:</b> غلّف كل العلب تمامًا مثل العينة. في النهاية اضغط على الزر في الأسفل.",
 "להביא · {0} במארז":"للإحضار · {0} في العلبة","במארז · סה״כ {0}":"في العلبة · المجموع {0}","🔄 הכמות השתנתה – לבדוק ולסמן מחדש":"🔄 تغيّرت الكمية – تحقّق وأشّر من جديد","+ מספר משלוח (לא חובה)":"+ رقم الشحنة (اختياري)",
 'קודם לוחצים "אני אורז/ת את זו"':'اضغط أولًا على "أنا أغلّف هذا"'});
@@ -392,7 +392,7 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
   else if(now==="sample")actHtml=qSteps({...o,needCarton:false});
   else if(now==="pack"){actHtml=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.")}${o.needCarton?qSteps({...o,needSample:false}):""}</div>`;
     dock=`<button class="btn ok" data-stage="ready">${L("✅ סיימנו – כל {0} המארזים ארוזים",o.boxes)}</button>`;}
-  else if(now==="ship"){actHtml=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מצלמים ומאשרים.")}</div>`;
+  else if(now==="ship"){actHtml=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מאשרים כאן.")}</div>`;
     dock=`<button class="btn ok" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button>`;}
   const pickNow=now==="pick"||now==="join";
   m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 הזמנת תרגול"):""}</div><div style="font-size:26px;font-weight:800">${NM(o.org)}</div>
@@ -485,7 +485,7 @@ function issueForm(o){const m=modal();FORM=true;let kind="missing";
 // ---------- shipping: how many boxes, cartons, who takes it, and a picture as proof ----------
 function compress(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
-function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=!pick;let photo="";
+function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode==="pickup",needPic=false;   // Moshe (Dec 2026): no shipment photo neededlet photo="";
   let couriers=[];try{couriers=JSON.parse(localStorage.getItem("noya_wh_cour")||"[]");}catch(e){}
   if(o.needAddr){toast(L("📎 עוד לא הגיע קובץ הכתובות – משה צריך לאשר לפני יציאה"),6000);return;}
   if(o.needSample&&!o.sampleOk){toast(L("📸 מארז הדוגמה עוד לא אושר ע״י משה"),5000);return;}
@@ -496,7 +496,7 @@ function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode=
     <label class="f"><span>${L("כמה קרטונים / חבילות פיזיות?")}</span><input id="sC" inputmode="numeric" dir="ltr" placeholder="${L("למשל 12")}"></label>
     ${pick?"":`<label class="f"><span>${L("מי לוקח? (חברת שליחויות / שליח)")}</span>${couriers.length?`<span class="chips" style="margin-bottom:6px"><small style="width:100%;color:#7a6656">${L("שליחים אחרונים – לוחצים לבחירה:")}</small>${couriers.map(c=>`<button type="button" data-cw="${esc(c)}">${esc(c)}</button>`).join("")}</span>`:""}<input id="sW" list="sWl" value="${esc(couriers[0]||"")}" placeholder="${L("למשל: צ׳יטה, HFD, שליח של משה")}"><datalist id="sWl">${couriers.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
     <button type="button" class="trk" id="sTo">${L("+ מספר משלוח (לא חובה)")}</button><label class="f" id="sTw" hidden><span>${L("מספר משלוח (לא חובה)")}</span><input id="sT" dir="ltr"></label>`}
-    <label class="f"><span>${pick?L("📸 תמונה של המארזים שנמסרו (לא חובה)"):L("📸 תמונה של המשלוח לפני שיוצא (חובה)")}</span><input id="sP" type="file" accept="image/*" capture="environment" hidden><span class="btn ghost" style="display:block;text-align:center;font-size:20px">${L("📸 צילום")}</span></label><img id="sPv" class="shot" hidden alt="">
+    <label class="f"><span>${pick?L("📸 תמונה של המארזים שנמסרו (לא חובה)"):L("📸 תמונה של המשלוח (לא חובה)")}</span><input id="sP" type="file" accept="image/*" capture="environment" hidden><span class="btn ghost" style="display:block;text-align:center;font-size:20px">${L("📸 צילום")}</span></label><img id="sPv" class="shot" hidden alt="">
     <div class="acts"><button class="btn ghost" id="sX">${L("ביטול")}</button><button class="btn ok" id="sGo">${L("✓ אישור")}</button></div></div>`;
   $("#sX").onclick=()=>openOrder(o.id);if($("#sTo"))$("#sTo").onclick=()=>{$("#sTo").hidden=true;$("#sTw").hidden=false;$("#sT").focus();};const cwOn=()=>m.querySelectorAll("[data-cw]").forEach(x=>x.classList.toggle("on",x.dataset.cw===$("#sW").value));m.querySelectorAll("[data-cw]").forEach(b=>b.onclick=e=>{e.preventDefault();$("#sW").value=b.dataset.cw;cwOn();});if($("#sW")){$("#sW").oninput=cwOn;cwOn();}
   $("#sP").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await compress(f);$("#sPv").src=photo;$("#sPv").hidden=false;e.target.nextElementSibling.textContent=L("📸 צילום מחדש");}catch(err){toast(L("לא הצלחתי לקרוא את התמונה"));}};

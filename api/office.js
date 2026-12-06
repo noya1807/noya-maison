@@ -965,7 +965,7 @@ export default async function handler(req, res) {
           if (whNeedAddr(o)) { res.status(409).json({ error: "📎 עוד לא הגיע קובץ הכתובות – אי אפשר לסמן יציאה. משה צריך לאשר שהכתובות אצלו." }); return; }
           if (!(+b.boxes > 0)) { res.status(400).json({ error: "כמה מארזים יוצאים?" }); return; }
           if (b.photo && !whPhotoOk(b.photo)) { res.status(400).json({ error: "תמונה לא תקינה" }); return; }
-          if (!b.photo && o.dlvMode !== "pickup") { res.status(400).json({ error: "📸 צריך תמונה של המשלוח" }); return; } }
+          }
         if (b.action === "issue" && !String(b.text || "").trim() && !line(b.key)) { res.status(400).json({ error: "מה הבעיה?" }); return; }
         if (b.action === "issue" && b.photo && !whPhotoOk(b.photo)) { res.status(400).json({ error: "תמונה לא תקינה" }); return; }
         let issue = null, ship = null, mail = "", sample = null, carton = false;
