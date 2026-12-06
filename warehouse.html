@@ -43,13 +43,14 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 .note{background:#fff7e6;border:2px dashed #f0c58a;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:18px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.acts .full{grid-column:1/-1}
 .pick table{width:100%;border-collapse:collapse;font-size:19px}.pick td{padding:10px 6px;border-bottom:1px solid var(--line)}.pick td.n{text-align:left;font-weight:800;white-space:nowrap}
+body:has(#m .dock) .toast{bottom:112px}
 .toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--cocoa);color:#fff;padding:12px 20px;border-radius:14px;z-index:30;font-weight:700}
 @media (max-width:900px){.board{grid-template-columns:repeat(4,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}}
 .items li.stale{background:#fff0d9;outline:2px dashed #f0c58a}
 .items .th,.pick .th{width:58px;height:58px;flex:0 0 auto;border-radius:12px;background:#fff center/contain no-repeat;border:1px solid var(--line)}.pick .th{width:46px;height:46px;display:inline-block;vertical-align:middle;margin-inline-end:8px}
 .items .q{font-size:26px;line-height:1;text-align:center;flex:0 0 auto;min-width:56px}.items .nm2{flex:1;min-width:0}.items .th{flex:0 0 58px!important}.items .q small{font-size:13px;font-weight:600;margin-top:4px}
 .dock{position:sticky;bottom:-22px;z-index:3;margin:14px -18px -22px;padding:12px 18px 18px;background:linear-gradient(rgba(250,244,234,0),var(--paper) 22%);}.dock .btn{width:100%;min-height:62px;font-size:21px;box-shadow:0 6px 18px rgba(43,29,20,.18)}
-.f[hidden]{display:none!important}.trk{background:none;border:0;color:var(--soft);font:inherit;font-size:16px;text-decoration:underline;padding:4px 0;cursor:pointer}
+.f[hidden],#sMw[hidden]{display:none!important}.trk{background:none;border:0;color:var(--soft);font:inherit;font-size:16px;text-decoration:underline;padding:4px 0;cursor:pointer}
 .day{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px 0}.day .t{background:var(--paper);border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 2px 8px rgba(43,29,20,.06);font-size:17px}
 .day .t small{display:block;font-weight:600;color:var(--soft);font-size:13px}.day .t.red{background:#fde3df;color:var(--bad)}.day .t.gr{background:#e1f2e6;color:var(--ok)}
 .board.rows{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px;overflow:visible}.tabs.wide{display:flex}
@@ -67,6 +68,7 @@ header b{font-family:"Frank Ruhl Libre",serif;font-size:24px}header .sp{flex:1}h
 @media print{body>*:not(#m){display:none!important}#m{position:static;background:none;padding:0}#m .box{box-shadow:none;max-width:none}.noprint{display:none!important}}
 .langs{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.langs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .langs button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.langs.sm{margin:0}header .langs button{background:transparent;color:#f7ead8;border-color:#6b5443}header .langs button.on{background:#d8b371;color:#2b1d14;border-color:#d8b371}.langs.sm button{padding:6px 10px;font-size:14px}
+#alertBar.low{top:auto!important;bottom:100px;inset-inline:12px!important;border-radius:16px;font-size:18px!important;padding:12px 16px!important}
 #alertBar{position:fixed;top:0;inset-inline:0;z-index:50;padding:18px 20px;font-size:22px;font-weight:800;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer}
 .alert-ok{background:#2f8a4f;color:#fff}.alert-new{background:#d8b371;color:#2b1d14}.alert-bad{background:#c0392b;color:#fff}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-height:50px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:17px}.chips button.on{background:var(--cocoa);color:#fff;border-color:var(--cocoa)}.chips input{width:90px;min-height:50px;font-size:18px;border-radius:12px;border:2px solid var(--line);padding:0 10px}
@@ -252,13 +254,15 @@ Object.assign(I18N.ar,{"📦 <b>אריזה:</b> אורזים את כל המאר�
 'קודם לוחצים "אני אורז/ת את זו"':'اضغط أولًا على "أنا أغلّف هذا"'});
 Object.assign(I18N.en,{"▶ בינתיים: המשימה הבאה": "▶ Meanwhile: next task", "✨ ממתינים לחריטה": "✨ Waiting for engraving", "🚚 השליח הגיע ({0})": "🚚 Courier is here ({0})", "אין הזמנות ארוזות שמחכות לשליח": "No packed orders waiting for the courier", "🚚 השליח הגיע – מה יוצא?": "🚚 Courier is here – what goes out?", "כל ההזמנות הארוזות מסומנות. מורידים סימון ממה שלא יוצא עכשיו.": "All packed orders are ticked. Untick what is not going out now.", "<b>{0}</b> · {1} מארזים": "<b>{0}</b> · {1} boxes", "✓ יצאו {0} הזמנות · {1} מארזים": "✓ {0} orders out · {1} boxes", "🚚 יצאו {0} הזמנות": "🚚 {0} orders went out", "ההתראות חסומות בהגדרות של הטאבלט": "Notifications are blocked in this tablet's settings", "🔔 ההתראות הופעלו בטאבלט הזה": "🔔 Notifications are on for this tablet", "לא הצלחתי להפעיל התראות: {0}": "Couldn't turn on notifications: {0}"});
 Object.assign(I18N.ar,{"▶ בינתיים: המשימה הבאה": "▶ في الأثناء: المهمة التالية", "✨ ממתינים לחריטה": "✨ بانتظار الحفر", "🚚 השליח הגיע ({0})": "🚚 وصل المندوب ({0})", "אין הזמנות ארוזות שמחכות לשליח": "لا توجد طلبات مغلّفة بانتظار المندوب", "🚚 השליח הגיע – מה יוצא?": "🚚 وصل المندوب – ماذا يخرج؟", "כל ההזמנות הארוזות מסומנות. מורידים סימון ממה שלא יוצא עכשיו.": "كل الطلبات المغلّفة مؤشَّرة. أزل التأشير عمّا لا يخرج الآن.", "<b>{0}</b> · {1} מארזים": "<b>{0}</b> · {1} علبة", "✓ יצאו {0} הזמנות · {1} מארזים": "✓ خرجت {0} طلبات · {1} علبة", "🚚 יצאו {0} הזמנות": "🚚 خرجت {0} طلبات", "ההתראות חסומות בהגדרות של הטאבלט": "الإشعارات محظورة في إعدادات هذا الجهاز", "🔔 ההתראות הופעלו בטאבלט הזה": "🔔 تم تفعيل الإشعارات على هذا الجهاز", "לא הצלחתי להפעיל התראות: {0}": "تعذّر تفعيل الإشعارات: {0}"});
+Object.assign(I18N.en,{"📝 הוראות מיוחדות": "📝 Special instructions", "איסוף חלקי / פרטים נוספים": "Partial pickup / more details", "✓ נאספו עוד {0} מארזים": "✓ {0} more boxes picked up", "✓ נאסף – כל {0} המארזים": "✓ Picked up – all {0} boxes", "✓ סומן שנאסף": "✓ Marked as picked up", "+ פרטים נוספים (קרטונים, מספר משלוח – לא חובה)": "+ More details (cartons, tracking – optional)"});
+Object.assign(I18N.ar,{"📝 הוראות מיוחדות": "📝 تعليمات خاصة", "איסוף חלקי / פרטים נוספים": "استلام جزئي / تفاصيل إضافية", "✓ נאספו עוד {0} מארזים": "✓ تم استلام {0} علب أخرى", "✓ נאסף – כל {0} המארזים": "✓ تم الاستلام – كل الـ {0} علبة", "✓ סומן שנאסף": "✓ تم التأشير كمستلم", "+ פרטים נוספים (קרטונים, מספר משלוח – לא חובה)": "+ تفاصيل إضافية (كراتين، رقم الشحنة – اختياري)"});
 // ===== feedback: sound + vibration + a big banner (audio unlocks on the first tap) =====
 let AC=null;document.addEventListener("pointerdown",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}},{passive:true});
 function chime(kind){try{if(!AC)return;const notes=kind==="ok"?[660,880,1320]:kind==="new"?[880,660,880]:[440,330];notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type="sine";
   const t=AC.currentTime+i*.16;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.16);});}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(kind==="ok"?[120,60,120]:kind==="new"?[200]:[300,100,300]);}catch(e){}}
 function alertBar(text,kind,id){let a=$("#alertBar");if(!a){a=document.createElement("div");a.id="alertBar";document.body.appendChild(a);}
-  a.className="alert-"+(kind||"ok");a.innerHTML=text;a.hidden=false;a.onclick=()=>{a.hidden=true;if(id)openOrder(id);};chime(kind);clearTimeout(a._t);a._t=setTimeout(()=>{a.hidden=true;},9000);}
+  a.className="alert-"+(kind||"ok")+(document.querySelector("#m .box")?" low":"");a.innerHTML=text;a.hidden=false;a.onclick=()=>{a.hidden=true;if(id)openOrder(id);};chime(kind);clearTimeout(a._t);a._t=setTimeout(()=>{a.hidden=true;},9000);}
 // ===== who is on an order =====
 const inTeam=o=>(o.team||[]).includes(ME)||(o.take&&o.take.by===ME);
 const teamTxt=o=>{const t=(o.team&&o.team.length?o.team:o.take?[o.take.by]:[]);return t.length>2?t.slice(0,2).join(", ")+" +"+(t.length-2):t.join(", ");};
@@ -386,7 +390,7 @@ async function boxImg(o,t){if(!o.hasImg)return "";const ck=o.id+"|"+(t??"");if(i
     const cr=window.noyaBoxCrop?window.noyaBoxCrop(im):null;let out=src;   // only the box picture (the builder card below it shows prices)
     if(cr){const c=document.createElement("canvas");c.width=cr[2];c.height=cr[3];c.getContext("2d").drawImage(im,0,0,cr[2],cr[3],0,0,cr[2],cr[3]);out=c.toDataURL("image/jpeg",.85);}
     return imgCache[ck]=out;}catch(e){return "";}}
-function modal(){let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}return m;}
+function modal(){const ab=$("#alertBar");if(ab)ab.classList.add("low");let m=$("#m");if(!m){m=document.createElement("div");m.id="m";document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeM();};}return m;}
 // ---------- one order ----------
 // ---------- one order: a progress bar of steps, and only the current step's action shown big ----------
 let SKIP_PICK=new Set();try{SKIP_PICK=new Set(JSON.parse(localStorage.getItem("noya_wh_skip")||"[]"));}catch(e){}
@@ -400,16 +404,17 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
   const bar=live&&ci>=0||now==="done"?`<div class="steps">${ST.map((k,i)=>`<i class="${now==="done"||i<ci?"done":i===ci?"cur":""}"></i>`).join("")}</div><div class="stepn">${ST.map((k,i)=>`<span class="${i===ci?"cur":""}">${L(STEP_NAME[k])}</span>`).join("")}</div>`:"";
   // the one big action of this moment: a short explanation on top, the button at the bottom (by the thumb, after the list)
   let actHtml="",dock="",pickBtn="";
-  if(now==="join"){actHtml=`<div class="act1">${o.take?L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o))):L("🙋 <b>מי אורז?</b> לוחצים כדי להתחיל לעבוד על ההזמנה.")}</div>`;
-    dock=o.take?`<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button>`:`<button class="btn gold" id="take">${L("🙋 אני אורז/ת את זו")}</button>`;}
-  else if(now==="engrave"){actHtml=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}</div>`;dock=`<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button>`;}
-  else if(now==="pick"){actHtml=`<div class="act1">${L("🧺 <b>ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}</div>`;
+  const pend=(o.samples||[]).find(x=>!x.st||x.st==="fix");   // the sample photo still to take (first one)
+  if(now==="join"&&o.take){actHtml=`<div class="act1">${L("👥 אורזים עכשיו: <b>{0}</b>. אפשר להצטרף ולעבוד יחד.",esc(teamTxt(o)))}</div>`;dock=`<button class="btn gold" id="join">${L("🙋 מצטרף/ת לאריזה")}</button>`;}
+  else if(now==="join"||now==="pick"){actHtml=`<div class="act1">${L("🧺 <b>ליקוט:</b> מביאים לעמדה את כל הכמות של כל מוצר ברשימה למטה, ומסמנים ✓ על כל מוצר שהגיע במלואו.")}</div>`;   // no separate "I'm packing": the first tick or "picked all" signs you on
     pickBtn=`<div class="act1" style="background:none;border:0;padding:0"><button class="btn gold" id="pickAll">${L("✓ ליקטתי הכל – להמשיך")}</button></div>`;}
-  else if(now==="sample")actHtml=qSteps({...o,needCarton:false});
-  else if(now==="pack"){actHtml=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.")}${o.needCarton?qSteps({...o,needSample:false}):""}</div>`;
-    dock=`<button class="btn ok" data-stage="ready">${L("✅ סיימנו – כל {0} המארזים ארוזים",o.boxes)}</button>`;}
-  else if(now==="ship"){actHtml=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מאשרים כאן.")}</div>`;
-    dock=`<button class="btn ok" id="ship">${o.dlvMode==="pickup"?L("🚚 נאסף"):o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button>`;}
+  else if(now==="engrave"){actHtml=`<div class="act1">${L("✨ <b>חריטה:</b> ממתינים שהמוצרים יחזרו מהחריטה עם הלוגו.")}</div>`;dock=`<button class="btn gold" data-stage="packing">${L("✨ החריטה מוכנה – לאריזה")}</button>`;}
+  else if(now==="sample"){actHtml=qSteps({...o,needCarton:false},pend);
+    if(pend)dock=`<button class="btn gold" data-sample="${esc(pend.type)}">${pend.st==="fix"?L("📸 תיקנתי – צילום ושליחה שוב"):L("📸 צילום מארז הדוגמה ושליחה למשה")}${pend.type?" · "+esc(N(pend.type)):""}</button>`;}
+  else if(now==="pack"){const cart=o.needCarton&&!o.carton;actHtml=`<div class="act1">${L("📦 <b>אריזה:</b> אורזים את כל המארזים בדיוק כמו הדוגמה. בסוף לוחצים על הכפתור למטה.")}${o.needCarton?qSteps({...o,needSample:false},null,true):""}</div>`;
+    dock=cart?`<button class="btn gold" id="carton">${L("📸 צילום הקרטון הראשון")}</button>`:`<button class="btn ok" data-stage="ready">${L("✅ סיימנו – כל {0} המארזים ארוזים",o.boxes)}</button>`;}
+  else if(now==="ship"){const pk=o.dlvMode==="pickup";actHtml=`<div class="act1">${L("🚚 <b>משלוח:</b> הכל ארוז. כשהמשלוח יוצא (או נאסף) – מאשרים כאן.")}${pk?`<button type="button" class="trk" id="pickPart">${L("איסוף חלקי / פרטים נוספים")}</button>`:""}</div>`;
+    dock=pk?`<button class="btn ok" id="pickedUp">${o.shipped?L("✓ נאספו עוד {0} מארזים",left):L("✓ נאסף – כל {0} המארזים",left)}</button>`:`<button class="btn ok" id="ship">${o.shipped?L("🚚 יוצאים עוד {0} מארזים",left):L("🚚 יצא למשלוח")}</button>`;}
   const pickNow=now==="pick"||now==="join";
   m.innerHTML=`<div class="box"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="ref">${esc(o.ref)}${o.test?" · "+L("🧪 הזמנת תרגול"):""}</div><div style="font-size:26px;font-weight:800">${NM(o.org)}</div>
       <div class="meta" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill">${L("📦 {0} מארזים",o.boxes)}</span><span class="pill">${DLV[o.dlvMode]||""}${o.city?" · "+esc(N(o.city)):""}</span>${d!==null&&o.ful!=="shipped"?`<span class="pill ${d<=0?"red":d<=2?"or":""}">${d<=1?packTxt(d):L("⏰ לארוז עד {0}",fD(o.packBy||o.date))}</span>`:""}</div>
@@ -421,8 +426,7 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
     ${o.needAddr&&o.ful!=="shipped"?`<div class="ban bl">${L("📎 משלוח לכל מקבל – עוד לא הגיע קובץ הכתובות. אפשר לארוז, אבל אי אפשר לסמן יציאה עד שמשה מאשר שהכתובות אצלו.")}</div>`:""}
     ${openIss(o).concat((o.issues||[]).filter(x=>x.st==="done").slice(-2)).map(x=>`<div class="iss ${x.st==="done"?"done":""}">${x.st==="done"?L("✅ טופל"):"⚠️ "+KIND[x.kind]}: ${esc([N(x.name),x.qty?L("{0} יח׳",x.qty):"",x.orig||N(x.t)].filter(Boolean).join(" · "))}${x.photo?" · "+L("📸 יש תמונה"):""} <small>(${esc(x.by)})</small>${x.reply?`<span class="rp">${L("💬 משה: {0}",esc(N(x.reply)))}</span>`:""}</div>`).join("")}
     ${actHtml}
-    ${o.engrave?`<div class="note">${L("✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה")}</div>`:""}${o.card?`<div class="note">${L("💌 <b>כרטיס ברכה ממותג</b> בכל מארז")}</div>`:""}
-    ${o.notes?`<div class="note">📝 ${esc(N(o.notes)).replace(/\n/g,"<br>")}</div>`:""}
+    ${o.engrave||o.card||o.notes?`<div class="note"><b>${L("📝 הוראות מיוחדות")}</b>${[o.engrave?L("✨ <b>מיתוג לוגו</b> – לוודא שהמוצרים עם הלוגו לפני האריזה"):"",o.card?L("💌 <b>כרטיס ברכה ממותג</b> בכל מארז"):"",o.notes?esc(N(o.notes)).replace(/\n/g,"<br>"):""].filter(Boolean).map(x=>`<div style="margin-top:6px">• ${x}</div>`).join("")}</div>`:""}
     ${(o.ships||[]).length?`<div class="note">🚚 ${o.ships.map(x=>`${L("{0} – {1} מארזים",fD(x.at),x.boxes)}${x.cartons?L(" · {0} קרטונים",x.cartons):""}${x.courier?" · "+esc(x.courier):""} (${esc(x.by)})`).join("<br>")}</div>`:""}
     ${grp.map(({t,ls},gi)=>`${t?`<h3 style="margin:14px 0 4px">${L("🎁 {0} · {1} מארזים",esc(N(t.name)),t.boxes)}</h3>${o.imgs?(o.imgs[gi]?.has?`<div data-tpic="${gi}"><div class="pic" style="display:grid;place-items:center;height:160px;color:#a8957f">${L("טוען תמונה…")}</div></div>`:`<div class="ban red">${L("📸 אין תמונה לסוג המארז הזה – בקשו ממשה")}</div>`):""}`:`<h3 style="margin:14px 0 4px">${pickNow?L("🧺 מה להביא לעמדה"):L("מה נכנס לכל מארז")}</h3>`}
       <ul class="items">${ls.map(l=>{const on=o.checks&&o.checks[l.key],st=(o.stale||[]).includes(l.key),pb=l.perBox||1;return `<li class="${on?"on":""}${st?" stale":""}" data-ck="${esc(l.key)}"><span class="ck">${on?"✓":""}</span>${thumb(l)}<span class="nm2">${NM(l.name)}${l.loc?`<span class="loc">${L("📍 {0}",esc(l.loc))}</span>`:""}${st?`<small>${L("🔄 הכמות השתנתה – לבדוק ולסמן מחדש")}</small>`:""}</span><span class="q" dir="ltr">${pickNow?l.qty.toLocaleString("en-US"):"×"+pb}<small dir="rtl">${pickNow?L("להביא"):L("בכל מארז")}</small></span></li>`;}).join("")}</ul>`).join("")}
@@ -436,7 +440,7 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
     </div>${dock?`<div class="dock">${dock}</div>`:""}</div>`;
   $("#mX").onclick=closeM;
   if(live)m.querySelectorAll("[data-ck]").forEach(li=>li.onclick=async()=>{if(o.ful==="engrave"){toast(L("✨ ממתינים לחריטה"));return;}
-    if(!inTeam(o))await act(o.take?{action:"join",id}:{action:"take",id});act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
+    if(!o.take||!inTeam(o))await act(o.take?{action:"join",id}:{action:"take",id});act({action:"check",id,item:li.dataset.ck,on:!(o.checks&&o.checks[li.dataset.ck])});});
   m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const delta=+b.dataset.pk;if(delta)act({action:"packed",id,delta});});
   m.querySelectorAll("[data-stage]").forEach(b=>b.onclick=async()=>{const f=b.dataset.stage;
     if(f==="ready"&&o.needSample&&!o.sampleOk){toast(L("📸 מארז הדוגמה עוד לא אושר ע״י משה"),5000);return;}
@@ -444,11 +448,15 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
     if(f==="ready"&&o.changed&&!confirm(L("ההזמנה עודכנה ועוד לא אישרתם שבדקתם שוב. לסמן מוכן בכל זאת?")))return;
     await act({action:"stage",id,ful:f});toast(f==="ready"?L("✅ סומן מוכן"):L("עודכן"));});
   if($("#ack"))$("#ack").onclick=()=>act({action:"ack",id});
-  if($("#pickAll"))$("#pickAll").onclick=()=>{const miss=o.lines.filter(l=>!(o.checks&&o.checks[l.key]));if(!miss.length){SKIP_PICK.add(id);openOrder(id,true);return;}
+  if($("#pickAll"))$("#pickAll").onclick=async()=>{if(!o.take||!inTeam(o))await act(o.take?{action:"join",id}:{action:"take",id});const miss=o.lines.filter(l=>!(o.checks&&o.checks[l.key]));if(!miss.length){SKIP_PICK.add(id);openOrder(id,true);return;}
     ACTN++;miss.forEach(l=>{const b={action:"check",id,item:l.key,on:true,uid:newUid()};applyLocal(o,b);Q.push(b);});saveQ();draw();openOrder(id,true);flush();};
   if($("#skipPick"))$("#skipPick").onclick=()=>{SKIP_PICK.add(id);try{localStorage.setItem("noya_wh_skip",JSON.stringify([...SKIP_PICK].slice(-200)));}catch(e){}openOrder(id,true);};
   m.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>photoStep(o,b,{action:"sample",type:b.dataset.sample},L("📸 נשלח למשה לאישור. עד האישור לא אורזים את השאר.")));
   if($("#carton"))$("#carton").onclick=e=>photoStep(o,e.currentTarget,{action:"carton"},L("📦 תמונת הקרטון נשמרה"));
+  if($("#cartonRe"))$("#cartonRe").onclick=e=>photoStep(o,e.currentTarget,{action:"carton"},L("📦 תמונת הקרטון נשמרה"));
+  if($("#pickPart"))$("#pickPart").onclick=()=>shipForm(o);
+  if($("#pickedUp"))$("#pickedUp").onclick=async e=>{if(!navigator.onLine){toast(L("צריך חיבור לאינטרנט כדי לסמן יציאה"));return;}const b=e.currentTarget;b.disabled=true;
+    if(await act({action:"ship",id,boxes:left,cartons:0,courier:"איסוף עצמי",track:"",photo:""},{online:true}))toast(L("✓ סומן שנאסף"),4000);b.disabled=false;};
   m.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{closeM();nextTask(id);});
   if($("#take"))$("#take").onclick=()=>act({action:"take",id});
   if($("#join"))$("#join").onclick=async()=>{await act({action:"join",id});toast(L("הצטרפת לאריזה"));};
@@ -459,13 +467,13 @@ async function openOrder(id,quiet){FORM=false;const o=ORD.find(x=>x.id===id);if(
   else if(o.hasImg&&(!quiet||!$("#mPic img"))){const src=await boxImg(o);const w=$("#mPic");if(w&&openId===id)w.innerHTML=src?`<img class="pic" src="${src}" alt="">`:`<div class="ban red">${L("📸 התמונה לא נטענה – רעננו")}</div>`;}}
 function closeM(){openId=null;FORM=false;const m=$("#m");if(m)m.remove();}
 // ---------- quality steps: 1) one sample box per box type, photographed, approved by Moshe  2) a photo of the first big carton ----------
-function qSteps(o){const S=o.needSample?o.samples.map(x=>{const nm=x.type?` – ${esc(N(x.type))}`:"";
+function qSteps(o,inDock,cartonInDock){const S=o.needSample?o.samples.map(x=>{const nm=x.type?` – ${esc(N(x.type))}`:"";const dk=inDock&&x===inDock;
     if(x.st==="ok")return `<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">${L("✅ מארז הדוגמה{0} אושר – אורזים את כל השאר בדיוק לפיו",nm)}</div>`;
     if(x.st==="wait")return `<div class="ban or">${L("⏳ מארז הדוגמה{0} נשלח – מחכים לאישור של משה. בינתיים לא אורזים את השאר.",nm)}<button class="btn gold" data-next="1">${L("▶ בינתיים: המשימה הבאה")}</button><button class="btn ghost" data-sample="${esc(x.type)}">${L("📸 צילום מחדש")}</button></div>`;
-    if(x.st==="fix")return `<div class="ban red">${L("✕ משה ביקש לתקן את מארז הדוגמה{0}",nm)}${x.note?`: <b>${esc(N(x.note))}</b>`:""}<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 תיקנתי – צילום ושליחה שוב")}</button></div>`;
-    return `<div class="ban bl">${L("📸 <b>מארז דוגמה{0}:</b> אורזים מארז אחד בדיוק כמו שהלקוח יקבל אותו (מעוצב, סגור, עם כל התוספות) ומצלמים.",nm)}<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 צילום מארז הדוגמה ושליחה למשה")}</button></div>`;}).join(""):"";
-  const C=o.needCarton&&(!o.needSample||o.sampleOk)?(o.carton?`<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">${L("✅ הקרטון הגדול הראשון צולם")}</div>`
-    :`<div class="ban bl">${L("📦 <b>הקרטון הגדול:</b> כשהקרטון הראשון מלא (4–10 מארזים), מצלמים אותו פתוח מלמעלה, לפני שסוגרים.")}<button class="btn gold" id="carton">${L("📸 צילום הקרטון הראשון")}</button></div>`):"";
+    if(x.st==="fix")return `<div class="ban red">${L("✕ משה ביקש לתקן את מארז הדוגמה{0}",nm)}${x.note?`: <b>${esc(N(x.note))}</b>`:""}${dk?"":`<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 תיקנתי – צילום ושליחה שוב")}</button>`}</div>`;
+    return `<div class="ban bl">${L("📸 <b>מארז דוגמה{0}:</b> אורזים מארז אחד בדיוק כמו שהלקוח יקבל אותו (מעוצב, סגור, עם כל התוספות) ומצלמים.",nm)}${dk?"":`<button class="btn gold" data-sample="${esc(x.type)}">${L("📸 צילום מארז הדוגמה ושליחה למשה")}</button>`}</div>`;}).join(""):"";
+  const C=o.needCarton&&(!o.needSample||o.sampleOk)?(o.carton?`<div class="ban" style="background:#e1f2e6;color:var(--ok);border:2px solid #b9dcc4">${L("✅ הקרטון הגדול הראשון צולם")} <button type="button" class="trk" id="cartonRe">${L("📸 צילום מחדש")}</button></div>`
+    :`<div class="ban bl">${L("📦 <b>הקרטון הגדול:</b> כשהקרטון הראשון מלא (4–10 מארזים), מצלמים אותו פתוח מלמעלה, לפני שסוגרים.")}${cartonInDock?"":`<button class="btn gold" id="carton">${L("📸 צילום הקרטון הראשון")}</button>`}</div>`):"";
   return S+C;}
 function pickPhoto(){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.capture="environment";i.style.display="none";document.body.appendChild(i);
   i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return ok("");try{ok(await compress(f));}catch(e){toast(L("לא הצלחתי לקרוא את התמונה"));ok("");}};i.click();});}
@@ -475,7 +483,7 @@ function confirmPhoto(data){return new Promise(ok=>{const v=document.createEleme
     <div class="acts"><button class="btn ghost" data-v="no">${L("ביטול")}</button><button class="btn ghost" data-v="again">${L("📸 צילום מחדש")}</button><button class="btn ok" data-v="yes">${L("✓ שליחה")}</button></div></div>`;
   document.body.appendChild(v);v.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{v.remove();ok(b.dataset.v);});});}
 async function photoStep(o,btn,body,done){if(!navigator.onLine){toast(L("צריך חיבור לאינטרנט כדי לשלוח תמונה"));return;}
-  let data="";for(;;){data=await pickPhoto();if(!data)return;const c=await confirmPhoto(data);if(c==="yes")break;if(c==="no")return;}const t=btn.textContent;btn.disabled=true;btn.textContent=L("שולח…");
+  const data=await pickPhoto();if(!data)return;const t=btn.textContent;btn.disabled=true;btn.textContent=L("שולח…");   // no second "send?" screen: the phone's camera already asks "use photo / retake"
   try{const j=await api("whphoto",{id:o.id,data});if(await act({...body,id:o.id,photo:j.url},{online:true}))toast(done,5000);}catch(e){toast(L("לא נשלח: {0}",e.message),5000);}
   btn.disabled=false;btn.textContent=t;}
 // ---------- problem: which product, how many, what kind ----------
@@ -511,12 +519,12 @@ function shipForm(o){const m=modal(),left=o.boxes-(o.shipped||0),pick=o.dlvMode=
   FORM=true;
   m.innerHTML=`<div class="box"><b style="font-size:24px">${pick?L("🚚 איסוף · {0}",esc(N(o.org))):L("🚚 יציאה למשלוח · {0}",esc(N(o.org)))}</b>
     <label class="f"><span>${pick?L("כמה מארזים נאספים עכשיו? (נשארו {0})",left):L("כמה מארזים יוצאים עכשיו? (נשארו {0})",left)}</span><input id="sB" inputmode="numeric" dir="ltr" value="${left}"></label>
-    <label class="f"><span>${L("כמה קרטונים / חבילות פיזיות?")}</span><input id="sC" inputmode="numeric" dir="ltr" placeholder="${L("למשל 12")}"></label>
+    <button type="button" class="trk" id="sMo">${L("+ פרטים נוספים (קרטונים, מספר משלוח – לא חובה)")}</button><div id="sMw" hidden><label class="f"><span>${L("כמה קרטונים / חבילות פיזיות?")}</span><input id="sC" inputmode="numeric" dir="ltr" placeholder="${L("למשל 12")}"></label></div>
     ${pick?"":`<label class="f"><span>${L("מי לוקח? (חברת שליחויות / שליח)")}</span>${couriers.length?`<span class="chips" style="margin-bottom:6px"><small style="width:100%;color:#7a6656">${L("שליחים אחרונים – לוחצים לבחירה:")}</small>${couriers.map(c=>`<button type="button" data-cw="${esc(c)}">${esc(c)}</button>`).join("")}</span>`:""}<input id="sW" list="sWl" value="${esc(couriers[0]||"")}" placeholder="${L("למשל: צ׳יטה, HFD, שליח של משה")}"><datalist id="sWl">${couriers.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
-    <button type="button" class="trk" id="sTo">${L("+ מספר משלוח (לא חובה)")}</button><label class="f" id="sTw" hidden><span>${L("מספר משלוח (לא חובה)")}</span><input id="sT" dir="ltr"></label>`}
+    <label class="f" id="sTw" hidden><span>${L("מספר משלוח (לא חובה)")}</span><input id="sT" dir="ltr"></label>`}
     <label class="f"><span>${pick?L("📸 תמונה של המארזים שנמסרו (לא חובה)"):L("📸 תמונה של המשלוח (לא חובה)")}</span><input id="sP" type="file" accept="image/*" capture="environment" hidden><span class="btn ghost" style="display:block;text-align:center;font-size:20px">${L("📸 צילום")}</span></label><img id="sPv" class="shot" hidden alt="">
     <div class="acts"><button class="btn ghost" id="sX">${L("ביטול")}</button><button class="btn ok" id="sGo">${L("✓ אישור")}</button></div></div>`;
-  $("#sX").onclick=()=>openOrder(o.id);if($("#sTo"))$("#sTo").onclick=()=>{$("#sTo").hidden=true;$("#sTw").hidden=false;$("#sT").focus();};const cwOn=()=>m.querySelectorAll("[data-cw]").forEach(x=>x.classList.toggle("on",x.dataset.cw===$("#sW").value));m.querySelectorAll("[data-cw]").forEach(b=>b.onclick=e=>{e.preventDefault();$("#sW").value=b.dataset.cw;cwOn();});if($("#sW")){$("#sW").oninput=cwOn;cwOn();}
+  $("#sX").onclick=()=>openOrder(o.id);$("#sMo").onclick=()=>{$("#sMo").hidden=true;$("#sMw").hidden=false;if($("#sTw"))$("#sTw").hidden=false;};const cwOn=()=>m.querySelectorAll("[data-cw]").forEach(x=>x.classList.toggle("on",x.dataset.cw===$("#sW").value));m.querySelectorAll("[data-cw]").forEach(b=>b.onclick=e=>{e.preventDefault();$("#sW").value=b.dataset.cw;cwOn();});if($("#sW")){$("#sW").oninput=cwOn;cwOn();}
   $("#sP").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await compress(f);$("#sPv").src=photo;$("#sPv").hidden=false;e.target.nextElementSibling.textContent=L("📸 צילום מחדש");}catch(err){toast(L("לא הצלחתי לקרוא את התמונה"));}};
   $("#sGo").onclick=async()=>{const boxes=Math.round(+$("#sB").value||0),cartons=Math.round(+$("#sC").value||0),courier=pick?"איסוף עצמי":($("#sW").value||"").trim(),track=pick?"":($("#sT").value||"").trim();
     if(!(boxes>0)){toast(L("כמה מארזים?"));return;}if(boxes>left){toast(L("נשארו רק {0} מארזים",left));return;}
