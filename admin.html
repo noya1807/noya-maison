@@ -158,6 +158,11 @@ td input,td select{padding:4px 6px}
 .itm-grid label{font-size:12px;color:#7a6656;display:flex;flex-direction:column;gap:3px}
 .itm-out{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#7a6656;justify-content:flex-end}.itm-out b{font-size:14px;color:#3b2a20}.itm-out b.gold{color:#8a6a35}
 .itm-more{margin-top:6px;font-size:12px;color:#7a6656}.itm-more input{margin-top:4px;max-width:340px}
+.wh-card.wait{border:2px solid #e3b866;background:#fffaf0}.wh-card.issue{border-color:#e8a29a;background:#fff6f4}
+.wh-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.wh-cmp figure{margin:0}.wh-cmp figcaption{font-weight:700;margin-bottom:4px}@media(max-width:640px){.wh-cmp{grid-template-columns:1fr}}
+.wh-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wh-acts .big-act{flex:1;min-width:220px}
+.wh-pop{position:fixed;z-index:9999;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:440px;margin-inline:auto;background:#3b2a20;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:4px;animation:whpop .35s ease}
+.wh-pop span{color:#e9dcc6;font-size:14px}@keyframes whpop{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .nbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11.5px;line-height:18px;text-align:center;margin-inline-start:4px}
 #askM{position:fixed;inset:0;background:rgba(40,25,15,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}#askM[hidden]{display:none}#askM .askb{background:#fffaf3;border-radius:14px;padding:18px 20px;max-width:520px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}#askM .askt{white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:#3f271c;max-height:60vh;overflow:auto}
 .askwrap{position:fixed;inset:0;background:rgba(40,25,15,.45);display:flex;align-items:center;justify-content:center;z-index:9998;padding:16px}.askwrap .askb{background:#fffaf3;border-radius:14px;padding:18px 20px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
@@ -190,6 +195,7 @@ details.more-det{margin-top:14px}details.more-det>summary{cursor:pointer;font-we
   <div class="side-brand"><img src="img/icon-192.png" alt=""><span>נויה<br><small>ניהול</small></span></div>
   <button data-v="today" class="on"><i>🏠</i><span>היום</span></button>
   <button data-v="orders"><i>🎁</i><span>הזמנות</span></button>
+  <button data-v="wh"><i>📸</i><span>מהמחסן</span></button>
   <button data-v="custs"><i>👥</i><span>לקוחות</span></button>
   <button data-v="prods"><i>📦</i><span>מלאי ויבוא</span></button>
   <button data-v="cash"><i>💰</i><span>כסף</span></button>
@@ -254,6 +260,7 @@ async function boot(){
   $("#login").hidden=true;$("#app").hidden=false;setSave(j.db?"שמור":"מערכת חדשה – הנתונים יישמרו אוטומטית");render();pullInbox();setTimeout(whMerge,1500);
   try{const qr=new URLSearchParams(location.search).get("ref");if(qr){history.replaceState(null,"",location.pathname);let n=0;const t=setInterval(()=>{const o=db.orders.find(x=>x.ref===qr);
       if(o||++n>24){clearInterval(t);if(!o)return;if(o.status==="pending"){view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);}else openOrder(o.id);}},500);}}catch(e){}
+  try{if(new URLSearchParams(location.search).get("wh")==="1"){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();view="wh";sel=null;selOrder=null;render();},300);}}catch(e){}
   try{const qo=new URLSearchParams(location.search).get("order");if(qo){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();if(db.orders.some(x=>x.id===qo))openOrder(qo);},400);}}catch(e){}if(!whoAmI())setTimeout(pickWho,800);
 }
 (async()=>{try{await api("me");await boot();}catch(e){showLogin();}})();
@@ -376,7 +383,7 @@ document.addEventListener("keydown",e=>{if(e.altKey&&e.key==="ArrowLeft"&&NAV_ST
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
 // 5 main tabs; related screens sit as small tabs under them
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
-const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],
+const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
   custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
   prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💰","סקירה",()=>""],["recv","📥","גבייה",()=>moneyRecvCount()||""],["pay","📤","תשלומים",()=>""],["profit","📊","רווחיות",()=>""],["vat","🧾","מע״מ",()=>""],["agents","🧑‍💼","יועצות ועמלות",()=>""],["fixed","🏦","הוצאות קבועות",()=>(db.expenses||[]).length||""]],settings:[["settings","⚙️","הגדרות"]]};
@@ -396,11 +403,11 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  const _r=({today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
   if(_r&&typeof _r.then==='function')_r.then(_sub);else _sub();
-  bindExceptions();try{navBadge();}catch(e){}
+  bindExceptions();try{navBadge();whNavBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
   window.scrollTo(0,0);
 }
@@ -2783,6 +2790,60 @@ function bindWhPanel(o){
   document.querySelectorAll("[data-whpic]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(b.dataset.whpic)});if(!j.ok)throw new Error("");
     let m=document.getElementById("whPicM");if(m)m.remove();m=document.createElement("div");m.id="whPicM";m.className="askwrap";m.innerHTML=`<div class="askb" style="max-width:820px"><img src="data:${j.type};base64,${j.b64}" style="width:100%;border-radius:10px" alt=""><div class="row" style="margin-top:10px"><button class="btn" id="whPicX">סגירה</button></div></div>`;
     document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.id==="whPicX")m.remove();};}catch(e){toast("לא הצלחתי לפתוח את התמונה");}b.disabled=false;});}
+// ---------- "📸 מהמחסן": one place for everything the warehouse sends Moshe – sample boxes to approve, problems to answer, carton and shipment pictures.
+//            Like an approvals inbox: what waits for you on top, one tap to decide, the box as designed next to the box as packed. ----------
+const whKeyOf=(o,kind,x)=>`${kind}|${o.id}|${x.photo||x.id||x.at||""}`;
+function whItems(){const out=[];
+  db.orders.filter(o=>["approved","pending"].includes(o.status)&&WHS[o.id]).forEach(o=>{const w=WHS[o.id],seen=o.whSeen||{};
+    Object.entries(w.samples||{}).forEach(([t,x])=>{if(x.st==="wait")out.push({o,kind:"sample",type:t,x,wait:true,at:x.at});});
+    (w.issues||[]).forEach(x=>{if(x.st!=="done")out.push({o,kind:"issue",x,wait:true,at:x.at});});
+    if(w.carton?.photo&&!seen[whKeyOf(o,"carton",w.carton)])out.push({o,kind:"carton",x:w.carton,wait:false,at:w.carton.at});
+    (w.ships||[]).forEach(x=>{if(x.photo&&!seen[whKeyOf(o,"ship",x)])out.push({o,kind:"ship",x,wait:false,at:x.at});});});
+  return out.sort((a,b)=>(b.wait-a.wait)||String(a.at).localeCompare(String(b.at)));}
+const whWaitCount=()=>{try{return whItems().filter(x=>x.wait).length;}catch(e){return 0;}};
+function whNavBadge(){const b=document.querySelector('#nav button[data-v="wh"]');if(!b)return;const n=whWaitCount();b.innerHTML=`<i>📸</i><span>מהמחסן</span>${n?`<span class="nbadge">${n}</span>`:""}`;}
+function renderWh(){const L=whItems(),wait=L.filter(x=>x.wait),info=L.filter(x=>!x.wait);
+  const when=a=>esc(new Date(a).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"}));
+  const head=it=>`<div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><div><b style="font-size:17px">${esc(it.o.customer?.org||it.o.customer?.name||it.o.ref)}</b>${it.o.test?' <span class="pill st-prod">🧪</span>':""}
+    <div class="muted" style="font-size:13px">${esc(it.o.ref)} · ${num(it.o.boxes)} מארזים${it.type?` · ${esc(it.type)}`:""} · ${esc(it.x.by||"")} · ${when(it.at)}</div></div><button class="btn sm ghost" data-whopen="${esc(it.o.id)}">פתיחת ההזמנה</button></div>`;
+  const photo=u=>u?`<img data-whthumb="${esc(u)}" data-whpic="${esc(u)}" alt="" style="width:100%;border-radius:12px;cursor:zoom-in;display:none;background:#f3ece2">`:"";
+  const card=it=>{const o=it.o,x=it.x,k=esc(whKeyOf(o,it.kind,x));
+    if(it.kind==="sample"){const tp=o.types&&o.types.length>1?o.types.find(t=>t.name===it.type):null,design=tp?tp.cardImg:o.cardImg;
+      return `<div class="panel wh-card wait">${head(it)}<div class="wh-cmp"><figure><figcaption>📸 כך ארזו במחסן</figcaption>${photo(x.photo)}</figure><figure><figcaption>🎨 כך המארז אמור להיראות</figcaption>${design?`<img data-boxpic="${esc(design)}" alt="" style="width:100%;border-radius:12px;background:#f3ece2;min-height:160px;object-fit:contain">`:'<div class="ck-row ck-warn">אין תמונת עיצוב להזמנה</div>'}</figure></div>
+        <div class="wh-acts"><button class="btn gold big-act" data-whs="${esc(o.id)}" data-t="${esc(it.type)}" data-st="ok">✓ מאשר – לארוז את כל השאר לפיו</button><button class="btn danger" data-whs="${esc(o.id)}" data-t="${esc(it.type)}" data-st="fix">✕ לתקן</button></div></div>`;}
+    if(it.kind==="issue")return `<div class="panel wh-card wait issue">${head(it)}<p style="margin:8px 0;font-size:16px"><b>⚠️ ${esc(WH_KIND[x.kind]||"בעיה")}:</b> ${esc([x.name,x.qty?x.qty+" יח׳":"",x.t].filter(Boolean).join(" · "))}${x.orig?` <span class="muted" style="font-size:12.5px" dir="auto">(במקור: ${esc(x.orig)})</span>`:""}</p>
+      ${x.reply?`<p class="muted" style="margin:0 0 6px">💬 ענית: ${esc(x.reply)}</p>`:""}${x.photo?`<div style="max-width:360px">${photo(x.photo)}</div>`:""}
+      <div class="wh-acts"><button class="btn gold" data-whi="${esc(o.id)}" data-iid="${esc(x.id||x.at)}" data-st="done">✓ טופל</button><button class="btn ghost" data-whr="${esc(o.id)}" data-iid="${esc(x.id||x.at)}">💬 תשובה למחסן</button></div></div>`;
+    return `<div class="panel wh-card">${head(it)}<p style="margin:8px 0 6px"><b>${it.kind==="carton"?"📦 הקרטון הגדול הראשון":`🚚 יצאו ${num(x.boxes)} מארזים${num(x.cartons)?` · ${num(x.cartons)} קרטונים`:""}${x.courier?` · ${esc(x.courier)}`:""}`}</b></p><div style="max-width:360px">${photo(x.photo)}</div>
+      <div class="wh-acts"><button class="btn ghost" data-whseen="${k}" data-oid="${esc(o.id)}">✓ ראיתי</button></div></div>`;};
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>📸 מהמחסן</h1><p class="sub">כל מה שהמחסן שולח לך במקום אחד. מה שמחכה לך – למעלה, והמחסן לא ממשיך בלעדיו.</p></div><button class="btn ghost" id="whRef">↻ רענון</button></div>
+    <h2>⏳ מחכה לאישור שלך ${wait.length?`<span class="nbadge">${wait.length}</span>`:""}</h2>${wait.length?wait.map(card).join(""):'<div class="ck-ready">✅ אין כרגע שום דבר שמחכה לך מהמחסן</div>'}
+    ${info.length?`<h2 style="margin-top:22px">👀 לידיעה (${info.length}) <button class="btn sm ghost" id="whSeenAll">✓ ראיתי הכול</button></h2>${info.map(card).join("")}`:""}`;
+  const root=$("#view");loadBoxPics(root);
+  root.querySelectorAll("[data-whthumb]").forEach(async im=>{try{const j=await api("whphotoget",{qs:"&u="+encodeURIComponent(im.dataset.whthumb)});if(j.ok){im.src=`data:${j.type};base64,${j.b64}`;im.style.display="block";}}catch(e){}});
+  root.querySelectorAll("img[data-whpic]").forEach(im=>im.onclick=()=>{let m=document.getElementById("whPicM");if(m)m.remove();m=document.createElement("div");m.id="whPicM";m.className="askwrap";m.innerHTML=`<div class="askb" style="max-width:860px"><img src="${im.src}" style="width:100%;border-radius:10px" alt=""><div class="row" style="margin-top:10px"><button class="btn" id="whPicX">סגירה</button></div></div>`;document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.id==="whPicX")m.remove();};});
+  root.querySelectorAll("[data-whopen]").forEach(b=>b.onclick=()=>openOrder(b.dataset.whopen));
+  $("#whRef").onclick=async()=>{toast("בודק…");await whMerge();renderWh();whNavBadge();};
+  root.querySelectorAll("[data-whs]").forEach(b=>b.onclick=async()=>{const o=db.orders.find(x=>x.id===b.dataset.whs);let note="";
+    if(b.dataset.st==="fix"){note=prompt("מה לתקן במארז הדוגמה? (מוצג למחסנאי)");if(note===null)return;}
+    b.disabled=true;try{const j=await api("whsample",{method:"POST",body:{id:b.dataset.whs,type:b.dataset.t,st:b.dataset.st,note:String(note||"").trim()}});if(j.w)WHS[b.dataset.whs]=j.w;
+      logAct(o,b.dataset.st==="ok"?`✓ מארז הדוגמה${b.dataset.t?" – "+b.dataset.t:""} אושר`:`✕ מארז הדוגמה: לתקן${note?" – "+note:""}`);touch();
+      toast(b.dataset.st==="ok"?"✓ אושר – במחסן ממשיכים לארוז":"✕ נשלח למחסן לתיקון");renderWh();whNavBadge();}catch(e){b.disabled=false;toast("לא נשמר: "+e.message,5000);}});
+  const iss=async(id,body)=>{const j=await api("whissue",{method:"POST",body:{id,...body}});if(j.w)WHS[id]=j.w;renderWh();whNavBadge();};
+  root.querySelectorAll("[data-whi]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await iss(b.dataset.whi,{iid:b.dataset.iid,st:"done"});toast("✓ סומן שטופל – במחסן רואים");}catch(e){b.disabled=false;toast("לא נשמר");}});
+  root.querySelectorAll("[data-whr]").forEach(b=>b.onclick=async()=>{const t=prompt("מה לכתוב למחסן? (למשל: הנרות יגיעו מחר ב-10)");if(t===null)return;try{await iss(b.dataset.whr,{iid:b.dataset.iid,reply:t.trim()});toast("💬 התשובה מוצגת בטאבלט");}catch(e){toast("לא נשמר");}});
+  const seen=(oid,k)=>{const o=db.orders.find(x=>x.id===oid);if(o)(o.whSeen??={})[k]=1;};
+  root.querySelectorAll("[data-whseen]").forEach(b=>b.onclick=()=>{seen(b.dataset.oid,b.dataset.whseen);touch();renderWh();});
+  if($("#whSeenAll"))$("#whSeenAll").onclick=()=>{info.forEach(it=>seen(it.o.id,whKeyOf(it.o,it.kind,it.x)));touch();renderWh();};}
+// something new from the warehouse while the back office is open: it pops up (once per item)
+const whPopped=new Set();let whFirst=true;
+function whPopNew(){const L=whItems().filter(x=>x.wait),fresh=L.filter(x=>!whPopped.has(whKeyOf(x.o,x.kind,x.x)));L.forEach(x=>whPopped.add(whKeyOf(x.o,x.kind,x.x)));
+  if(whFirst){whFirst=false;if(!L.length)return;}else if(!fresh.length)return;
+  if(view==="wh"){renderWh();return;}const list=whFirst?L:(fresh.length?fresh:L);
+  let m=document.getElementById("whPop");if(m)m.remove();m=document.createElement("div");m.id="whPop";m.className="wh-pop";
+  m.innerHTML=`<b>📸 ${L.length===1?"מחכה לך אישור מהמחסן":`מחכים לך ${L.length} אישורים מהמחסן`}</b><span>${esc(list.slice(0,2).map(x=>(x.kind==="sample"?"מארז דוגמה":"⚠️ בעיה")+" · "+(x.o.customer?.org||x.o.ref)).join(" | "))}</span><div class="row" style="gap:8px;justify-content:flex-start;margin-top:8px"><button class="btn gold sm" id="whPopGo">פתיחה</button><button class="btn ghost sm" id="whPopX">אחר כך</button></div>`;
+  document.body.appendChild(m);try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}
+  $("#whPopGo").onclick=()=>{m.remove();view="wh";sel=null;selOrder=null;render();};$("#whPopX").onclick=()=>m.remove();}
 // warehouse → back office: stages, packers and problems marked on the tablet come into the orders
 let WHS={};
 async function whMerge(){try{const j=await api("whstate");let ch=0;const prev=WHS;WHS=j.orders||{};
@@ -2794,8 +2855,10 @@ async function whMerge(){try{const j=await api("whstate");let ch=0;const prev=WH
     const known=new Set((o.log||[]).map(x=>x.at+"|"+x.t));
     (w.issues||[]).forEach(x=>{const t="⚠️ מחסן: "+x.t;if(!known.has(x.at+"|"+t)){(o.log??=[]).push({at:x.at,who:(x.by||"")+" (מחסן)",t});ch++;}});
     if(w.take&&w.take.at&&!known.has(w.take.at+"|🙋 התחיל לארוז")){(o.log??=[]).push({at:w.take.at,who:(w.take.by||"")+" (מחסן)",t:"🙋 התחיל לארוז"});ch++;}}
+  try{whNavBadge();whPopNew();if(view==="wh"&&!selOrder&&diff.length&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||""))renderWh();}catch(e){}
   if(ch){if(ch>=1)touch();const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");if(!typing){if(selOrder)renderOrder();else if(view==="orders"||view==="today")render();}}}catch(e){}}
-setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},90000);
+setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},40000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden)whMerge();});
 // new orders and consultants' changes come in by themselves while the back office is open (and when coming back to the tab)
 setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();},120000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();});

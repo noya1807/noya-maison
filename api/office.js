@@ -243,7 +243,7 @@ const whTypes = o => Array.isArray(o.types) && o.types.length > 1 ? o.types.map(
 const whNeedSample = o => (+o.boxes || 0) >= 2;
 const whNeedCarton = o => (+o.boxes || 0) >= 2;   // also for self-pickup
 const whSampleOk = (o, w) => !whNeedSample(o) || whTypes(o).every(t => w?.samples?.[t]?.st === "ok");
-const whOrderLink = id => "https://build.noyaglobal.com/admin?order=" + encodeURIComponent(id);
+const whOrderLink = id => "https://build.noyaglobal.com/admin?wh=1";   // a warehouse notification opens "📸 מהמחסן"
 // a consultant changed an approved order: held from the warehouse until the back office loaded the change (agEditAt) or 2 days passed
 const agHeld = (o, st) => { const h = st?.agHold?.[o.ref]; return !!h && !(String(o.agEditAt || "") >= String(h)) && Date.now() - new Date(h).getTime() < 2 * 864e5; };
 const whActive = w => !!w && (!!w.take || +w.packed > 0 || Object.keys(w.checks || {}).length > 0 || (w.ships || []).length > 0);
@@ -989,7 +989,7 @@ export default async function handler(req, res) {
           if (w.log.length > 100) w.log.splice(0, w.log.length - 100); if (w.issues.length > 40) w.issues.splice(0, w.issues.length - 40); return s; }, uid);
         const org = o.customer?.org || o.customer?.name || "", tst = o.test ? "🧪 תרגול · " : "";
         if (issue) { const K = { missing: "חסר", damaged: "פגום", other: "בעיה" }[issue.kind], t = `${tst}⚠️ ${K} במחסן · ${o.ref} · ${org}`, body = [issue.name, issue.qty ? `${issue.qty} יח׳` : "", issue.t].filter(Boolean).join(" · ");
-          await ntfyPush(t, `${body} (${who})`).catch(() => {}); await notify(t, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p><b>${escH(t)}</b></p><p>${escH(body)}</p><p>דווח ע״י ${escH(who)}. לטיפול: ממשק הניהול ← ההזמנה ← "📦 מהמחסן".</p></div>`).catch(() => {}); }
+          await ntfyPush(t, `${body} (${who})`, undefined, whOrderLink(id)).catch(() => {}); await notify(t, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p><b>${escH(t)}</b></p><p>${escH(body)}</p><p>דווח ע״י ${escH(who)}. לטיפול: ממשק הניהול ← ההזמנה ← "📦 מהמחסן".</p></div>`).catch(() => {}); }
         if (sample !== null) await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. לחיצה פותחת את ההזמנה – ✓ מאשר או ✕ לתקן. עד האישור לא אורזים את השאר.`, undefined, whOrderLink(id)).catch(() => {});
         if (carton) await ntfyPush(`${tst}📦 קרטון ראשון צולם · ${o.ref}`, `${org} · ${who}. התמונה בהזמנה ← 📦 מהמחסן.`, undefined, whOrderLink(id)).catch(() => {});
         if (ship) await ntfyPush(`${tst}🚚 ${ship.full ? "יצאה" : "יצא חלק"} · ${o.ref} · ${org}`, `${ship.boxes} מארזים${ship.full ? "" : ` · יצאו עד עכשיו ${ship.total} מתוך ${+o.boxes || 0}`}${ship.cartons ? ` · ${ship.cartons} קרטונים` : ""}${ship.courier ? ` · ${ship.courier}` : ""} (${who})`).catch(() => {});
