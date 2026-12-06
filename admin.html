@@ -1437,7 +1437,13 @@ async function custMail(o,manual){
   try{const j=await api("custmail",{method:"POST",body:{to:String(to).trim(),subject:`נויה במתנה · עדכון להזמנה ${o.ref}`,text}});
     if(j.ok){(o.mailLog??=[]).push({at:new Date().toISOString(),stage:fulOf(o)||o.status});touch();if(manual)toast("✓ המייל נשלח ללקוח");}
     else toast("המייל ללקוח לא נשלח: "+(j.error||""),6000);}catch(e){toast("המייל ללקוח לא נשלח",5000);}}
-const stageChanged=o=>{custMail(o,false);};
+// the consultant who handles the order hears about every step (🔔 in the builder + a notification on her phone)
+function agPing(o,t,key){const n=String(o?.agent||o?.agreed?.by||"");if(!n||n==="משה"||!t)return;
+  api("agnotify",{method:"POST",body:{name:n,ref:o.ref||"",t:(o.test?"🧪 ":"")+t,key:(o.ref||"")+"|"+(key||t)}}).catch(()=>{});}
+const orgName=o=>o.customer?.org||o.customer?.name||o.ref||"";
+const stageChanged=o=>{custMail(o,false);
+  if(o.status==="approved"){const f=fulOf(o),moved=(o.fulLog||[]).length;
+    agPing(o,!moved?`✅ משה אישר את ההזמנה של ${orgName(o)}${o.date?` · אספקה ${fmtDate(o.date)}`:""}`:({engrave:`✨ ההזמנה של ${orgName(o)} בחריטה`,packing:`📦 ההזמנה של ${orgName(o)} עברה להכנה במחסן`,ready:`📦 ההזמנה של ${orgName(o)} ארוזה ומוכנה`,shipped:o.dlvMode==="pickup"?`✅ ההזמנה של ${orgName(o)} נאספה`:`🚚 ההזמנה של ${orgName(o)} יצאה ללקוח`})[f]||"",moved?f:"approved");}};
 function waBtn(o,cls="btn sm"){const p=waPhone(o.customer?.phone),m=customerMsg(o);if(!p||!m)return "";
   return `<a class="${cls} wa-up" href="https://wa.me/${p}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener" title="נפתח וואטסאפ עם הודעה מוכנה. שולחים רק אם רוצים">💬 עדכן לקוח</a>`;}
 // printable order sheet (for the warehouse): picture, customer, delivery and items with a ✓ column. No costs or profit.
@@ -1835,6 +1841,7 @@ function priceEditor(o){
     logAct(o,`✏️ מחיר שונה: ${money(Math.round(from))} ← ${money(Math.round(g))} כולל מע״מ`);
     o.gross=Math.round(g*100)/100;
     if(appr){const {c}=calc(p);Object.assign(o.frozen,{net:c.net,profit:c.profit,margin:c.margin});if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
+    agPing(o,`✏️ משה עדכן את המחיר בהזמנה של ${orgName(o)}: ${money(Math.round(g))} כולל מע״מ`,"price"+Math.round(g));
     touch();close();renderOrder();toast(`✓ המחיר עודכן: ${money(Math.round(g))} כולל מע״מ`);};
   draw();$("#pePer").focus();$("#pePer").select();}
 // ---------- "🚚 קביעת מחיר משלוח": set / change / cancel the shipping price of an order (per box or in total), also after approval ----------
@@ -1869,6 +1876,7 @@ function shipEditor(o){
       const f=o.frozen;f.fixed=f.fixed||{};const d=newCost-num(f.fixed.ship);f.fixed.ship=newCost;f.fixedT=num(f.fixedT)+d;f.cost=num(f.cost)+d;f.shipAtCost=n>0;
       f.net=num(o.gross)/V;f.profit=f.net-f.cost;f.margin=f.net>0?f.profit/f.net:0;
       if(o.icount?.docnum)o.icountPriceTodo={docnum:o.icount.docnum,doctype:o.icount.doctype,url:o.icount.url||"",gross:o.gross};}
+    agPing(o,`🚚 משה ${n?`קבע מחיר משלוח להזמנה של ${orgName(o)}: ${money(Math.round(n*100)/100)} לפני מע״מ`:`קבע שהמשלוח להזמנה של ${orgName(o)} ללא חיוב`}`,"ship"+Math.round(n));
     touch();close();renderOrder();toast(n?`✓ מחיר המשלוח נקבע: ${money(Math.round(n))} לפני מע״מ`:"✓ המשלוח ללא חיוב");};
   syncMode();(mode()==="per"?$("#shPer"):$("#shTot")).focus();}
 // ---------- follow-ups: who to nudge today, with a ready WhatsApp message (nothing is sent without a click) ----------
@@ -2207,7 +2215,8 @@ function renderOrder(){
     else if(k==="qty"){l.qty=num(el.value);l.perBox=0;}else l.unitCost=el.value.trim()===""?undefined:num(el.value);re();});
   document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{o.lines.splice(+b.dataset.ldel,1);re();});
   if($("#oAddLine"))$("#oAddLine").onclick=async()=>{(o.lines??=[]).push({sku:"",name:"",qty:num(o.boxes)||1,perBox:1});re();};
-  const setSt=(st,msg)=>{const was=o.status;if(st==="approved")shipAccept(o);logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
+  const setSt=(st,msg)=>{const was=o.status;if(st==="approved")shipAccept(o);
+    if(st==="pending"&&was==="approved")agPing(o,`↩ משה החזיר את ההזמנה של ${orgName(o)} לבדיקה`,"back");if(st==="cancelled")agPing(o,`✕ ההזמנה של ${orgName(o)} בוטלה`,"cancel");logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
   if($("#oApprove"))$("#oApprove").onclick=async()=>{if(orderChecks(o).ready){setSt("approved","ההזמנה אושרה ✓");return;}
     approveChecklist(o,()=>setSt("approved","ההזמנה אושרה ✓"));};
   if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());loadBoxPics();

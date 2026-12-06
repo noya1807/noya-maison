@@ -154,6 +154,41 @@ function whUser(req) { const t = cookieOf(req)[WH_COOKIE]; if (!t || !t.includes
   if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   try { const j = JSON.parse(Buffer.from(body, "base64url").toString()); return j.exp > Date.now() ? { name: j.name || "מחסן", ph: j.ph || "" } : null; } catch (e) { return null; } }
 // ---------- consultants (יועצות) in the builder: a personal code per consultant (set by Moshe) lets them set the price agreed with the customer ----------
+// ---------- consultants' updates: a feed per consultant (the 🔔 in the builder) + phone notifications (Web Push) ----------
+const AGN_PREFIX = "office/agnote/";
+async function agnVersions() { const { blobs } = await list({ prefix: AGN_PREFIX + "state", limit: 1000 }); return blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)); }
+async function readAgn() { const v = await agnVersions(); if (!v.length) return { st: { feed: {}, subs: {}, dedup: {} }, rev: "" };
+  const r = await fetch(v[0].url, { cache: "no-store" }); if (!r.ok) throw new Error("agn read " + r.status);
+  const st = JSON.parse(decrypt(Buffer.from(await r.arrayBuffer())).toString()); st.feed ??= {}; st.subs ??= {}; st.dedup ??= {}; return { st, rev: v[0].pathname }; }
+async function updateAgn(fn) {
+  for (let i = 0; i < 6; i++) { const { st, rev } = await readAgn(); const next = await fn(JSON.parse(JSON.stringify(st)));
+    const v = await agnVersions(); if ((v[0]?.pathname || "") !== rev) continue;
+    next.savedAt = new Date().toISOString();
+    await put(AGN_PREFIX + "state.bin", encrypt(Buffer.from(JSON.stringify(next))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
+    const old = v.slice(5).map(x => x.url); if (old.length) await del(old).catch(() => {}); return next; }
+  throw new Error("שמירת העדכונים נכשלה"); }
+// the VAPID keys are made once and kept (encrypted) in the same store
+async function vapid() { let { st } = await readAgn(); if (st.vapid?.pub) return st.vapid;
+  const wp = (await import("web-push")).default; const k = wp.generateVAPIDKeys();
+  st = await updateAgn(s => { s.vapid ??= { pub: k.publicKey, priv: k.privateKey }; return s; }); return st.vapid; }
+// one update for a consultant: kept in her feed and sent to every phone she turned notifications on
+async function agNotify(name, t, ref, key) {
+  name = String(name || "").slice(0, 30); if (!name || !t) return { ok: false };
+  try { const { db } = await readDb(); if (!db?.settings?.agPins?.[name]) return { ok: false, skip: "not a consultant" }; } catch (e) { return { ok: false }; }
+  const at = new Date().toISOString(), id = crypto.randomBytes(6).toString("hex"); let dup = false, subs = [];
+  const st = await updateAgn(s => { const dk = key ? name + "|" + key : ""; if (dk && s.dedup[dk] && Date.now() - new Date(s.dedup[dk]).getTime() < 10 * 60e3) { dup = true; return s; }
+    if (dk) s.dedup[dk] = at; Object.keys(s.dedup).forEach(k => { if (Date.now() - new Date(s.dedup[k]).getTime() > 864e5) delete s.dedup[k]; });
+    const f = s.feed[name] ??= []; f.unshift({ id, at, t: String(t).slice(0, 300), ref: String(ref || "").slice(0, 40), read: false }); if (f.length > 120) f.length = 120; return s; });
+  if (dup) return { ok: true, dup: true }; subs = st.subs[name] || []; if (!subs.length) return { ok: true, push: 0 };
+  let sent = 0; const gone = [];
+  try { const wp = (await import("web-push")).default; const v = await vapid(); wp.setVapidDetails("mailto:moshe@noyaglobal.com", v.pub, v.priv);
+    const body = JSON.stringify({ title: "נויה במתנה · עדכון", body: String(t).slice(0, 240), ref, url: "/?mine=1", tag: (ref || "noya") + "-" + id });
+    await Promise.all(subs.map(async s => { try { await wp.sendNotification(s.sub, body, { TTL: 3 * 86400, urgency: "high" }); sent++; } catch (e) { if ([404, 410].includes(e.statusCode)) gone.push(s.sub.endpoint); } })); } catch (e) {}
+  if (gone.length) await updateAgn(s => { s.subs[name] = (s.subs[name] || []).filter(x => !gone.includes(x.sub.endpoint)); return s; }).catch(() => {});
+  return { ok: true, push: sent }; }
+// who handles an order (only the consultants with a code get updates)
+const agOf = o => String(o?.agent || o?.agreed?.by || "").slice(0, 30);
+const orgOf = o => o?.customer?.org || o?.customer?.name || o?.ref || "";
 const PROP_PREFIX = "office/props/";
 async function readProps() { const out = []; try { const { blobs } = await list({ prefix: PROP_PREFIX, limit: 1000 }); const old = [];
     await Promise.all(blobs.map(async b => { if (Date.now() - new Date(b.uploadedAt).getTime() > 60 * 864e5) { old.push(b.url); return; }
@@ -768,6 +803,7 @@ export default async function handler(req, res) {
       if (a === "propask") { if (!note) { res.status(400).json({ error: "כתבו מה לשנות" }); return; }
         p.ask = { t: note, at }; await writeProp(p);
         await ntfyPush(`${tst}💬 ${who} ביקש/ה שינוי בהצעה של ${p.by}`, `${o.ref} · ${note}`).catch(() => {});
+        await agNotify(p.by, `${tst}💬 ${who} ביקש/ה שינוי: ${note}`, o.ref, "ask").catch(() => {});
         await notify(`${tst}💬 בקשת שינוי מהלקוח · ${o.ref} – ${who} (הצעה של ${escH(p.by)})`, `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6"><p><b>${escH(who)}</b> ביקש/ה שינוי בהצעה ש${escH(p.by)} שלחה (${escH(o.ref)}):</p><p style="background:#faf6f1;padding:10px;border-radius:8px">${escH(note)}</p><p>${escH(p.by)} רואה את הבקשה ב"ההזמנות שלי" בבונה.</p></div>`).catch(() => {});
         res.status(200).json({ ok: true }); return; }
       // approved by the customer: becomes a regular order (waiting for Moshe), on the consultant's name
@@ -776,9 +812,23 @@ export default async function handler(req, res) {
       await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(ord))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       p.st = "ok"; p.okAt = at; p.note = note; await writeProp(p);
       mailedRefs.add(o.ref); await orderMail(ord).catch(() => {}); await orderPush(ord).catch(() => {});
+      await agNotify(p.by, `${tst}🎉 ${who} אישר/ה את ההזמנה בקישור – היא אצל משה לאישור`, o.ref, "custok").catch(() => {});
       res.status(200).json({ ok: true }); return; }
     // ----- consultant: "ההזמנות שלי" – her own orders only; she may change an order until it moves to preparation or a packer takes it.
     //       A change replaces the order under the same number, and an approved order goes back to Moshe for approval again. -----
+    if (a === "agfeed" || (["agread", "agsub", "agunsub"].includes(a) && req.method === "POST")) {
+      const u = agCookieUser(req); const { db } = await readDb(); if (!agValid(u, db)) { res.status(401).json({ error: "צריך להתחבר כיועצת" }); return; }
+      if (a === "agfeed") { const { st } = await readAgn(); const f = st.feed[u.name] || [];
+        let key = st.vapid?.pub || ""; if (!key) { try { key = (await vapid()).pub; } catch (e) {} }
+        res.status(200).json({ ok: true, list: f.slice(0, 60), unread: f.filter(x => !x.read).length, vapid: key, subs: (st.subs[u.name] || []).length }); return; }
+      const b = await readBody(req) || {};
+      if (a === "agread") { await updateAgn(s => { (s.feed[u.name] || []).forEach(x => { x.read = true; }); return s; }); res.status(200).json({ ok: true }); return; }
+      const sub = b.sub; if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) { res.status(400).json({ error: "bad subscription" }); return; }
+      await updateAgn(s => { const L = (s.subs[u.name] || []).filter(x => x.sub.endpoint !== sub.endpoint);
+        if (a === "agsub") L.push({ sub: { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } }, at: new Date().toISOString(), ua: String(req.headers["user-agent"] || "").slice(0, 120) });
+        s.subs[u.name] = L.slice(-6); return s; });
+      if (a === "agsub") await agNotify(u.name, "🔔 ההתראות הופעלו בטלפון הזה. מעכשיו תקבלי כאן כל עדכון על ההזמנות שלך.", "", "").catch(() => {});
+      res.status(200).json({ ok: true }); return; }
     if (a === "agorders" || a === "agorder" || a === "agcustomers" || a === "agstats" || ((a === "agupdate" || a === "agprop") && req.method === "POST")) {
       const body = req.method === "POST" ? (await readBody(req) || {}) : null;
       const u = agCookieUser(req); const [{ db }, { st }] = await Promise.all([readDb(), readWh()]);
@@ -939,10 +989,13 @@ export default async function handler(req, res) {
         if (sample !== null) await ntfyPush(`${tst}📸 מארז דוגמה מחכה לאישורך · ${o.ref}`, `${org}${sample ? " · " + sample : ""} · ${who}. לחיצה פותחת את ההזמנה – ✓ מאשר או ✕ לתקן. עד האישור לא אורזים את השאר.`, undefined, whOrderLink(id)).catch(() => {});
         if (carton) await ntfyPush(`${tst}📦 קרטון ראשון צולם · ${o.ref}`, `${org} · ${who}. התמונה בהזמנה ← 📦 מהמחסן.`, undefined, whOrderLink(id)).catch(() => {});
         if (ship) await ntfyPush(`${tst}🚚 ${ship.full ? "יצאה" : "יצא חלק"} · ${o.ref} · ${org}`, `${ship.boxes} מארזים${ship.full ? "" : ` · יצאו עד עכשיו ${ship.total} מתוך ${+o.boxes || 0}`}${ship.cartons ? ` · ${ship.cartons} קרטונים` : ""}${ship.courier ? ` · ${ship.courier}` : ""} (${who})`).catch(() => {});
+        if (agOf(o) && (mail === "ready" || ship)) await agNotify(agOf(o), `${tst}${mail === "ready" ? `📦 ההזמנה של ${org} ארוזה ומוכנה` : ship.full ? `🚚 ההזמנה של ${org} יצאה ללקוח` : `🚚 יצאו ${ship.total} מתוך ${+o.boxes || 0} מארזים של ${org}`}`, o.ref, mail === "ready" ? "ready" : "ship" + (ship?.total || "")).catch(() => {});
         if (mail && db?.settings?.autoCustMail && o.customer?.email) await sendCustMail(o.customer.email, `נויה במתנה · עדכון להזמנה ${o.ref}`, custText(o, mail)).catch(() => {});
         res.status(200).json({ ok: true, order: whOrder(o, st.orders[id], db) }); return; }
     }
     if (!authed(req)) { res.status(401).json({ error: "צריך להתחבר" }); return; }
+    if (a === "agnotify" && req.method === "POST") {   // Moshe approved / changed / moved an order: tell the consultant who handles it
+      const b = await readBody(req) || {}; res.status(200).json(await agNotify(b.name, b.t, b.ref, b.key).catch(e => ({ ok: false, error: String(e.message || e) }))); return; }
     if (a === "ai" && req.method === "GET") {   // the AI store for the Command Center
       const { store, rev } = await readAi();
       res.status(200).json({ store, rev, configured: !!process.env.ANTHROPIC_API_KEY, managers: AI.MANAGERS, directors: AI.DIRECTORS }); return;

@@ -1299,6 +1299,7 @@ body.ag-mode #sumView .ori-sc,body.ag-mode #sumView [data-call],body.ag-mode #su
 body.ag-mode{padding-bottom:56px}
 .ag-bar{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));left:50%!important;transform:translateX(-50%);white-space:nowrap;z-index:90}
 body.v-build .ag-bar{bottom:calc(88px + env(safe-area-inset-bottom));left:auto!important;right:8px;transform:none;padding:5px 10px}body.v-build .ag-bar .lg{display:none}
+.ag-badge{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#d23b2f;color:#fff;font-size:11px;text-align:center;margin-inline-start:2px;padding:0 4px;text-decoration:none}.ag-badge[hidden]{display:none}#agBell{text-decoration:none}
 .ag-ord.locked{opacity:1}.ag-ord.locked>div:first-child{opacity:.65}
 .ag-send{display:flex;flex-direction:column;gap:10px;margin:12px 0}.ag-send[hidden]{display:none}.ag-send .go{background:#3b2a20;color:#fff;border:0;border-radius:14px;padding:15px;font-weight:700;font-size:17px;cursor:pointer}
 .ag-send .ghost{background:#fff;border:1.5px solid #c9a24f;color:#3b2a20;border-radius:14px;padding:12px;font-weight:700;font-size:16px;cursor:pointer}.ag-send .ghost small{display:block;font-weight:400;font-size:12.5px;color:#7a6656;margin-top:2px}
@@ -3869,7 +3870,7 @@ const curAgent=()=>(document.getElementById("fAgent")?.value||"").trim().slice(0
 const AG_NAME_KEY="noya_ag_name";
 function agSet(name){AG.name=name||"";try{name?localStorage.setItem(AG_NAME_KEY,name):localStorage.removeItem(AG_NAME_KEY);}catch(e){}
   if(name){const sel=$("fAgent");if(sel&&[...sel.options].some(o=>o.value===name)){sel.value=name;try{localStorage.setItem(AGENT_KEY,name);}catch(e){}}}
-  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 <span class="lg">מצב יועצת: </span>${esc(name)}<button type="button" id="agMine">📋<span class="lg"> ההזמנות שלי</span></button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;}else if(b)b.remove();
+  let b=$("agBar");if(name){if(!b){b=document.createElement("div");b.id="agBar";b.className="ag-bar";document.body.appendChild(b);}b.innerHTML=`🧑‍💼 <span class="lg">מצב יועצת: </span>${esc(name)}<button type="button" id="agBell" aria-label="עדכונים">🔔<b id="agBadge" class="ag-badge" hidden></b></button><button type="button" id="agMine">📋<span class="lg"> ההזמנות שלי</span></button><button type="button" id="agOut">יציאה</button>`;$("agOut").onclick=agLogout;$("agMine").onclick=agMyOrders;$("agBell").onclick=()=>agFeedOpen();setTimeout(()=>{try{agFeedLoad();}catch(e){}},300);}else if(b)b.remove();
   try{agUI();renderSumLines();renderQty();}catch(e){}}
 function renderAg(){const box=$("agBox");if(!box)return;box.hidden=!agOn();if(!agOn())return;
   const list=listPer(),inp=$("agIn");$("agWho").textContent="· "+AG.name+(BTYPES?` · מארז "${BTYPES[btCur].name}"`:"");
@@ -4055,6 +4056,46 @@ async function agSendCustomer(){if(!agOn())return;const btn=$("agSendCust");if(b
     document.body.appendChild(m);m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
     m.querySelector("#agCopyLink").onclick=async()=>{try{await navigator.clipboard.writeText(msg);showToast("ההודעה עם הקישור הועתקה");}catch(e){m.querySelector(".ag-url").select();}};
   }finally{btn.disabled=false;btn.textContent=was;}}
+
+// ===== 🔔 updates for the consultant: approved / changed / packed / shipped / the customer approved – in the builder and as phone notifications =====
+let agFeed={list:[],unread:0,vapid:"",subs:0};
+async function agFeedLoad(){if(!agOn())return;try{const r=await fetch("/api/office?a=agfeed",{cache:"no-store"});if(!r.ok)return;agFeed=await r.json();}catch(e){return;}
+  const b=$("agBadge");if(b){b.textContent=agFeed.unread||"";b.hidden=!agFeed.unread;}}
+const b64u8=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)));};
+const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+async function agPushState(){if(!pushOk())return "none";if(Notification.permission==="denied")return "denied";
+  try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();return s&&Notification.permission==="granted"?"on":"off";}catch(e){return "off";}}
+async function agPushEnable(btn){
+  if(!pushOk()){showToast(isIOS()&&!standalone()?"באייפון: קודם מוסיפים את הבונה למסך הבית (שיתוף ← הוספה למסך הבית), ופותחים אותו משם":"הדפדפן הזה לא תומך בהתראות");return;}
+  if(btn){btn.disabled=true;btn.textContent="מפעיל…";}
+  try{const perm=await Notification.requestPermission();if(perm!=="granted"){showToast("ההתראות לא אושרו. אפשר לאשר בהגדרות הדפדפן ← התראות");return;}
+    if(!agFeed.vapid)await agFeedLoad();if(!agFeed.vapid){showToast("לא הצלחנו להפעיל, נסו שוב");return;}
+    const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(agFeed.vapid)});
+    const r=await fetch("/api/office?a=agsub",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sub:sub.toJSON()})});
+    if(!r.ok){showToast("ההרשמה נכשלה, נסו שוב");return;}showToast("✓ ההתראות הופעלו – בדקי שקיבלת התראת ניסיון");setTimeout(agFeedLoad,2500);
+  }catch(e){showToast("לא הצלחנו להפעיל את ההתראות, נסו שוב");}
+  finally{if(btn&&document.body.contains(btn)){btn.disabled=false;agFeedOpen(true);}}}
+async function agFeedOpen(refresh){document.querySelector(".ag-m.ag-feedm")?.remove();await agFeedLoad();
+  const m=document.createElement("div");m.className="ag-m ag-feedm";const ps=await agPushState();
+  const when=a=>{const d=new Date(a),min=Math.round((Date.now()-d)/6e4);return min<1?"עכשיו":min<60?`לפני ${min} דק׳`:min<1440?`לפני ${Math.round(min/60)} שע׳`:d.toLocaleDateString("he-IL");};
+  m.innerHTML=`<div class="ag-list"><div class="ag-lh"><h3>🔔 עדכונים</h3><button type="button" class="x" aria-label="סגירה">✕</button></div>
+    ${ps==="on"?`<p class="ag-sub">✓ ההתראות פעילות בטלפון הזה</p>`:ps==="denied"?`<p class="ag-ask">ההתראות חסומות בדפדפן. כדי לקבל אותן: הגדרות הדפדפן ← אתרים ← התראות ← לאפשר.</p>`
+      :`<button type="button" class="ag-big wa" id="agPushOn">📲 לקבל התראות לטלפון</button><p class="ag-sub" style="margin-top:0">${isIOS()&&!standalone()?"באייפון ההתראות עובדות כשהבונה מותקן במסך הבית ונפתח משם.":"כל אישור, שינוי ומשלוח של ההזמנות שלך – יקפוץ לך כמו הודעה."}</p>`}
+    <div>${(agFeed.list||[]).length?agFeed.list.map(x=>`<div class="ag-ord" style="${x.read?"":"border-color:#c9a24f;background:#fffaf0"}"><div><b style="font-weight:${x.read?600:800}">${esc(x.t)}</b><small>${esc(when(x.at))}${x.ref?` · ${esc(x.ref)}`:""}</small></div></div>`).join("")
+      :`<p class="ag-sub">עדיין אין עדכונים. כשמשה יאשר הזמנה שלך, היא תופיע כאן.</p>`}</div>
+    <button type="button" class="ag-big ghost" id="agFeedMine">📋 ההזמנות שלי</button></div>`;
+  document.body.appendChild(m);m.querySelector(".x").onclick=()=>m.remove();m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+  m.querySelector("#agFeedMine").onclick=()=>{m.remove();agMyOrders();};
+  if(m.querySelector("#agPushOn"))m.querySelector("#agPushOn").onclick=e=>agPushEnable(e.target);
+  if(agFeed.unread){fetch("/api/office?a=agread",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(()=>{agFeed.unread=0;const b=$("agBadge");if(b)b.hidden=true;}).catch(()=>{});}}
+setInterval(()=>{if(!document.hidden&&agOn())agFeedLoad();},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&agOn())agFeedLoad();});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.noya==="mine"&&agOn())agFeedOpen();});
+// a tap on a notification opens the builder with ?mine=1
+(()=>{try{if(new URLSearchParams(location.search).get("mine")==="1"){history.replaceState(null,"",location.pathname);setTimeout(()=>{if(agOn())agFeedOpen();},1500);}}catch(e){}})();
 document.body.classList.toggle("v-build",!!$("sumView")?.hidden&&!!$("doneView")?.hidden);   // the builder is the first view
 $("agSendMoshe").addEventListener("click",agSendDirect);$("agSendCust").addEventListener("click",agSendCustomer);
 // ---- existing customer: one tap fills the contact and delivery details from her earlier orders ----
