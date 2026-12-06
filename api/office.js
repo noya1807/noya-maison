@@ -444,12 +444,12 @@ function agItemsOf(x) { const m = new Map(); if (!x) return m;
 function agChanges(prev, dbo, o) {
   const was = prev || dbo, ch = []; if (!was) return ch;
   const A = agItemsOf(prev || dbo), B = agItemsOf(o);
-  B.forEach((q, k) => { if (!A.has(k)) ch.push(`➕ ${k}${q > 1 ? ` × ${q}` : ""}`); else if (A.get(k) !== q) ch.push(`🔁 ${k}: ${A.get(k)} ← ${q} למארז`); });
+  B.forEach((q, k) => { if (!A.has(k)) ch.push(`➕ ${k}${q > 1 ? ` × ${q}` : ""}`); else if (A.get(k) !== q) ch.push(`🔁 ${k}: היה ${A.get(k)} · עכשיו ${q} למארז`); });
   A.forEach((q, k) => { if (!B.has(k)) ch.push(`➖ ${k}`); });
-  const wb = +(prev ? prev.boxes : dbo.boxes) || 0; if (wb !== (+o.boxes || 0)) ch.push(`📦 מארזים: ${wb} ← ${+o.boxes || 0}`);
-  const wt = +(prev ? prev.total : dbo.gross) || 0; if (Math.abs(wt - (+o.total || 0)) > 0.5) ch.push(`💰 סה״כ כולל מע״מ: ₪${Math.round(wt).toLocaleString("he-IL")} ← ₪${Math.round(+o.total || 0).toLocaleString("he-IL")}`);
-  const wm = prev ? prev.dlv?.mode : dbo.dlvMode; if ((wm || "") !== (o.dlv?.mode || "")) ch.push(`🚚 אספקה: ${wm || "—"} ← ${o.dlv?.name || o.dlv?.mode || "—"}`);
-  const wd = String((prev ? prev.date : dbo.date) || "").slice(0, 10); if (wd !== String(o.date || "").slice(0, 10)) ch.push(`📅 תאריך: ${wd || "—"} ← ${String(o.date || "").slice(0, 10) || "—"}`);
+  const wb = +(prev ? prev.boxes : dbo.boxes) || 0; if (wb !== (+o.boxes || 0)) ch.push(`📦 מארזים: היה ${wb} · עכשיו ${+o.boxes || 0}`);
+  const wt = +(prev ? prev.total : dbo.gross) || 0; if (Math.abs(wt - (+o.total || 0)) > 0.5) ch.push(`💰 סה״כ כולל מע״מ: היה ₪${Math.round(wt).toLocaleString("he-IL")} · עכשיו ₪${Math.round(+o.total || 0).toLocaleString("he-IL")}`);
+  const wm = prev ? prev.dlv?.mode : dbo.dlvMode; if ((wm || "") !== (o.dlv?.mode || "")) ch.push(`🚚 אספקה: היה ${wm || "—"} · עכשיו ${o.dlv?.name || o.dlv?.mode || "—"}`);
+  const wd = String((prev ? prev.date : dbo.date) || "").slice(0, 10); if (wd !== String(o.date || "").slice(0, 10)) ch.push(`📅 תאריך: היה ${wd || "—"} · עכשיו ${String(o.date || "").slice(0, 10) || "—"}`);
   const wc = (prev || dbo).customer || {}, nc = o.customer || {}; if (["name", "phone", "email", "org", "vat"].some(k => String(wc[k] || "") !== String(nc[k] || ""))) ch.push("👤 פרטי הלקוח עודכנו");
   return ch; }
 function agEditMail(o, ch) {

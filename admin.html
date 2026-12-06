@@ -1322,16 +1322,16 @@ function agEditApply(o,ex){const e=o.agEdit||{},by=String(e.by||"יועצת").sl
   const V=1+VATR(),mn=x=>money(Math.round(num(x))),ch=[];
   const key=l=>(l.type?l.type+": ":"")+(l.isPack?l.name:(l.sku?(prodBySku(l.sku)?.name||l.name):l.name));
   const A=new Map((ex.lines||[]).map(l=>[key(l),num(l.perBox)])),B=new Map((ord.lines||[]).map(l=>[key(l),num(l.perBox)]));
-  B.forEach((q,k)=>{if(!A.has(k))ch.push(`➕ ${k}${q>1?` × ${q}`:""}`);else if(A.get(k)!==q)ch.push(`🔁 ${k}: ${A.get(k)} ← ${q} למארז`);});
+  B.forEach((q,k)=>{if(!A.has(k))ch.push(`➕ ${k}${q>1?` × ${q}`:""}`);else if(A.get(k)!==q)ch.push(`🔁 ${k}: היה ${A.get(k)} · עכשיו ${q} למארז`);});
   A.forEach((q,k)=>{if(!B.has(k))ch.push(`➖ ${k}`);});
-  if(num(ex.boxes)!==num(ord.boxes))ch.push(`📦 מארזים: ${num(ex.boxes)} ← ${num(ord.boxes)}`);
+  if(num(ex.boxes)!==num(ord.boxes))ch.push(`📦 מארזים: היה ${num(ex.boxes)} · עכשיו ${num(ord.boxes)}`);
   // shipping: a price Moshe set stays while the delivery type and the number of boxes are the same
   const keepShip=ex.shipSet&&ex.dlvMode===ord.dlvMode&&num(ex.boxes)===num(ord.boxes);
   if(keepShip){ord.gross=Math.round((num(ord.gross)-num(ord.shipCharge)+num(ex.shipCharge))*100)/100;ord.shipCharge=num(ex.shipCharge);ord.shipSet=ex.shipSet;}
-  if(ex.dlvMode!==ord.dlvMode)ch.push(`🚚 אספקה: ${(DLV_SHORT[ex.dlvMode]||ex.dlvMode||"")} ← ${(DLV_SHORT[ord.dlvMode]||ord.dlvMode||"")}`);
-  else if(Math.abs(num(ex.shipCharge)-num(ord.shipCharge))>0.5)ch.push(`🚚 משלוח: ${mn(num(ex.shipCharge)/V)} ← ${mn(num(ord.shipCharge)/V)} לפני מע״מ`);
-  if(Math.abs(num(ex.gross)-num(ord.gross))>0.5)ch.push(`💰 סה״כ: ${mn(ex.gross)} ← ${mn(ord.gross)} כולל מע״מ${ex.priceEdit?" (המחיר שקבעת הוחלף במחיר שלה)":""}`);
-  if(String(ex.date||"")!==String(ord.date||""))ch.push(`📅 תאריך: ${ex.date?fmtDate(ex.date):"—"} ← ${ord.date?fmtDate(ord.date):"—"}`);
+  if(ex.dlvMode!==ord.dlvMode)ch.push(`🚚 אספקה: היה ${(DLV_SHORT[ex.dlvMode]||ex.dlvMode||"")} · עכשיו ${(DLV_SHORT[ord.dlvMode]||ord.dlvMode||"")}`);
+  else if(Math.abs(num(ex.shipCharge)-num(ord.shipCharge))>0.5)ch.push(`🚚 משלוח: היה ${mn(num(ex.shipCharge)/V)} · עכשיו ${mn(num(ord.shipCharge)/V)} לפני מע״מ`);
+  if(Math.abs(num(ex.gross)-num(ord.gross))>0.5)ch.push(`💰 סה״כ: היה ${mn(ex.gross)} · עכשיו ${mn(ord.gross)} כולל מע״מ${ex.priceEdit?" (המחיר שקבעת הוחלף במחיר שלה)":""}`);
+  if(String(ex.date||"")!==String(ord.date||""))ch.push(`📅 תאריך: היה ${ex.date?fmtDate(ex.date):"—"} · עכשיו ${ord.date?fmtDate(ord.date):"—"}`);
   const cu=["org","name","phone","email","vat"].filter(k=>String(ex.customer?.[k]||"")!==String(ord.customer?.[k]||""));if(cu.length)ch.push("👤 פרטי לקוח עודכנו");
   if(String(ex.dlv?.city||"")+String(ex.dlv?.street||"")!==String(ord.dlv?.city||"")+String(ord.dlv?.street||""))ch.push("📍 כתובת המשלוח עודכנה");
   if(String(ex.notes||"")!==String(ord.notes||""))ch.push("📝 ההערות עודכנו");
@@ -1349,7 +1349,7 @@ function agEditApply(o,ex){const e=o.agEdit||{},by=String(e.by||"יועצת").sl
 function agEditBanner(o){const a=o.agEdited;if(!a||o.status!=="pending")return "";
   return `<div class="panel" style="border:2px solid #c9a24f;background:#fffaf0;margin:8px 0 12px"><b style="font-size:16px">✏️ ${esc(a.by)} עדכנה את ההזמנה</b> <span class="muted">· ${esc(new Date(a.at).toLocaleString("he-IL"))}</span>
     ${a.wasApproved?`<p class="warn" style="margin:6px 0 0"><b>ההזמנה הייתה מאושרת – העדכון החזיר אותה לאישור שלך.</b> המחסן לא רואה אותה עד שתאשר שוב.</p>`:""}
-    <ul style="margin:8px 0 0;padding-inline-start:20px">${(a.changes||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`;}
+    <ul style="margin:8px 0 0;padding-inline-start:20px">${(a.changes||[]).map(t=>`<li>${esc(String(t).replace(/:\s*(.+?) ← (.+)$/,": היה $1 · עכשיו $2"))}</li>`).join("")}</ul></div>`;}
 function orderFromBuilder(o){
   const boxes=Math.max(1,num(o.boxes)||1);
   const linked=bid=>db.products.filter(x=>!x.alt&&(x.builderIds||[]).includes(String(bid))).map(x=>x.sku); // alt = וריאנט חלופי (ריח B) של אותו פריט – לא נספר כחלק מסט
