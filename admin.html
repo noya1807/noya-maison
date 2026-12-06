@@ -1674,10 +1674,10 @@ function renderOrders(){
     const at=new Date().toISOString();sel.forEach(o=>{const n=fulNext(o);o.ful=n;(o.fulLog??=[]).push({ful:n,at});stageChanged(o);});
     ordSel.clear();touch();renderOrders();toast(`✓ ${sel.length} הזמנות הועברו לשלב הבא`);};
   if($("#oApvSel"))$("#oApvSel").onclick=async()=>{const sel=list.filter(o=>ordSel.has(o.id));if(!sel.length)return;
-    const bad=sel.filter(o=>!(num(o.gross)>0)||(o.dlvMode==="custom"&&!o.shipSet)),ok=sel.filter(o=>!bad.includes(o)),warn=ok.filter(o=>orderCalc(o).missing||belowFloor(orderCalc(o))||(["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length));
+    const bad=sel.filter(o=>!(num(o.gross)>0)||(o.dlvMode==="custom"&&!o.shipSet&&!(num(o.shipCharge)>0))),ok=sel.filter(o=>!bad.includes(o)),warn=ok.filter(o=>orderCalc(o).missing||belowFloor(orderCalc(o))||(["indiv","vip"].includes(o.dlvMode)&&!(o.addrFiles||[]).length));
     if(!ok.length){toast("אף אחת מהנבחרות לא מוכנה לאישור (חסר מחיר או מחיר משלוח)",6000);return;}
     if(!await askC(`לאשר סופית ${ok.length} הזמנות?\n${ok.map(o=>`• ${o.ref} – ${o.customer?.org||o.customer?.name||""} · ${money(Math.round(num(o.gross)))}`).join("\n")}${warn.length?`\n\n⚠ עם אזהרה (בלי עלות / בלי קובץ כתובות): ${warn.map(o=>o.ref).join(", ")}`:""}${bad.length?`\n\n⛔ לא יאושרו (חסר מחיר / מחיר משלוח): ${bad.map(o=>o.ref).join(", ")}`:""}`))return;
-    const at=new Date().toISOString();ok.forEach((o,k)=>{logAct(o,"✓ אישור סופי (אישור קבוצתי)");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=at;setTimeout(()=>stageChanged(o),50+k*200);setTimeout(()=>icountAutoOrder(o),400+k*900);});
+    const at=new Date().toISOString();ok.forEach((o,k)=>{shipAccept(o);logAct(o,"✓ אישור סופי (אישור קבוצתי)");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=at;setTimeout(()=>stageChanged(o),50+k*200);setTimeout(()=>icountAutoOrder(o),400+k*900);});
     ordSel.clear();touch();renderOrders();toast(`✓ ${ok.length} הזמנות אושרו${bad.length?` · ${bad.length} דולגו`:""}`,6000);};
   if($("#oExport"))$("#oExport").onclick=()=>exportCourier(list.filter(o=>fulOf(o)==="ready"&&o.dlvMode!=="pickup"));
   if($("#oPickCsv"))$("#oPickCsv").onclick=()=>downloadCsv(`ליקוט-${new Date().toISOString().slice(0,10)}.csv`,[["פריט","מק״ט","כמות לארוז","בהזמנות"],...pickRows.map(r=>[r.name,r.sku||"",r.qty,r.orders])]);
@@ -1983,7 +1983,7 @@ async function approveChecklist(o,doApprove){
   if(o.agreed)items.push([o.agreed.ok?"ok":"w","מחיר מיועצת",`${o.agreed.by} סגר/ה ${money(Math.round(o.agreed.goods))} לפני מע״מ${o.agreed.list>0?` (מחירון ${money(Math.round(o.agreed.list))})`:""}${o.agreed.ok?"":" · לא אומת"}`]);
   if(belowFloor(c))items.push(["w","רצפת רווח","המוצרים נמכרים בפחות מפי 2 מהעלות – לאשר רק אם זה בכוונה"]);
   items.push(c.missing?["w","עלויות",`ל-${c.missing} שורות אין עלות – הרווח יוצג גבוה מהאמת`]:["ok","עלויות","לכל המוצרים יש עלות"]);
-  items.push(o.dlvMode==="custom"&&!o.shipSet?["x","משלוח","משלוח בתיאום – עוד לא נקבע מחיר"]:["ok","משלוח",`${DLV_SHORT[o.dlvMode]||o.dlvName||""} · ${num(o.shipCharge)>0?money(Math.round(num(o.shipCharge)/V))+" לפני מע״מ":"ללא חיוב"}`]);
+  items.push(o.dlvMode==="custom"&&!o.shipSet&&!(num(o.shipCharge)>0)?["x","משלוח","משלוח בתיאום – עוד לא נקבע מחיר"]:["ok","משלוח",`${DLV_SHORT[o.dlvMode]||o.dlvName||""} · ${num(o.shipCharge)>0?money(Math.round(num(o.shipCharge)/V))+" לפני מע״מ":"ללא חיוב"}`]);
   if(o.dlvMode==="ship")items.push(o.dlv?.city||o.dlv?.street?["ok","כתובת",[o.dlv.street,o.dlv.city].filter(Boolean).join(", ")]:["w","כתובת","לא צוינה כתובת למשלוח"]);
   if(["indiv","vip"].includes(o.dlvMode))items.push((o.addrFiles||[]).length?["ok","כתובות",o.addrFiles.map(f=>f.name).join(", ")]:["w","כתובות","עוד לא הגיע קובץ כתובות"]);
   items.push(short.length?["w","מלאי","חסר: "+short.map(l=>prodBySku(l.sku)?.name||l.name).slice(0,3).join(", ")]:["ok","מלאי","יש מלאי לכל המוצרים"]);
@@ -2207,7 +2207,7 @@ function renderOrder(){
     else if(k==="qty"){l.qty=num(el.value);l.perBox=0;}else l.unitCost=el.value.trim()===""?undefined:num(el.value);re();});
   document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{o.lines.splice(+b.dataset.ldel,1);re();});
   if($("#oAddLine"))$("#oAddLine").onclick=async()=>{(o.lines??=[]).push({sku:"",name:"",qty:num(o.boxes)||1,perBox:1});re();};
-  const setSt=(st,msg)=>{const was=o.status;logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
+  const setSt=(st,msg)=>{const was=o.status;if(st==="approved")shipAccept(o);logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
   if($("#oApprove"))$("#oApprove").onclick=async()=>{if(orderChecks(o).ready){setSt("approved","ההזמנה אושרה ✓");return;}
     approveChecklist(o,()=>setSt("approved","ההזמנה אושרה ✓"));};
   if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());loadBoxPics();
@@ -2605,7 +2605,9 @@ function orderChecks(o,S){
     else add("bad","buy:"+l.sku,`🛒 צריך להזמין: ${short.toLocaleString("he-IL")} × ${nm}${o.test?"":""}${x.transit?` (במכולה ${x.transit}, מגיעים ${x.eta?fmtDate(x.eta):"בלי תאריך"}${nb&&x.eta&&x.eta>nb?" – מאוחר מדי":""})`:""}`,[["🛒 הזמנתי","buy",l.sku]],short);});
   const tps=o.types&&o.types.length>1?o.types:null,noImg=tps?tps.filter(t=>!t.cardImg).map(t=>t.name):(o.cardImg?[]:[""]);
   noImg.forEach(t=>add("bad","img:"+t,`📸 אין תמונת מארז${t?" ל"+t:""} – המחסנאי חייב לראות איך המארז נראה`,[["📸 העלאת תמונה","boximg",t]]));
-  if(o.dlvMode==="custom"&&!o.shipSet)add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
+  if(o.dlvMode==="custom"&&!o.shipSet)num(o.shipCharge)>0
+    ?add("warn","ship",`🚚 משלוח בתיאום: ${o.agent?o.agent+" הקלידה":"הוקלד"} ${money(Math.round(num(o.shipCharge)/(1+VATR())*100)/100)} לכל המשלוח לפני מע״מ – לאשר?`,[["✓ מאשר","shipok"],["🚚 שינוי","shipedit"]])
+    :add("bad","ship","🚚 משלוח בתיאום – עוד אין מחיר",[["🚚 קביעת מחיר","shipedit"]]);
   if(["indiv","vip"].includes(o.dlvMode)&&!(num(o.shipCharge)>0)&&!o.shipSet){const r=num(db.settings["custShip_"+o.dlvMode])||CUST_SHIP[o.dlvMode];
     add("bad","ship",`🚚 משלוח ${o.dlvMode==="vip"?"VIP ":""}לכל מקבל – ללא חיוב`,[[`החל ${b} × ${money(r)} = ${money(b*r)}`,"ship",r],["ללא חיוב (עלינו)","shipfree"]]);}
   if(o.dlvMode==="ship"&&!(o.dlv?.city||o.dlv?.street))add("warn","addr1","📍 לא צוינה כתובת למשלוח",[["✓ בסדר","ack","addr1"],["פתיחה","open"]]);
@@ -2625,9 +2627,13 @@ function checksHTML(k){const row=(x,lvl)=>`<div class="ck-row ck-${lvl}"><span>$
     ?`<input type="date" data-fxdate style="width:auto;padding:6px 8px">`:`<button class="btn sm ${act==="ack"||act==="open"||act==="shipfree"?"ghost":"gold"}" data-fx="${act}" data-arg="${esc(arg??"")}">${esc(label)}</button>`).join("")}</span>`:""}</div>`;
   return (k.ready?'<div class="ck-ready">✅ הכל תקין – מוכנה לאישור</div>':"")+k.bad.map(x=>row(x,"bad")).join("")+k.warn.map(x=>row(x,"warn")).join("")+k.info.map(x=>row(x,"info")).join("");}
 // a fix in one tap; returns false when it opened another screen
+// the shipping price the consultant typed for "משלוח בתיאום" is accepted as is (one tap, or by approving the order)
+function shipAccept(o){if(o.shipSet||o.dlvMode!=="custom"||!(num(o.shipCharge)>0))return;logAct(o,"🚚 מחיר המשלוח שהוקלד אושר");
+  o.shipSet={net:Math.round(num(o.shipCharge)/(1+VATR())*100)/100,mode:"tot",at:new Date().toISOString(),approved:true};}
 function runFix(o,act,arg,val){const V=1+VATR(),b=num(o.boxes)||1;
   if(act==="buy"){(o.buy??={})[arg]={at:new Date().toISOString(),by:whoAmI()||"משה"};logAct(o,"🛒 סומן שהוזמן: "+(String(arg).startsWith("n:")?String(arg).slice(2).replace(/^✦\s*/,""):(prodBySku(arg)?.name||arg)));}
   else if(act==="ack"){(o.ack??={})[arg]=1;}
+  else if(act==="shipok"){shipAccept(o);}
   else if(act==="ship"||act==="shipfree"){const n=act==="ship"?b*num(arg):0,charge=Math.round(n*V*100)/100;o.gross=Math.round((num(o.gross)-num(o.shipCharge)+charge)*100)/100;o.shipCharge=charge;
     o.shipSet={net:n,mode:n?"per":"free",at:new Date().toISOString()};logAct(o,`🚚 משלוח: ${n?money(n)+" לפני מע״מ ("+b+" × "+money(num(arg))+")":"ללא חיוב"}`);}
   else if(act==="date"){if(!val)return false;o.date=val;logAct(o,"📅 תאריך אספקה: "+fmtDate(val));}
@@ -2644,7 +2650,7 @@ function boxImgUpload(o,type){return new Promise(ok=>{const i=document.createEle
       const j=await api("whphoto",{method:"POST",body:{id:o.id,data}});if(!j.url)throw new Error("");
       const tp=type&&o.types?o.types.find(t=>t.name===type):null;if(tp)tp.cardImg=j.url;else o.cardImg=j.url;logAct(o,`📸 הועלתה תמונת מארז${type?" ל"+type:""} למחסן`);touch();await save$();toast("✓ התמונה נשמרה – המחסן רואה אותה");ok(true);}
     catch(e){toast("התמונה לא הועלתה",5000);ok(false);}};i.click();});}
-function approveNow(o){logAct(o,"✓ אישור סופי");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();touch();
+function approveNow(o){shipAccept(o);logAct(o,"✓ אישור סופי");o.status="approved";o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();touch();
   setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}
 const waitH=o=>Math.max(0,(Date.now()-new Date(o.createdAt).getTime())/36e5);
 const waitTxt=o=>{const h=waitH(o);return `<span class="${h>=24?"bad":h>=8?"warn":"muted"}" style="font-weight:700">${h<1?"עכשיו":h<24?Math.floor(h)+" שעות":Math.floor(h/24)+(Math.floor(h/24)===1?" יום":" ימים")}</span>`;};
