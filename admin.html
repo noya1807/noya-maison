@@ -293,6 +293,25 @@ body[data-area="ships"]{--ar:#12304F;--arbg:#E2EAF3;--arfg:#12304F}
 .card.pf-ok{background:#DDF1EA;color:#0B4F44;border-color:transparent}.card.pf-mid{background:#FFF1D2;color:#6B4200;border-color:transparent}.card.pf-bad{background:#FDE6DE;color:#A1361A;border-color:transparent}.card.pf-na{background:#F1ECE3;color:#3D3328;border-color:transparent}
 body[data-area="cash"] .card .k a{color:inherit}
 body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
+/* 12 התיקונים */
+@media (max-width:640px){.pgrid{grid-template-columns:minmax(0,1fr)!important;gap:8px}.pgrid > .pcard{flex-direction:row;align-items:center}.pgrid > .pcard .pc-img{width:68px;height:68px;flex:0 0 68px;aspect-ratio:auto;font-size:28px;border-radius:14px;margin:8px}.pgrid > .pcard .pc-b{flex:1;min-width:0;padding:8px 10px}}
+.row:has(> #pq),.row:has(> #stQ){position:sticky;top:var(--hdr,64px);z-index:3;background:rgba(246,243,238,.96);backdrop-filter:blur(6px);padding:8px 0;margin-top:-8px}
+.pg-more{display:block;margin:14px auto;min-height:46px;padding:0 28px}
+.set-lay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}.set-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:calc(var(--hdr,64px) + 10px);background:#fff;border:1px solid var(--line);border-radius:20px;padding:8px}
+.set-nav button{text-align:start;border:0;background:none;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14.5px;cursor:pointer}.set-nav button:hover{background:#F3EFF9}.set-nav button.on{background:#3D3328;color:#fff}
+.set-box > section > h2{margin-top:0}
+@media (max-width:760px){.set-lay{grid-template-columns:minmax(0,1fr)}.set-nav{position:static;flex-direction:row;overflow-x:auto;border-radius:16px}.set-nav button{flex:0 0 auto;white-space:nowrap}}
+.pend-clean{margin-top:12px}.pend-clean summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:12px 14px;background:#E4F2EA;color:#24573F;border-radius:16px}.pend-clean summary::-webkit-details-marker{display:none}
+.nh-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#FFF1D2;color:#6B4200;border-radius:16px;padding:10px 14px;font-weight:700}.nh-who .nh-b{background:#fff}
+.bell-btn{position:relative;font-size:16px}.bell-btn .nbadge{position:absolute;top:-6px;inset-inline-end:-6px}
+.bell-p{position:fixed;top:calc(var(--hdr,64px) + 6px);inset-inline-end:18px;z-index:1000;width:min(380px,92vw);max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 44px rgba(42,21,80,.18);padding:12px;display:flex;flex-direction:column;gap:6px}
+.bell-p button{display:flex;gap:10px;align-items:center;text-align:start;border:0;background:#FAF8F4;border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px}.bell-p button:hover{background:#F3EFF9}
+.pe-box{border-radius:24px;background:#fff;padding:22px}.pe-sec{border-radius:16px;background:#FAF8F4}.pe-btn{background:#D9B25F;color:#2A1550}.pe-wrap{background:rgba(27,20,39,.45)}
+#gToggle{display:none}
+@media (max-width:760px){header{flex-wrap:nowrap;gap:8px;padding:8px 12px}header .brand{font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header .brand small{display:none}
+  #gToggle{display:inline-flex}header .gsearch{display:none}header.srch{flex-wrap:wrap}header.srch .gsearch{display:block;flex:1 1 100%;max-width:none;order:9}
+  #whoBtn{max-width:84px;overflow:hidden;text-overflow:ellipsis}#saveState{position:fixed;bottom:80px;inset-inline-start:10px;font-size:11px;max-width:60vw;z-index:4;background:rgba(255,255,255,.9);border-radius:8px;padding:2px 8px}#saveState:empty{display:none}
+  .back-btn{padding:6px 12px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -384,7 +403,7 @@ async function boot(){
   try{const qr=new URLSearchParams(location.search).get("ref");if(qr){history.replaceState(null,"",location.pathname);let n=0;const t=setInterval(()=>{const o=db.orders.find(x=>x.ref===qr);
       if(o||++n>24){clearInterval(t);if(!o)return;if(o.status==="pending"){view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);}else openOrder(o.id);}},500);}}catch(e){}
   try{if(new URLSearchParams(location.search).get("wh")==="1"){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();view="wh";sel=null;selOrder=null;render();},300);}}catch(e){}
-  try{const qo=new URLSearchParams(location.search).get("order");if(qo){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();if(db.orders.some(x=>x.id===qo))openOrder(qo);},400);}}catch(e){}if(!whoAmI())setTimeout(pickWho,800);
+  try{const qo=new URLSearchParams(location.search).get("order");if(qo){history.replaceState(null,"",location.pathname);setTimeout(async()=>{await whMerge();if(db.orders.some(x=>x.id===qo))openOrder(qo);},400);}}catch(e){}
 }
 (async()=>{try{await api("me");await boot();}catch(e){showLogin();}})();
 
@@ -554,8 +573,9 @@ function render(){
   const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
+  if(render.lastV!==view){closeMods();render.lastV=view;pgMore=0;}
   document.body.dataset.area=view==="ships"?"ships":grp;document.getElementById("view").classList.toggle("lang-cards",view==="orders"&&!selOrder);document.getElementById("view").classList.toggle("ord-page",view==="orders"&&!!selOrder);
-  const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}};
+  const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}afterPaint();};
   if(_r&&typeof _r.then==='function')_r.then(_fin);else _fin();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
@@ -608,7 +628,7 @@ function exceptionsPanel(){
       <ul style="margin:4px 0 0;padding-inline-start:18px">${x.items.slice(0,show).map(li).join("")}</ul>${rest.length?`<details style="margin:2px 0 0 18px"><summary class="muted">${show?`ועוד ${x.items.length-show}`:"הצגה"}</summary><ul style="margin:4px 0 0;padding-inline-start:18px">${rest.map(li).join("")}</ul></details>`:""}</details>`;}).join("");})()}</div>`;
 }
 function bindExceptions(){document.querySelectorAll("[data-digest]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const j=await api("digest",{qs:"&force=1"});toast(j.sent?"✓ נשלח למייל":"לא נשלח: "+(j.error||j.reason||""));}catch(e){toast("שגיאה בשליחה");}b.disabled=false;});document.querySelectorAll("[data-exo]").forEach(a=>a.onclick=async e=>{e.preventDefault();view="orders";selOrder=a.dataset.exo;render();});}
-function navBadge(){const b=document.querySelector('#nav button[data-v="orders"]');if(!b)return;const n=exceptions().reduce((t,x)=>t+x.items.length,0);b.innerHTML=`<i>🎁</i><span>הזמנות</span>${n?`<span class="nbadge">${n}</span>`:""}`;}
+function navBadge(){const b=document.querySelector('#nav button[data-v="orders"]');if(!b)return;const T=nhShowTest(),n=db.orders.filter(o=>o.status==="pending"&&(T||!o.test)).length;b.innerHTML=`<i>🎁</i><span>הזמנות</span>${n?`<span class="nbadge" title="ממתינות לאישור">${n}</span>`:""}`;}
 // ---------- dashboard ----------
 function renderDash(){
   const open=db.shipments.filter(s=>s.status!=="wh");
@@ -2123,7 +2143,7 @@ function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V|
   sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}
 // מסכים שמציירים את עצמם מחדש (חיפוש, סינון) – הלשוניות וראש המסך חוזרים לבד
 (()=>{const V=document.getElementById("view");if(!V||!window.MutationObserver)return;let q=false;
-  new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;try{if(typeof db==="undefined"||!db)return;langSub();langHead();}catch(e){}});}).observe(V,{childList:true});})();
+  const ob=new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;try{if(typeof db==="undefined"||!db)return;langSub();langHead();afterPaint();}catch(e){}ob.takeRecords();});});ob.observe(V,{childList:true,subtree:true});})();
 // ---------- ראש מסך אחיד בשפת הריבועים: אייקון בצבע האזור, כותרת, הסבר וכפתור "לריבועים" ----------
 const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",settings:"grid"};
 function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))return;const h=V.querySelector("h1");if(!h||h.closest(".sh"))return;
@@ -2138,6 +2158,62 @@ function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))ret
   if(top&&top.parentElement===V&&V.firstElementChild!==top&&!(view==="orders"&&selOrder))V.prepend(top);
   try{document.documentElement.style.setProperty('--hdr',(document.querySelector('header')?.offsetHeight||64)+'px');}catch(e){}
   const sn=V.querySelector(":scope > .subnav[data-grp]");if(sn&&top&&sn.compareDocumentPosition(top)&Node.DOCUMENT_POSITION_FOLLOWING)top.after(sn);}
+// ===== 12 תיקונים אחרי בדיקת יום שיא (דצמבר 2026) =====
+// 7 – מעבר בין מסכים סוגר חלונות שנשארו פתוחים
+function closeMods(){["peM","whPicM","nhPicM","bellP"].forEach(id=>document.getElementById(id)?.remove());}
+// 5 – תמונת המארז בגדול, ומתחתיה אישור / לסדר
+function nhPic(id){const o=db.orders.find(x=>x.id===id);if(!o)return;closeMods();const k=orderChecks(o),c=orderCalc(o),low=belowFloor(c),ok=k.ready&&!low&&o.status==="pending";
+  const m=document.createElement("div");m.id="nhPicM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box" style="max-width:760px"><div class="row" style="justify-content:space-between"><div><b style="font-size:19px">${esc(nhWho(o))}</b><div class="muted">${num(o.boxes)} מארזים · ${nhCur(c.net)} · רווח ${Math.round(c.margin*100)}%${o.agent?" · "+esc(o.agent):""}</div></div><button type="button" class="btn sm ghost" data-x>✕</button></div>
+    ${boxPicsHTML(o)}${!k.ready?`<div class="ck-row ck-bad">⛔ ${esc(k.block.map(x=>x.t).join(" · "))}</div>`:low?`<div class="ck-row ck-warn">🟠 מתחת לרצפה – המוצרים נמכרים בפחות מפי 2 מהעלות</div>`:""}
+    <div class="row" style="gap:8px;margin-top:10px">${ok?`<button type="button" class="btn" style="background:#2FA36B;border-color:#2FA36B;flex:1;min-height:46px;font-size:16px" data-ok>✓ אשר</button>`:o.status==="pending"?`<button type="button" class="btn gold" style="flex:1;min-height:46px" data-rv>לסדר</button>`:""}<button type="button" class="btn ghost" style="min-height:46px" data-op>פתיחת ההזמנה</button></div></div>`;
+  document.body.appendChild(m);loadBoxPics(m);
+  m.onclick=e=>{if(e.target===m||e.target.closest("[data-x]"))m.remove();};
+  m.querySelector("[data-ok]")?.addEventListener("click",()=>{m.remove();nhApprove([o]);});
+  m.querySelector("[data-rv]")?.addEventListener("click",()=>{m.remove();view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);});
+  m.querySelector("[data-op]").onclick=()=>{m.remove();openOrder(o.id);};}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-nhpicid]");if(!t)return;e.preventDefault();e.stopPropagation();nhPic(t.dataset.nhpicid);},true);
+// 3 – אישור הרבה הזמנות: סיכום קצר, ואז שליחה ל-iCount אחת-אחת עם התקדמות
+const nhBulk=new Set();
+async function nhApproveMany(list){const L=list.filter(o=>o.status==="pending"&&orderChecks(o).ready);if(!L.length)return;
+  const sum=L.reduce((t,o)=>t+num(orderCalc(o).net),0),bx=L.reduce((t,o)=>t+num(o.boxes),0);
+  if(!await askC(`לאשר ${L.length} הזמנות?\n${nhCur(sum)} לפני מע״מ · ${bx.toLocaleString("he-IL")} מארזים\nכל אחת תיווצר ב-iCount ותעבור למחסן.`))return;
+  L.forEach(o=>{nhBulk.add(o.id);approveNow(o);});render();let ok=0,bad=0;
+  for(let i=0;i<L.length;i++){const o=L[i];nhToast(`🧾 שולח ל-iCount: ${i+1} מתוך ${L.length}…`,60000);
+    if(!o.test&&db.settings.icountAutoOrder!==false&&!icOrderDoc(o)){await icountAutoOrder(o);}
+    if(o.icountErr)bad++;else ok++;nhBulk.delete(o.id);}
+  nhToast(bad?`✓ ${L.length} אושרו · ${ok} נוצרו ב-iCount · ⚠ ${bad} לא נוצרו – בדף ההזמנה יש "נסה שוב"`:`✓ ${L.length} הזמנות אושרו ונוצרו ב-iCount`,bad?12000:5000);try{render();}catch(e){}}
+// 1 – מוצרים ומלאי: מציגים 36 ראשונים ו"הצג עוד"
+let pgMore=0;
+function pgLimit(){const V=$("#view");if(!["prods","stock"].includes(view)||!V)return;const C=[...V.querySelectorAll(".pgrid > .pcard")];const ex=V.querySelector(".pg-more");if(ex&&ex.dataset.n==String(C.length)+"|"+pgMore&&C.length>36+pgMore&&C[36+pgMore].hidden)return;ex?.remove();
+  const lim=36+pgMore;if(C.length<=lim){C.forEach(c=>c.hidden=false);return;}C.forEach((c,i)=>c.hidden=i>=lim);
+  const b=document.createElement("button");b.type="button";b.className="btn ghost pg-more";b.textContent=`הצג עוד (${C.length-lim} נוספים)`;b.dataset.n=String(C.length)+"|"+pgMore;b.onclick=()=>{pgMore+=60;pgLimit();};C[lim-1].parentElement.after(b);}
+// 10 – הגדרות כמו בחלונות: רשימת נושאים בצד, נושא אחד בכל פעם
+let setTabI=0;
+function settingsTabs(){const V=$("#view");if(view!=="settings"||!V||V.querySelector(".set-lay"))return;const hs=[...V.querySelectorAll(":scope > h2")];if(hs.length<3)return;
+  const lay=document.createElement("div");lay.className="set-lay";const nav=document.createElement("nav");nav.className="set-nav";const box=document.createElement("div");box.className="set-box";
+  hs.forEach((h,i)=>{const sec=document.createElement("section");sec.dataset.i=i;let n=h.nextElementSibling;sec.appendChild(h);while(n&&n.tagName!=="H2"){const nx=n.nextElementSibling;sec.appendChild(n);n=nx;}box.appendChild(sec);
+    const b=document.createElement("button");b.type="button";b.textContent=h.textContent.trim();b.dataset.i=i;nav.appendChild(b);});
+  lay.append(nav,box);V.appendChild(lay);const show=i=>{setTabI=Math.min(i,hs.length-1);box.querySelectorAll("section").forEach(s=>s.hidden=+s.dataset.i!==setTabI);nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.i===setTabI));};
+  nav.onclick=e=>{const b=e.target.closest("button");if(b){show(+b.dataset.i);if(innerWidth<760)box.scrollIntoView({behavior:"smooth"});}};show(setTabI);}
+// 12 – פעמון התראות בתוך העמדה
+function bellItems(){const T=nhShowTest(),vis=o=>T||!o.test,L=[];
+  try{whItems().filter(x=>x.wait&&vis(x.o)).forEach(x=>L.push({ic:"📸",t:(x.kind==="sample"?"מארז דוגמה מחכה לאישור":"המחסן דיווח בעיה")+" · "+nhWho(x.o),go:()=>{view="wh";render();}}));}catch(e){}
+  db.orders.filter(o=>o.status==="pending"&&o.agEdited&&vis(o)).forEach(o=>L.push({ic:"✏️",t:`${o.agEdited.by||"יועצת"} שינתה הזמנה · ${nhWho(o)}`,go:()=>{view="orders";ordFilter="pending";selOrder=null;render();reviewMode(o.id);}}));
+  db.orders.filter(o=>!o.test&&o.paid?.full&&o.paid?.at&&Date.now()-new Date(o.paid.at)<3*864e5).forEach(o=>L.push({ic:"💰",t:`שולם: ${nhWho(o)} · ${nhCur(o.gross)}`,go:()=>openOrder(o.id)}));
+  return L;}
+function drawBell(){let b=document.getElementById("bellBtn");const h=document.querySelector("header");if(!h)return;
+  if(!b){b=document.createElement("button");b.id="bellBtn";b.type="button";b.className="btn sm ghost bell-btn";b.title="התראות";h.insertBefore(b,$("#whoBtn"));
+    b.onclick=e=>{e.stopPropagation();if(document.getElementById("bellP")){closeMods();return;}const L=bellItems(),p=document.createElement("div");p.id="bellP";p.className="bell-p";
+      p.innerHTML=`<b>🔔 התראות</b>${L.length?L.slice(0,25).map((x,i)=>`<button type="button" data-bi="${i}"><span>${x.ic}</span>${esc(x.t)}</button>`).join(""):'<p class="muted" style="margin:8px 0 0">✓ אין התראות חדשות</p>'}`;document.body.appendChild(p);
+      p.onclick=ev=>{const x=ev.target.closest("[data-bi]");if(x){p.remove();L[+x.dataset.bi].go();}};setTimeout(()=>document.addEventListener("click",function f(ev){if(!p.contains(ev.target)){p.remove();document.removeEventListener("click",f);}}),0);};}
+  const n=(()=>{try{return bellItems().length;}catch(e){return 0;}})();b.innerHTML=`🔔${n?`<span class="nbadge">${n}</span>`:""}`;}
+// 6 – בטלפון: חיפוש נפתח מכפתור 🔎
+(()=>{const h=document.querySelector("header");if(!h)return;const b=document.createElement("button");b.type="button";b.id="gToggle";b.className="btn sm ghost";b.textContent="🔎";b.setAttribute("aria-label","חיפוש");
+  b.onclick=()=>{h.classList.toggle("srch");if(h.classList.contains("srch"))setTimeout(()=>$("#gQ").focus(),50);};h.insertBefore(b,h.querySelector(".gsearch"));})();
+// אחרי כל ציור מסך: הגבלת מוצרים, לשוניות בהגדרות, פעמון
+function afterPaint(){try{pgLimit();settingsTabs();drawBell();}catch(e){console.warn(e);}}
+
 // ---------- מסך הבית החדש: ריבועים (גרסה 4, דצמבר 2026). המסך הישן נשאר בלחיצה על "תצוגה קלאסית" ----------
 const NH_CURVE=[0.0027,0.0054,0.0081,0.0108,0.0135,0.0162,0.019,0.0217,0.0244,0.0271,0.0298,0.0325,0.0352,0.0379,0.0406,0.0434,0.0461,0.0488,0.0515,0.0542,0.0569,0.0596,0.0623,0.065,0.0677,0.0704,0.0732,0.0759,0.0786,0.0813,0.084,0.0867,0.0894,0.0921,0.0948,0.0976,0.1003,0.103,0.1057,0.1084,0.1111,0.1138,0.1165,0.1192,0.1219,0.1246,0.1273,0.13,0.1327,0.1354,0.1381,0.1409,0.1436,0.1463,0.149,0.1517,0.1544,0.1571,0.1598,0.1639,0.1666,0.1693,0.1734,0.1761,0.1788,0.1815,0.2125,0.2177,0.2449,0.28,0.2826,0.352,0.3683,0.4038,0.4112,0.4185,0.4308,0.4727,0.4997,0.5069,0.5772,0.5962,0.6035,0.6326,0.6719,0.7225,0.7578,0.8653,0.9279,0.9639,0.982,0.9969,0.9916,1.0];   // עונת פסח 2026 (iCount + עוסק מורשה, ₪704,280 לפני מע״מ), לפי ימים לפני ערב החג
 const NH_LASTYEAR=704280;
@@ -2208,7 +2284,7 @@ function nhGoalTile(){const x=nhGoalData(),{g,D,el,F,actual,proj}=x,pct=Math.rou
   return `<div class="nh-t nh-goal" style="background:#fff;border:1px solid #E5DED3">
     <div class="nh-gcol">${nhHd("target","#2A1550","#D9B25F",`מכירות ${fmtDate(g.from).replace(/ \d{4}$/,"")} – ${fmtDate(g.to).replace(/ \d{4}$/,"")} (ערב פסח)`,"לפני מע״מ","background:#EEE8F8;color:#2A1550")}
       <div class="nh-g3">${inp("floor","🪨 רצפה")}${inp("goal","🎯 היעד",1)}${inp("dream","✨ חלום")}</div>
-      <div class="nh-muted">שנה שעברה (iCount + עוסק מורשה): ${nhCur(NH_LASTYEAR)} לפני מע״מ · רוב המכירות היו במרץ · נספרות רק הזמנות שאישרת</div>
+      <label class="nh-gl" style="max-width:340px">➕ מכירות מחוץ למערכת (עוסק מורשה, ישר ב-iCount) – לפני מע״מ, מעדכנים פעם בשבוע<input type="number" step="1000" dir="ltr" data-nhgoal="extra" value="${esc(g.extra||0)}"></label><div class="nh-muted">שנה שעברה (iCount + עוסק מורשה): ${nhCur(NH_LASTYEAR)} לפני מע״מ · רוב המכירות היו במרץ · נספרות הזמנות שאישרת + השדה למעלה</div>
       <div class="nh-big"><span>${nhCur(actual)}</span><em>מתוך ${nhCur(g.goal)}</em><b>${pct}%</b></div>
       <div class="nh-bar"><i style="width:${Math.min(100,pct)}%"></i></div>
       <div class="nh-st" style="color:${ok?"#24573F":"#A1361A"};background:${ok?"#E4F2EA":"#FDE6DE"}">${esc(st)}</div>
@@ -2227,7 +2303,7 @@ function renderToday(){if(nhClassic())return renderTodayClassic();
     const warn=!x.k.ready?`<b style="color:#B4471F">${esc(x.k.block[0]?.t||"צריך לסדר")}</b>`:x.low?`<b style="color:#B4471F">מתחת לרצפה (2× עלות)</b>`:"";
     const ed=o.agEdited?` <em class="nh-tag">שונתה ע״י ${esc(o.agEdited.by||"יועצת")}</em>`:"",tst=o.test?` <em class="nh-tag" style="background:#FFF1D2;color:#6B4200">🧪 תרגול</em>`:"";
     const btn=x.clean?nhB("✓ אשר",`data-nhok="${esc(o.id)}"`,"background:#2FA36B;color:#fff"):nhB(!x.k.ready?"לסדר":"בדוק מחיר",`data-nhrv="${esc(o.id)}"`,!x.k.ready?"background:#FCD9CD;color:#A1361A":"background:#FBEBC6;color:#6B4200");
-    const thumb=`<span class="nh-th" style="background:${pic?"#E9E1F5":"#FBE4E0"}">${pic?`<img data-nhpic="${esc(o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg)}" alt="">`:"אין<br>תמונה"}</span>`;
+    const thumb=`<span class="nh-th" data-nhpicid="${esc(o.id)}" title="תמונת המארז בגדול" style="cursor:zoom-in;background:${pic?"#E9E1F5":"#FBE4E0"}">${pic?`<img data-nhpic="${esc(o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg)}" alt="">`:"אין<br>תמונה"}</span>`;
     return `<div class="nh-it">${thumb}<span><b>${esc(nhWho(o))}</b> · ${esc(o.boxes||0)} מארזים${ed}${tst}<small>${esc(sm)}${warn?" · ":""}${warn}</small></span><i class="nh-dot" style="background:${dot}"></i>${btn}</div>`;};
   const ordersTile=`<div class="nh-t span2" style="background:#2A1550;color:#fff">
     ${nhHd("gift","#3A2368","#D9B25F","הזמנות לאישור",pend.length,"background:#D9B25F;color:#2A1550",clean.length>1?nhB(`✓ אשר את ${clean.length} הנקיות`,"data-nhall","background:#2FA36B;color:#fff"):"")}
@@ -2297,11 +2373,13 @@ function renderToday(){if(nhClassic())return renderTodayClassic();
     <div class="nh-sub">לפתוח את הבונה ולבנות מארז או הזמנה</div><a href="/" target="_blank" rel="noopener" class="nh-ft">פתיחת הבונה ↗</a></div>`;
   const waiting=pend.length+W.length+EX.length;
   $("#view").innerHTML=`<div class="nh">
-    <div class="nh-top"><div><h1>${hi}${whoAmI()?", "+esc(whoAmI()):""}</h1><p>${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · ${waiting?`${waiting} דברים מחכים לך · המחסן וההזמנות קודם`:"הכל זורם ✓"}</p></div>
+    ${whoAmI()?"":`<div class="nh-who">👤 מי עובד על המחשב הזה? (נרשם ביומן של כל הזמנה) ${["משה","אפרת","ליגי"].map(n=>`<button type="button" class="nh-b" data-nhwho="${n}">${n}</button>`).join("")}</div>`}<div class="nh-top"><div><h1>${hi}${whoAmI()?", "+esc(whoAmI()):""}</h1><p>${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · ${waiting?`${waiting} דברים מחכים לך · המחסן וההזמנות קודם`:"הכל זורם ✓"}</p></div>
       <div class="nh-acts"><button type="button" class="nh-b big dark" data-nhnew>+ הזמנה חדשה</button><button type="button" class="nh-b big" data-nhgo="custs">לקוחות</button><button type="button" class="nh-b big" data-nhgo="prods">+ מוצר</button>
         <button type="button" class="nh-b big" data-nhtest style="${T?"background:#FFF1D2;color:#6B4200":""}">🧪 הזמנות תרגול ${T?"מוצגות":"מוסתרות"}</button></div></div>
     <div class="nh-sec">● דורש אותך עכשיו <span>· מסודר לפי מי מחכה לך</span></div>
     <div class="nh-grid">${[[W.length,whTile],[1,ordersTile],[EX.length,attTile]].sort((a,b)=>(b[0]?1:0)-(a[0]?1:0)).map(x=>x[1]).join("")}</div>
+    ${(()=>{const L=work.filter(vis),b=L.reduce((t,o)=>t+num(o.boxes),0);if(!b)return "";const pk=L.reduce((t,o)=>t+Math.min(num(o.boxes),num(WHS[o.id]?.packed)),0),pc=Math.round(pk/b*100);
+      return `<div class="nh-t" style="background:#FFF8E6;color:#6B4200;flex-direction:row;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 20px">${nhIc("box","#F2B84B","#3A2400")}<div style="flex:1 1 260px"><b style="font-size:17px">מחסן היום</b> · נארזו <b>${pk.toLocaleString("he-IL")}</b> מתוך ${b.toLocaleString("he-IL")} מארזים בהזמנות שבעבודה<div class="nh-bar" style="background:#F7E3B5;margin-top:8px"><i style="width:${pc}%;background:#B9770E"></i></div></div><b style="font-size:22px">${pc}%</b><span>${outToday} יוצאות היום · ${outTom} מחר</span><a href="#" class="nh-ft" style="margin:0" data-nhgo="orders">לרשימת האריזה ←</a></div>`;})()}
     <div class="nh-sec">● היעד שלי · עונת פסח</div>${nhGoalTile()}
     <div class="nh-sec">● כסף ולקוחות</div><div class="nh-grid">${moneyTile}${custTile}${seasonTile}</div>
     <div class="nh-sec">● מלאי ויבוא</div><div class="nh-grid">${buyTile}${prodTile}${shipTile}</div>
@@ -2314,12 +2392,13 @@ function renderToday(){if(nhClassic())return renderTodayClassic();
   V.querySelectorAll("[data-nhsh]").forEach(b=>b.onclick=()=>{view="ships";sel=b.dataset.nhsh;selOrder=null;render();});
   V.querySelectorAll("[data-nhrv]").forEach(b=>b.onclick=()=>{view="orders";ordFilter="pending";selOrder=null;render();reviewMode(b.dataset.nhrv);});
   V.querySelectorAll("[data-nhok]").forEach(b=>b.onclick=()=>{const o=db.orders.find(x=>x.id===b.dataset.nhok);if(o){b.disabled=true;b.textContent="⏳";nhApprove([o]);}});
-  const all=V.querySelector("[data-nhall]");if(all)all.onclick=async()=>{if(await askC(`לאשר את ${clean.length} ההזמנות הנקיות?\n${clean.map(x=>"• "+nhWho(x.o)).join("\n")}`))nhApprove(clean.map(x=>x.o));};
+  const all=V.querySelector("[data-nhall]");if(all)all.onclick=async()=>{nhApproveMany(clean.map(x=>x.o));};
   V.querySelectorAll("[data-nhbuy]").forEach(b=>b.onclick=()=>{const r=BR[+b.dataset.nhbuy];if(!r)return;r.orders.forEach(o=>{(o.buy??={})[r.key]={at:new Date().toISOString(),by:whoAmI()||"משה"};logAct(o,"🛒 סומן שהוזמן: "+r.name);});touch();toast("✓ סומן שהוזמן: "+r.name);render();});
+  V.querySelectorAll("[data-nhwho]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("noya_admin_who",b.dataset.nhwho);}catch(e){}drawWho();render();});
   V.querySelector("[data-nhtest]").onclick=()=>{try{localStorage.setItem("nhTest",T?"0":"1");}catch(e){}render();};
   V.querySelector("[data-nhclassic]").onclick=e=>{e.preventDefault();db.settings.homeClassic=true;touch();render();};
   V.querySelector("[data-nhnew]").onclick=()=>window.open("/?agent="+encodeURIComponent(whoAmI()||"משה"),"_blank","noopener");
-  V.querySelectorAll("[data-nhgoal]").forEach(inp=>inp.onchange=()=>{const v=Math.round(num(inp.value));if(!(v>0))return;db.settings.goal={...nhGoal(),[inp.dataset.nhgoal]:v};touch();render();});
+  V.querySelectorAll("[data-nhgoal]").forEach(inp=>inp.onchange=()=>{const v=Math.round(num(inp.value));if(!(v>0)&&inp.dataset.nhgoal!=="extra")return;db.settings.goal={...nhGoal(),[inp.dataset.nhgoal]:v};touch();render();});
   V.querySelectorAll("img[data-nhpic]").forEach(async im=>{const s=await picOf(im.dataset.nhpic);if(s)im.src=s;else im.remove();});
 }
 // ספרות 1–9 פותחות מסכים (רק במסך הבית, לא בזמן הקלדה)
@@ -2634,7 +2713,7 @@ function renderOrder(){
   document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{o.lines.splice(+b.dataset.ldel,1);re();});
   if($("#oAddLine"))$("#oAddLine").onclick=async()=>{(o.lines??=[]).push({sku:"",name:"",qty:num(o.boxes)||1,perBox:1});re();};
   const setSt=(st,msg)=>{const was=o.status;if(st==="approved")shipAccept(o);
-    if(st==="pending"&&was==="approved")agPing(o,`↩ משה החזיר את ההזמנה של ${orgName(o)} לבדיקה`,"back");if(st==="cancelled")agPing(o,`✕ ההזמנה של ${orgName(o)} בוטלה`,"cancel");logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>icountAutoOrder(o),400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
+    if(st==="pending"&&was==="approved")agPing(o,`↩ משה החזיר את ההזמנה של ${orgName(o)} לבדיקה`,"back");if(st==="cancelled")agPing(o,`✕ ההזמנה של ${orgName(o)} בוטלה`,"cancel");logAct(o,({approved:"✓ אישור סופי",pending:was==="approved"?"↩ ביטול אישור":"הוחזרה לממתינה",cancelled:"✕ בוטלה",lost:"✕ הלקוח ויתר",quote:"נפתחה מחדש כהצעה"})[st]||("מצב: "+st));o.status=st;if(st==="approved"&&was!=="approved"){setTimeout(()=>stageChanged(o),50);setTimeout(()=>{if(!nhBulk.has(o.id))icountAutoOrder(o);},400);}if(st!=="approved")o.ful="";if(st==="approved"){o.frozen=JSON.parse(JSON.stringify(orderCalc({...o,status:"pending"})));o.approvedAt=new Date().toISOString();}else{delete o.frozen;delete o.approvedAt;}touch();renderOrder();toast(msg);};
   if($("#oApprove"))$("#oApprove").onclick=async()=>{const kk=orderChecks(o);if(kk.ready){setSt("approved","ההזמנה אושרה ✓");return;}
     toast(`⛔ קודם לסדר: ${kk.block.map(x=>x.t).join(" · ")}`,7000);const f=document.querySelector("#oChecks .ck-bad [data-fx]");if(f)f.scrollIntoView({block:"center"});};
   if($("#oChecks"))bindChecks($("#oChecks"),o,()=>renderOrder());loadBoxPics();
@@ -3092,6 +3171,11 @@ const waitTxt=o=>{const h=waitH(o);return `<span class="${h>=24?"bad":h>=8?"warn
 // urgent delivery dates (within a week) first, then whoever has waited longest
 function pendingSort(L){const t=todayIso(),wk=addDi(t,7);return L.slice().sort((a,b)=>{const da=a.date?String(a.date).slice(0,10):"",dd=b.date?String(b.date).slice(0,10):"",ua=!!da&&da<=wk,ub=!!dd&&dd<=wk;
   if(ua!==ub)return ua?-1:1;if(ua&&da!==dd)return da<dd?-1:1;return String(a.createdAt).localeCompare(String(b.createdAt));});}
+// 8 – ממתינות: קודם מה שצריך לסדר, והנקיות מקופלות עם "אשר הכל"
+function pendSections(L,CK,C,row){if(!L.length)return nhEmpty("אין הזמנות שמחכות לאישור 🎉");
+  const blk=L.filter(o=>!CK.get(o.id).ready),low=L.filter(o=>CK.get(o.id).ready&&belowFloor(C.get(o.id))),cl=L.filter(o=>CK.get(o.id).ready&&!belowFloor(C.get(o.id)));
+  const sec=(t,arr)=>arr.length?`<div class="nh-sec" style="margin:14px 4px 8px">${t} (${arr.length})</div><div class="lrows">${arr.map(row).join("")}</div>`:"";
+  const big=cl.length>6;return sec("⛔ צריך לסדר לפני אישור",blk)+sec("🟠 לבדוק מחיר",low)+(cl.length?`<details class="pend-clean" ${big?"":"open"}><summary><span class="nh-sec" style="margin:0">✓ נקיות – מוכנות לאישור (${cl.length})</span><span class="muted">${big?"לחיצה לפתיחת הרשימה":""}</span></summary><div class="lrows" style="margin-top:8px">${cl.map(row).join("")}</div></details>`:"");}
 function pendingHTML(list){const S=stockAll(),L=pendingSort(list),CK=new Map(L.map(o=>[o.id,orderChecks(o,S)])),ready=L.filter(o=>CK.get(o.id).ready),bn=buyRows(S).length;
   const C=new Map(L.map(o=>[o.id,orderCalc(o)])),low=L.filter(o=>CK.get(o.id).ready&&belowFloor(C.get(o.id))),blk=L.filter(o=>!CK.get(o.id).ready),sum=L.reduce((t,o)=>t+num(C.get(o.id).net),0);
   const card=(k,v,cls,bg,fg)=>`<div class="card" style="background:${bg};color:${fg}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
@@ -3100,23 +3184,21 @@ function pendingHTML(list){const S=stockAll(),L=pendingSort(list),CK=new Map(L.m
     <button class="btn gold" id="pqGo" ${L.length?"":"disabled"}>▶ מעבר מהיר על ${L.length} ההזמנות</button>
     <button class="btn" id="pqAll" style="background:#2FA36B;border-color:#2FA36B" ${ready.length?"":"disabled"}>✓ אישור כל המוכנות (${ready.length})</button>
     ${bn?`<button class="btn ghost" id="pqBuy">🛒 מה להזמין (${bn})</button>`:""}<span class="muted" style="margin-inline-start:auto">מסודרות לפי מי שמחכה הכי הרבה</span></div>
-  <div class="lrows">${L.map(o=>{const k=CK.get(o.id),c=C.get(o.id),lw=k.ready&&belowFloor(c),pr=[...k.bad,...k.warn],img=o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg||"";
+  ${pendSections(L,CK,C,o=>{const k=CK.get(o.id),c=C.get(o.id),lw=k.ready&&belowFloor(c),pr=[...k.bad,...k.warn],img=o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg||"";
     const dot=!k.ready?"#E0522F":lw?"#E9A21E":"#2FA36B";
     const det=[o.agent?"🧑‍💼 "+o.agent:"",nhCur(c.net),`רווח ${Math.round(c.margin*100)}%`,o.date?"יעד "+fmtDate(String(o.date).slice(0,10)):"",DLV_SHORT[o.dlvMode]||""].filter(Boolean).join(" · ");
     const why=!k.ready?`<b style="color:#B4471F">${esc(k.block.map(x=>x.t).slice(0,2).join(" · "))}</b>`:lw?`<b style="color:#9A5B0E">מתחת לרצפה (2× עלות)</b>`:k.n?`<span class="muted">ℹ️ ${k.n} לידיעה: ${esc(pr.slice(0,1).map(x=>x.t).join(""))}</span>`:"";
-    return `<div class="lrow click" data-pq="${esc(o.id)}"><span class="lth" style="background:${img?"#E9E1F5":"#FBE4E0"}">${img?`<img data-nhpic="${esc(img)}" alt="">`:"אין<br>תמונה"}</span>
+    return `<div class="lrow click" data-pq="${esc(o.id)}"><span class="lth" data-nhpicid="${esc(o.id)}" title="תמונת המארז בגדול" style="cursor:zoom-in;"background:${img?"#E9E1F5":"#FBE4E0"}">${img?`<img data-nhpic="${esc(img)}" alt="">`:"אין<br>תמונה"}</span>
       <span class="lmain"><b>${esc(o.customer?.org||o.customer?.name||"")}</b> · ${num(o.boxes)} מארזים${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}${o.agEdited?` <span class="pill" style="background:#E4F2EA;color:#24573F" title="${esc((o.agEdited.changes||[]).join(" · "))}">✏️ שונתה ע״י ${esc(o.agEdited.by||"יועצת")}${o.agEdited.wasApproved?" · לאישור שוב":""}</span>`:""}
         <small>${esc(det)} · מחכה ${waitTxt(o)}</small>${why?`<small>${why}</small>`:""}</span>
-      <i class="ldot" style="background:${dot}"></i>${k.ready&&!lw?`<button class="btn sm" style="background:#2FA36B;border-color:#2FA36B" data-pqok="${esc(o.id)}">✓ אשר</button>`:`<button class="btn sm ghost">${!k.ready?"לסדר":"בדוק מחיר"}</button>`}</div>`;}).join("")||nhEmpty("אין הזמנות שמחכות לאישור 🎉")}</div>`;}
+      <i class="ldot" style="background:${dot}"></i>${k.ready&&!lw?`<button class="btn sm" style="background:#2FA36B;border-color:#2FA36B" data-pqok="${esc(o.id)}">✓ אשר</button>`:`<button class="btn sm ghost">${!k.ready?"לסדר":"בדוק מחיר"}</button>`}</div>`;})}`;}
 function bindPending(list){
   document.querySelectorAll("[data-pqok]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=db.orders.find(x=>x.id===b.dataset.pqok);if(o){b.disabled=true;b.textContent="⏳";nhApprove([o]);}});
   document.querySelectorAll("#view img[data-nhpic]").forEach(async im=>{const s=await picOf(im.dataset.nhpic);if(s)im.src=s;else im.remove();});
   document.querySelectorAll("[data-pq]").forEach(tr=>tr.onclick=()=>reviewMode(tr.dataset.pq));
   if($("#pqGo"))$("#pqGo").onclick=()=>reviewMode(pendingSort(list)[0]?.id);
   if($("#pqBuy"))$("#pqBuy").onclick=()=>buyList();
-  if($("#pqAll"))$("#pqAll").onclick=async()=>{const S=stockAll(),R=pendingSort(list).filter(o=>orderChecks(o,S).ready);if(!R.length)return;
-    if(!await askC(`לאשר סופית ${R.length} הזמנות שעברו את כל הבדיקות?\n${R.map(o=>`• ${o.customer?.org||o.customer?.name||o.ref} · ${num(o.boxes)} מארזים · ${money(Math.round(num(o.gross)))}`).join("\n")}`))return;
-    R.forEach((o,k)=>setTimeout(()=>approveNow(o),k*250));setTimeout(async()=>{await save$();renderOrders();},R.length*250+100);toast(`✓ ${R.length} הזמנות אושרו`);};}
+  if($("#pqAll"))$("#pqAll").onclick=()=>{const S=stockAll();nhApproveMany(pendingSort(list).filter(o=>orderChecks(o,S).ready&&!belowFloor(orderCalc(o))));};}
 // one order at a time: everything needed to decide, fixes in place, ✓ approve & next / ⏭ skip / ✕ cancel (keys: Enter, ←, Esc)
 function reviewMode(startId){if(!startId)return;
   const all=pendingSort(db.orders.filter(o=>o.status==="pending")).map(o=>o.id),at=Math.max(0,all.indexOf(startId));
