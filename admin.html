@@ -2111,7 +2111,7 @@ function bindFollowups(L){
   document.querySelectorAll("[data-fuc]").forEach(b=>b.onclick=()=>customerCard(L[+b.dataset.fuc].o));}
 // ---------- 👥 לקוחות: every customer once, with totals; click → customer card ----------
 let custQ="";
-function customerList(){const groups=[];db.orders.filter(o=>!o.test).filter(o=>o.customer?.org||o.customer?.name).forEach(o=>{let g=groups.find(g=>sameCust(g.o,o));if(!g)groups.push(g={o,list:[]});g.list.push(o);});
+function customerList(){const groups=[];db.orders.filter(o=>!o.test&&o.status!=="cancelled").filter(o=>o.customer?.org||o.customer?.name).forEach(o=>{let g=groups.find(g=>sameCust(g.o,o));if(!g)groups.push(g={o,list:[]});g.list.push(o);});
   return groups.map(g=>{const L=g.list.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),appr=L.filter(x=>x.status==="approved");
     return {o:L[0],n:L.length,na:appr.length,total:appr.reduce((t,x)=>t+num(x.gross),0),last:L[0].createdAt,agents:[...new Set(L.map(x=>x.agent).filter(Boolean))],open:L.filter(x=>["pending","quote","lead"].includes(x.status)).length};})
     .sort((a,b)=>b.total-a.total||String(b.last).localeCompare(String(a.last)));}
@@ -2458,7 +2458,7 @@ function openOrder(id){view="orders";sel=null;selOrder=id;render();if(selOrder){
 // ---------- customer card: every order of the same customer, totals, repeat order ----------
 function sameCust(a,b){const ca=a.customer||{},cb=b.customer||{};const pa=phoneKey(ca.phone),pb=phoneKey(cb.phone),oa=orgKey(ca.org),ob=orgKey(cb.org),va=String(ca.vat||"").replace(/\D/g,""),vb=String(cb.vat||"").replace(/\D/g,"");
   return (va.length>=8&&va===vb)||(oa.length>=3&&oa===ob)||(pa.length>=9&&pa===pb)||(!!a.icountClientId&&a.icountClientId===b.icountClientId);}
-const custOrders=o=>db.orders.filter(x=>sameCust(o,x)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+const custOrders=o=>db.orders.filter(x=>x.status!=="cancelled"&&sameCust(o,x)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
 function customerCard(o){const L=custOrders(o),cu=o.customer||{},appr=L.filter(x=>x.status==="approved");
   const total=appr.reduce((t,x)=>t+num(x.gross),0),boxes=appr.reduce((t,x)=>t+num(x.boxes),0),agents=[...new Set(L.map(x=>x.agent).filter(Boolean))];
   const lastAppr=appr[0];
