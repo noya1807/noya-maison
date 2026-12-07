@@ -2258,7 +2258,7 @@ function nhGoalData(){const g=nhGoal(),D0=new Date(g.from+"T00:00"),D1=new Date(
   const D=Math.round((D1-D0)/864e5)+1,el=Math.max(0,Math.min(D,Math.round((now-D0)/864e5)+1));
   const F=d=>{const b=D-d;if(b<=0)return 1;if(b>NH_CURVE.length)return 0;return NH_CURVE[NH_CURVE.length-b];};
   const inR=o=>{const t=String(o.approvedAt||o.createdAt||"").slice(0,10);return t>=g.from&&t<=g.to;};
-  const actual=db.orders.filter(o=>!o.test&&o.status==="approved"&&inR(o)).reduce((t,o)=>t+num(orderCalc(o).net),0)+num(g.extra);
+  const actual=db.orders.filter(o=>!o.test&&o.status==="approved"&&inR(o)).reduce((t,o)=>t+num(orderCalc(o).net),0);
   const f=F(el),proj=f>0.02?actual/f:null;return {g,D,el,F,actual,proj};}
 function nhGoalSVG(x){const {g,D,el,F,actual,proj}=x,ymax=Math.max(g.dream,proj||0,g.goal,NH_LASTYEAR)*1.1;
   const X=d=>Math.round(590-(d/D)*550),Y=v=>Math.round(200-(v/ymax)*180),pts=(fn,a,b,st)=>{const o=[];for(let d=a;d<=b;d+=st||1)o.push(X(d)+","+Y(fn(d)));o.push(X(b)+","+Y(fn(b)));return o.join(" ");};
@@ -2284,7 +2284,7 @@ function nhGoalTile(){const x=nhGoalData(),{g,D,el,F,actual,proj}=x,pct=Math.rou
   return `<div class="nh-t nh-goal" style="background:#fff;border:1px solid #E5DED3">
     <div class="nh-gcol">${nhHd("target","#2A1550","#D9B25F",`מכירות ${fmtDate(g.from).replace(/ \d{4}$/,"")} – ${fmtDate(g.to).replace(/ \d{4}$/,"")} (ערב פסח)`,"לפני מע״מ","background:#EEE8F8;color:#2A1550")}
       <div class="nh-g3">${inp("floor","🪨 רצפה")}${inp("goal","🎯 היעד",1)}${inp("dream","✨ חלום")}</div>
-      <label class="nh-gl" style="max-width:340px">➕ מכירות מחוץ למערכת (עוסק מורשה, ישר ב-iCount) – לפני מע״מ, מעדכנים פעם בשבוע<input type="number" step="1000" dir="ltr" data-nhgoal="extra" value="${esc(g.extra||0)}"></label><div class="nh-muted">שנה שעברה (iCount + עוסק מורשה): ${nhCur(NH_LASTYEAR)} לפני מע״מ · רוב המכירות היו במרץ · נספרות הזמנות שאישרת + השדה למעלה</div>
+      <div class="nh-muted">שנה שעברה (iCount + עוסק מורשה): ${nhCur(NH_LASTYEAR)} לפני מע״מ · רוב המכירות היו במרץ · נספרות הזמנות שאישרת</div>
       <div class="nh-big"><span>${nhCur(actual)}</span><em>מתוך ${nhCur(g.goal)}</em><b>${pct}%</b></div>
       <div class="nh-bar"><i style="width:${Math.min(100,pct)}%"></i></div>
       <div class="nh-st" style="color:${ok?"#24573F":"#A1361A"};background:${ok?"#E4F2EA":"#FDE6DE"}">${esc(st)}</div>
