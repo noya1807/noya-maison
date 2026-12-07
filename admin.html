@@ -272,6 +272,11 @@ table tbody tr.click:hover td{background:#F7F3FC}
 @media (max-width:640px){.lrow{flex-wrap:wrap}.lmain{flex-basis:calc(100% - 80px)}.lrow .btn{margin-inline-start:auto}}
 #view.ord-page > .sh{position:sticky;top:var(--hdr,64px);z-index:4;background:rgba(246,243,238,.96);backdrop-filter:blur(6px);padding:8px 0;margin-top:-8px;border-bottom:1px solid var(--line)}
 @media (max-width:640px){.sh > .row{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}.sh > .row > *{flex:0 0 auto}.sh-t h1{font-size:24px}}
+.wh-card{border-radius:22px}.wh-card.wait{border:2px solid #F2C96B;background:#FFF8E6}.wh-card.issue{border-color:#F0B9A9;background:#FDEFEA}.wh-card:not(.wait){background:#FAF8F4}
+.wh-card .btn.gold{background:#2FA36B;border-color:#2FA36B;color:#fff}.wh-cmp figure img{border-radius:16px!important}
+.wh-pop{background:#1B1427;border-radius:18px}
+.cu-av{width:46px;height:46px;border-radius:50%;background:#E3EBFB;color:#1C4199;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;flex:none}
+.cu-acts{display:flex;gap:6px;flex-wrap:wrap}.cu-acts a,.cu-acts button{text-decoration:none}
 </style>
 </head>
 <body>
@@ -2074,18 +2079,26 @@ function customerList(){const groups=[];db.orders.filter(o=>!o.test).filter(o=>o
     return {o:L[0],n:L.length,na:appr.length,total:appr.reduce((t,x)=>t+num(x.gross),0),last:L[0].createdAt,agents:[...new Set(L.map(x=>x.agent).filter(Boolean))],open:L.filter(x=>["pending","quote","lead"].includes(x.status)).length};})
     .sort((a,b)=>b.total-a.total||String(b.last).localeCompare(String(a.last)));}
 function renderCusts(){const all=customerList(),q=custQ.trim().toLowerCase(),L=q?all.filter(c=>[c.o.customer?.org,c.o.customer?.name,c.o.customer?.phone,c.o.customer?.email,...c.agents].join(" ").toLowerCase().includes(q)):all;
+  const yr=String(new Date().getFullYear()),buyers=all.filter(c=>c.na&&String(c.last).slice(0,4)===yr).length,openN=all.filter(c=>c.open).length,tot=all.reduce((t,c)=>t+c.total,0);
+  const ini=c=>{const w=String(c.o.customer?.org||c.o.customer?.name||"?").replace(/["'״׳.]/g,"").trim().split(/\s+/);return (w[0]?.[0]||"")+(w[1]?.[0]||"");};
   $("#view").innerHTML=`<h1>לקוחות</h1><p class="sub">${all.length} לקוחות · לחיצה על לקוח פותחת את הכרטיס שלו, עם כל ההזמנות והזמנה חוזרת</p>
-    <div class="panel row" style="gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px"><span>🔄 <b>לקוחות מ-iCount ליועצות</b> <span class="muted" id="icdSt">…</span></span><button class="btn sm gold" id="icdGo">🔄 סנכרון עכשיו</button></div>
-    <input id="cuQ" placeholder="🔎 חיפוש לקוח, טלפון, יועץ/ת…" value="${esc(custQ)}" style="max-width:420px;margin-bottom:12px">
-    <div class="tablewrap"><table><thead><tr><th>לקוח</th><th class="num">הזמנות</th><th class="num">סה״כ קניות</th><th>הזמנה אחרונה</th><th>יועץ/ת</th><th></th></tr></thead><tbody>
-    ${L.map((c,i)=>`<tr class="click" data-ci="${i}"><td><b>${esc(c.o.customer?.org||c.o.customer?.name||"")}</b>${c.o.customer?.org&&c.o.customer?.name?` <span class="muted">${esc(c.o.customer.name)}</span>`:""}</td><td class="num">${c.na}${c.n>c.na?` <span class="muted">/ ${c.n}</span>`:""}</td><td class="num">${money(Math.round(c.total))}</td><td>${esc(new Date(c.last).toLocaleDateString("he-IL"))}</td><td>${esc(c.agents.join(", "))}</td><td>${c.open?`<span class="pill st-port">${c.open} פתוחות</span>`:""}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">לא נמצאו לקוחות</td></tr>'}</tbody></table></div>`;
+    <div class="cards ord4"><div class="card"><div class="k">👥 לקוחות</div><div class="v">${all.length}</div></div><div class="card"><div class="k">🛍 קנו השנה</div><div class="v">${buyers}</div></div><div class="card" style="background:#FFF1D2;color:#6B4200"><div class="k">📂 עם הזמנות פתוחות</div><div class="v">${openN}</div></div><div class="card" style="background:#DDF1EA;color:#0B4F44"><div class="k">💰 סה״כ קניות</div><div class="v">${nhCur(tot)}</div></div></div>
+    <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><input id="cuQ" placeholder="🔎 חיפוש לקוח, טלפון, יועץ/ת…" value="${esc(custQ)}" style="flex:1 1 280px;max-width:520px;height:44px;font-size:15px">
+      <span class="muted" style="font-size:13px">🔄 לקוחות מ-iCount: <span id="icdSt">…</span></span><button class="btn sm ghost" id="icdGo">🔄 סנכרון עכשיו</button></div>
+    <div class="lrows">${L.slice(0,300).map((c,i)=>{const cu=c.o.customer||{},ph=waPhone(cu.phone);
+      return `<div class="lrow click" data-ci="${i}"><span class="cu-av">${esc(ini(c))}</span><span class="lmain"><b>${esc(cu.org||cu.name||"")}</b>${cu.org&&cu.name?` <span class="muted">· ${esc(cu.name)}</span>`:""}${c.open?` <span class="pill st-port">${c.open} פתוחות</span>`:""}
+        <small>${c.na} הזמנות${c.n>c.na?` (מתוך ${c.n})`:""} · ${nhCur(c.total)} · אחרונה ${esc(new Date(c.last).toLocaleDateString("he-IL"))}${c.agents.length?" · 🧑‍💼 "+esc(c.agents.join(", ")):""}</small></span>
+        <span class="cu-acts">${ph?`<a class="btn sm ghost" href="https://wa.me/${esc(ph)}" target="_blank" rel="noopener" data-stop>💬 וואטסאפ</a><a class="btn sm ghost" href="tel:${esc(cu.phone)}" data-stop>📞</a>`:""}<button class="btn sm" data-cnew="${i}">↻ הזמנה חוזרת</button></span></div>`;}).join("")||nhEmpty("לא נמצאו לקוחות")}
+    ${L.length>300?`<p class="muted">מוצגים 300 הראשונים מתוך ${L.length} – חפשו כדי לצמצם</p>`:""}</div>`;
   const icdSt=j=>{const e=$("#icdSt");if(e)e.textContent=j&&j.at?`${j.total} לקוחות · עודכן ${new Date(j.at).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}${j.total>j.detailed?` · פרטים מלאים ל-${j.detailed} (השאר יושלמו בלילות הקרובים)`:""}${j.total?` · עם טלפון: ${j.withPhone||0} · עם עיר: ${j.withCity||0}`:""} · מתעדכן לבד כל לילה`:"עוד לא סונכרן";};
   api("icclients",{qs:"&st=1"}).then(icdSt).catch(()=>icdSt(null));
   $("#icdGo").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="מסנכרן…";
     try{const j=await api("icclients",{method:"POST",body:{}});if(!j.ok)throw new Error(j.error||"");toast(`✓ ${j.total} לקוחות מ-iCount · ${j.added} חדשים · פרטים ל-${j.details}${j.left?` · עוד ${j.left} יושלמו בסנכרון הבא`:""}`,8000);icdSt(await api("icclients",{qs:"&st=1"}));}
     catch(err){toast("הסנכרון נכשל: "+err.message,8000);}b.disabled=false;b.textContent="🔄 סנכרון עכשיו";};
   $("#cuQ").oninput=e=>{custQ=e.target.value;const p=e.target.selectionStart;renderCusts();const i=$("#cuQ");i.focus();i.setSelectionRange(p,p);};
-  document.querySelectorAll("[data-ci]").forEach(tr=>tr.onclick=()=>customerCard(L[+tr.dataset.ci].o));}
+  document.querySelectorAll("[data-ci]").forEach(tr=>tr.onclick=()=>customerCard(L[+tr.dataset.ci].o));
+  document.querySelectorAll("#view [data-stop]").forEach(a=>a.onclick=e=>e.stopPropagation());
+  document.querySelectorAll("[data-cnew]").forEach(b=>b.onclick=e=>{e.stopPropagation();customerCard(L[+b.dataset.cnew].o);});}
 // ---------- 🏠 "היום": one screen with what needs you now ----------
 function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V||!G||G.length<2||(view==="today"&&!nhClassic())||(view==="orders"&&selOrder)||(view==="ships"&&sel)||(view==="sups"&&sel))return;
   if(V.querySelector(":scope > .subnav[data-grp]"))return;const sub=document.createElement("div");sub.className="subnav";sub.dataset.grp=grp;
@@ -3197,9 +3210,10 @@ function renderWh(){const L=whItems(),wait=L.filter(x=>x.wait),info=L.filter(x=>
       <div class="wh-acts"><button class="btn gold" data-whi="${esc(o.id)}" data-iid="${esc(x.id||x.at)}" data-st="done">✓ טופל</button><button class="btn ghost" data-whr="${esc(o.id)}" data-iid="${esc(x.id||x.at)}">💬 תשובה למחסן</button></div></div>`;
     return `<div class="panel wh-card">${head(it)}<p style="margin:8px 0 6px"><b>${it.kind==="carton"?"📦 הקרטון הגדול הראשון":`🚚 יצאו ${num(x.boxes)} מארזים${num(x.cartons)?` · ${num(x.cartons)} קרטונים`:""}${x.courier?` · ${esc(x.courier)}`:""}`}</b></p><div style="max-width:360px">${photo(x.photo)}</div>
       <div class="wh-acts"><button class="btn ghost" data-whseen="${k}" data-oid="${esc(o.id)}">✓ ראיתי</button></div></div>`;};
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>📸 מהמחסן</h1><p class="sub">כל מה שהמחסן שולח לך במקום אחד. מה שמחכה לך – למעלה, והמחסן לא ממשיך בלעדיו.</p></div><button class="btn ghost" id="whRef">↻ רענון</button></div>
-    <h2>⏳ מחכה לאישור שלך ${wait.length?`<span class="nbadge">${wait.length}</span>`:""}</h2>${wait.length?wait.map(card).join(""):'<div class="ck-ready">✅ אין כרגע שום דבר שמחכה לך מהמחסן</div>'}
-    ${info.length?`<h2 style="margin-top:22px">👀 לידיעה (${info.length}) <button class="btn sm ghost" id="whSeenAll">✓ ראיתי הכול</button></h2>${info.map(card).join("")}`:""}`;
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>מהמחסן</h1><p class="sub">כל מה שהמחסן שולח לך במקום אחד. מה שמחכה לך – למעלה, והמחסן לא ממשיך בלעדיו.</p></div><button class="btn ghost" id="whRef">↻ רענון</button></div>
+    <div class="cards ord4"><div class="card"><div class="k">⏳ מחכה לאישור שלך</div><div class="v">${wait.length}</div></div><div class="card" style="background:#FFF8E6"><div class="k">📸 מארזי דוגמה</div><div class="v">${wait.filter(x=>x.kind==="sample").length}</div></div><div class="card" style="background:#FDE6DE;color:#A1361A"><div class="k">⚠️ בעיות פתוחות</div><div class="v">${wait.filter(x=>x.kind==="issue").length}</div></div><div class="card" style="background:#F1ECE3;color:#3D3328"><div class="k">👀 לידיעה</div><div class="v">${info.length}</div></div></div>
+    <div class="nh-sec" style="margin:4px 4px 10px">● מחכה לאישור שלך <span>· המחסן לא ממשיך בלעדיך</span></div>${wait.length?wait.map(card).join(""):`<div class="panel">${nhEmpty("אין כרגע שום דבר שמחכה לך מהמחסן")}</div>`}
+    ${info.length?`<div class="row" style="justify-content:space-between;margin:22px 4px 10px"><div class="nh-sec" style="margin:0">● לידיעה (${info.length}) <span>· קרטונים ומשלוחים שיצאו</span></div><button class="btn sm ghost" id="whSeenAll">✓ ראיתי הכול</button></div>${info.map(card).join("")}`:""}`;
   const root=$("#view");loadBoxPics(root);
   lazyWhThumbs(root);
   root.querySelectorAll("img[data-whpic]").forEach(im=>im.onclick=()=>{let m=document.getElementById("whPicM");if(m)m.remove();m=document.createElement("div");m.id="whPicM";m.className="askwrap";m.innerHTML=`<div class="askb" style="max-width:860px"><img src="${im.src}" style="width:100%;border-radius:10px" alt=""><div class="row" style="margin-top:10px"><button class="btn" id="whPicX">סגירה</button></div></div>`;document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.id==="whPicX")m.remove();};});
