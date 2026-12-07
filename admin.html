@@ -177,6 +177,39 @@ body:has(#rvOk) .wh-pop{display:none!important}   /* never over the quick review
 .rv .nums div{background:#fff;border:1px solid #eadfcf;border-radius:12px;padding:8px 12px}.rv .nums b{display:block;font-size:20px}.rv .acts{display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:8px;margin-top:14px}
 .rv .acts .btn{min-height:48px}@media (max-width:640px){.rv .acts{grid-template-columns:1fr 1fr}.rv .acts #rvOk{grid-column:1/-1;order:-1}.rv .nums{grid-template-columns:1fr 1fr}}
 details.more-det{margin-top:14px}details.more-det>summary{cursor:pointer;font-weight:700;font-size:16px;padding:6px 0;color:#6b5a4c}
+/* ---- מסך הבית החדש (ריבועים) ---- */
+.nh{display:flex;flex-direction:column;gap:16px;max-width:1360px;margin:0 auto}
+.nh-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.nh-top>div:first-child{flex:1 1 360px}.nh-top h1{margin:0;font-size:34px;font-weight:800}.nh-top p{margin:2px 0 0;color:#5E5470;font-size:16px}
+.nh-acts{display:flex;flex-wrap:wrap;gap:8px}
+.nh-sec{font-size:13px;font-weight:800;color:#7A6F86;letter-spacing:.4px;margin:6px 4px -6px}.nh-sec span{font-weight:500}
+.nh-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.nh-t{border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:11px;box-sizing:border-box;min-width:0;transition:box-shadow .2s}.nh-t:hover{box-shadow:0 14px 30px rgba(42,21,80,.12)}
+.nh-t.span2{grid-column:span 2}
+.nh-hd{display:flex;align-items:center;gap:10px}.nh-ic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.nh-tt{font-size:18px;font-weight:800;flex:1;min-width:0}.nh-n{font-size:13px;font-weight:800;border-radius:999px;padding:3px 11px;white-space:nowrap}
+.nh-it{display:flex;align-items:center;gap:10px;background:#fff;border-radius:15px;padding:9px 10px 9px 12px;font-size:14px;color:#1B1427}
+.nh-it>span{flex:1;line-height:1.35;min-width:0}.nh-it small{display:block;font-size:13px;color:#5E5470}
+.nh-b{border:0;border-radius:11px;min-height:38px;padding:0 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;background:#fff;color:#1B1427}
+.nh-b.big{height:44px;font-size:15px;font-weight:700;border:1px solid #E5DED3}.nh-b.dark{background:#2A1550;color:#fff;border-color:#2A1550}.nh-b:disabled{opacity:.6}
+.nh-ft{margin-top:auto;font-size:14px;font-weight:700;opacity:.85;color:inherit;text-decoration:none}.nh-ft:hover{text-decoration:underline}
+.nh-sub{font-size:13px;font-weight:700}.nh-more{font-size:13px;opacity:.8}.nh-muted{font-size:13px;color:#5E5470}
+.nh-th{width:52px;height:52px;flex:none!important;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#A1361A;text-align:center;overflow:hidden}.nh-th img{width:100%;height:100%;object-fit:cover}
+.nh-dot{width:10px;height:10px;border-radius:50%;flex:none}.nh-tag{font-style:normal;font-size:12px;background:#E4F2EA;color:#24573F;border-radius:6px;padding:1px 6px}
+.nh-sum{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:#CFC3E6;margin-top:auto}.nh-sum b{color:#fff}
+.nh-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:90px}.nh-empty span{width:42px;height:42px;border-radius:50%;background:#E4F2EA;color:#2F6B4F;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.nh-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.nh-big span{font-size:32px;font-weight:800;color:#2A1550}.nh-big em{font-style:normal;font-size:14px;color:#5E5470}.nh-big b{font-size:14px;font-weight:800;color:#2A1550;background:#EEE8F8;border-radius:999px;padding:2px 12px}
+.nh-bar{height:14px;background:#EEE8F8;border-radius:99px;overflow:hidden}.nh-bar i{display:block;height:14px;background:#2A1550;border-radius:99px}
+.nh-st{font-size:15px;font-weight:700;border-radius:12px;padding:10px 12px;line-height:1.5}
+.nh-goal{flex-direction:row;flex-wrap:wrap;gap:24px;padding:22px 24px}.nh-gcol{flex:1 1 340px;display:flex;flex-direction:column;gap:12px;min-width:0}.nh-gcol.wide{flex:1 1 480px}
+.nh-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nh-gl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5E5470}
+.nh-gl input{height:40px;border-radius:11px;border:1px solid #E5DED3;background:#F6F3EE;font:inherit;font-size:15px;font-weight:700;padding:0 10px;box-sizing:border-box;width:100%}.nh-gl input.main{border:2px solid #D9B25F;background:#fff;font-weight:800}
+.nh-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#5E5470}
+.nh-ring{display:flex;align-items:center;gap:14px}.nh-ring>div{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.nh-ring span{width:62px;height:62px;border-radius:50%;background:#EEE8F8;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}.nh-ring p{margin:0;font-size:13px;line-height:1.5}
+.nh-ship{background:#fff;border-radius:15px;padding:12px 14px}.nh-ship .r{display:flex;justify-content:space-between;font-size:14px;gap:6px}.nh-ship .lb{font-size:12px;color:#4A6380;margin-top:4px}.nh-ship .steps{display:flex;gap:4px;margin-top:10px}.nh-ship .steps i{flex:1;height:7px;border-radius:99px}
+.nh-foot{text-align:center;font-size:13px;color:#7A6F86;margin:4px 0 0}.nh-foot a{color:#2A1550}
+#nhT{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#1B1427;color:#fff;border-radius:16px;padding:12px 14px 12px 18px;font-size:15px;z-index:9999;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:92vw}
+@media (max-width:1100px){.nh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.nh-grid{grid-template-columns:minmax(0,1fr)}.nh-t.span2{grid-column:auto}.nh-top h1{font-size:26px}.nh-b{min-height:42px}.nh-g3{grid-template-columns:minmax(0,1fr)}#nhT{bottom:84px}}
 </style>
 </head>
 <body>
@@ -436,7 +469,7 @@ function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
   const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
-  const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
+  const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
   if(_r&&typeof _r.then==='function')_r.then(_sub);else _sub();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
@@ -1989,13 +2022,201 @@ function renderCusts(){const all=customerList(),q=custQ.trim().toLowerCase(),L=q
   $("#cuQ").oninput=e=>{custQ=e.target.value;const p=e.target.selectionStart;renderCusts();const i=$("#cuQ");i.focus();i.setSelectionRange(p,p);};
   document.querySelectorAll("[data-ci]").forEach(tr=>tr.onclick=()=>customerCard(L[+tr.dataset.ci].o));}
 // ---------- 🏠 "היום": one screen with what needs you now ----------
-function renderToday(){
+// ---------- מסך הבית החדש: ריבועים (גרסה 4, דצמבר 2026). המסך הישן נשאר בלחיצה על "תצוגה קלאסית" ----------
+const NH_CURVE=[0.0027,0.0054,0.0081,0.0108,0.0135,0.0162,0.019,0.0217,0.0244,0.0271,0.0298,0.0325,0.0352,0.0379,0.0406,0.0434,0.0461,0.0488,0.0515,0.0542,0.0569,0.0596,0.0623,0.065,0.0677,0.0704,0.0732,0.0759,0.0786,0.0813,0.084,0.0867,0.0894,0.0921,0.0948,0.0976,0.1003,0.103,0.1057,0.1084,0.1111,0.1138,0.1165,0.1192,0.1219,0.1246,0.1273,0.13,0.1327,0.1354,0.1381,0.1409,0.1436,0.1463,0.149,0.1517,0.1544,0.1571,0.1598,0.1639,0.1666,0.1693,0.1734,0.1761,0.1788,0.1815,0.2125,0.2177,0.2449,0.28,0.2826,0.352,0.3683,0.4038,0.4112,0.4185,0.4308,0.4727,0.4997,0.5069,0.5772,0.5962,0.6035,0.6326,0.6719,0.7225,0.7578,0.8653,0.9279,0.9639,0.982,0.9969,0.9916,1.0];   // עונת פסח 2026 (iCount + עוסק מורשה, ₪704,280 לפני מע״מ), לפי ימים לפני ערב החג
+const NH_LASTYEAR=704280;
+const NH_GOAL_DEF={floor:845000,goal:965000,dream:1100000,from:"2027-01-01",to:"2027-04-21"};
+const nhGoal=()=>({...NH_GOAL_DEF,...(db.settings.goal||{})});
+const nhShowTest=()=>{try{return localStorage.getItem("nhTest")==="1";}catch(e){return false;}};
+const nhClassic=()=>!!db.settings.homeClassic;
+const nhCur=v=>"₪"+Math.round(num(v)).toLocaleString("he-IL");
+const nhWho=o=>o.customer?.org||o.customer?.name||o.ref||"";
+const NH_ICON={
+  gift:'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6 1 6-1.5S14 4 12 8"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  coin:'<circle cx="9" cy="9" r="6"/><path d="M15.5 9.5A6 6 0 1 1 9.5 15.5"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  ship:'<path d="M3 17c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M5 14l-1-5h16l-1 5M8 9V5h8v4"/>',
+  spark:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>',
+  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'};
+const nhIc=(k,bg,st)=>`<div class="nh-ic" style="background:${bg}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${st}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NH_ICON[k]}</svg></div>`;
+const nhHd=(k,bg,st,title,n,nStyle,extra)=>`<div class="nh-hd">${nhIc(k,bg,st)}<span class="nh-tt">${title}</span>${n!==""&&n!==undefined?`<span class="nh-n" style="${nStyle}">${n}</span>`:""}${extra||""}</div>`;
+const nhIt=(main,small,btn,lead)=>`<div class="nh-it">${lead||""}<span><b>${main}</b>${small?`<small>${small}</small>`:""}</span>${btn||""}</div>`;
+const nhB=(txt,attr,style)=>`<button type="button" class="nh-b" ${attr} style="${style}">${txt}</button>`;
+const nhFt=(txt,go)=>`<a href="#" class="nh-ft" data-nhgo="${go}">${txt} ←</a>`;
+const nhEmpty=t=>`<div class="nh-empty"><span>✓</span><b>${t}</b></div>`;
+// האישור קורה אחרי 6 שניות – אפשר לבטל בהודעה שלמטה
+let nhPending=null;
+function nhApprove(list){if(!list.length)return;if(nhPending){clearTimeout(nhPending.t);nhPending.run();}
+  const names=list.length===1?nhWho(list[0]):`${list.length} הזמנות`;
+  const run=()=>{list.forEach(o=>{if(o.status==="pending"&&orderChecks(o).ready)approveNow(o);});nhPending=null;nhToast(`✓ ${names} אושרה${list.length>1?"ו":""} · נוצרה הזמנה ב-iCount · עברה למחסן`,4000);try{render();}catch(e){}};
+  nhPending={run,t:setTimeout(run,6000)};
+  nhToast(`⏳ מאשר: ${names}…`,6000,()=>{clearTimeout(nhPending.t);nhPending=null;nhToast("בוטל – ההזמנה נשארה ממתינה",2500);});}
+function nhToast(t,ms,undo){let e=document.getElementById("nhT");if(!e){e=document.createElement("div");e.id="nhT";document.body.appendChild(e);}
+  e.innerHTML=`<span>${esc(t)}</span>${undo?'<button type="button" class="nh-b" style="background:#D9B25F;color:#2A1550">ביטול</button>':""}`;e.hidden=false;
+  if(undo)e.querySelector("button").onclick=()=>{undo();};clearTimeout(nhToast.h);nhToast.h=setTimeout(()=>{e.hidden=true;},ms||3000);}
+// ---------- הגרף של היעד ----------
+function nhGoalData(){const g=nhGoal(),D0=new Date(g.from+"T00:00"),D1=new Date(g.to+"T00:00"),now=new Date(new Date().toDateString());
+  const D=Math.round((D1-D0)/864e5)+1,el=Math.max(0,Math.min(D,Math.round((now-D0)/864e5)+1));
+  const F=d=>{const b=D-d;if(b<=0)return 1;if(b>NH_CURVE.length)return 0;return NH_CURVE[NH_CURVE.length-b];};
+  const inR=o=>{const t=String(o.approvedAt||o.createdAt||"").slice(0,10);return t>=g.from&&t<=g.to;};
+  const actual=db.orders.filter(o=>!o.test&&o.status==="approved"&&inR(o)).reduce((t,o)=>t+num(orderCalc(o).net),0)+num(g.extra);
+  const f=F(el),proj=f>0.02?actual/f:null;return {g,D,el,F,actual,proj};}
+function nhGoalSVG(x){const {g,D,el,F,actual,proj}=x,ymax=Math.max(g.dream,proj||0,g.goal,NH_LASTYEAR)*1.1;
+  const X=d=>Math.round(590-(d/D)*550),Y=v=>Math.round(200-(v/ymax)*180),pts=(fn,a,b,st)=>{const o=[];for(let d=a;d<=b;d+=st||1)o.push(X(d)+","+Y(fn(d)));o.push(X(b)+","+Y(fn(b)));return o.join(" ");};
+  const line=(v,c,w,da,lbl,lc,dy)=>`<line x1="40" y1="${Y(v)}" x2="590" y2="${Y(v)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${da}"/><text x="586" y="${Y(v)+dy}" text-anchor="start" font-size="12" fill="${lc}">${lbl}</text>`;
+  const mx=m=>{const d=Math.round((new Date(g.from.slice(0,4)+"-"+m+"-01T00:00")-new Date(g.from+"T00:00"))/864e5)+1;return d>0&&d<D?`<text x="${X(d)}" y="220" font-size="12" fill="#7A6F86" text-anchor="middle">1.${+m}</text>`:"";};
+  return `<svg viewBox="0 0 600 230" style="width:100%;height:auto;font-family:inherit" role="img" aria-label="גרף התקדמות ליעד">
+    <line x1="40" y1="200" x2="590" y2="200" stroke="#E5DED3"/>
+    ${line(g.dream,"#B9A6DA",1.5,"3 6","✨ חלום "+nhCur(g.dream),"#6B55A0",-7)}${line(g.goal,"#D9B25F",2.5,"7 6","🎯 יעד "+nhCur(g.goal),"#8A6A1F",-7)}${line(g.floor,"#C9C1B4",1.5,"3 6","🪨 רצפה "+nhCur(g.floor),"#6E6480",15)}
+    <polyline points="${pts(d=>NH_LASTYEAR*F(d),0,D)}" fill="none" stroke="#E0A2B6" stroke-width="2"/>
+    <polyline points="${pts(d=>g.goal*F(d),0,D)}" fill="none" stroke="#C9BFDB" stroke-width="2"/>
+    ${proj&&el<D?`<polyline points="${pts(d=>proj*F(d),el,D)}" fill="none" stroke="#2A1550" stroke-width="2.5" stroke-dasharray="4 6" opacity=".5"/>`:""}
+    ${el>0?`<polyline points="${pts(d=>F(el)>0?actual*F(d)/F(el):0,0,el,2)}" fill="none" stroke="#2A1550" stroke-width="4" stroke-linecap="round"/><circle cx="${X(el)}" cy="${Y(actual)}" r="7" fill="#2FA36B" stroke="#fff" stroke-width="3"/>`:""}
+    <text x="590" y="220" font-size="12" fill="#7A6F86" text-anchor="start">${fmtDate(g.from).replace(/ \d{4}$/,"")}</text>${["02","03","04"].map(mx).join("")}<text x="40" y="220" font-size="12" fill="#7A6F86" text-anchor="end">ערב החג 🍷</text></svg>`;}
+function nhGoalTile(){const x=nhGoalData(),{g,D,el,F,actual,proj}=x,pct=Math.round(actual/g.goal*100);
+  let st,ok=true;
+  if(el<=0){const days=Math.round((new Date(g.from+"T00:00")-new Date(new Date().toDateString()))/864e5);st=`העונה מתחילה בעוד ${days} ימים · בשנה שעברה מכרתם ${nhCur(NH_LASTYEAR)} לפני מע״מ`;}
+  else if(!proj)st="עוד מוקדם להעריך לאן הקצב מוביל – בשנה שעברה רוב המכירות היו במרץ";
+  else{ok=proj>=g.goal;const tier=proj>=g.dream?"מעל החלום ✨":proj>=g.goal?"מעל היעד, בדרך לחלום":proj>=g.floor?"מעל הרצפה, מתחת ליעד":"מתחת לרצפה";
+    st=`${ok?"✓":"⚠"} לפי הקצב של שנה שעברה תגיע ל-${nhCur(proj)} – ${tier}${ok?"":` · ליעד חסרים עוד ${nhCur(g.goal-proj)}`}`;}
+  const ly=NH_LASTYEAR*F(el),need=g.goal*F(el);
+  const vs=el>0?`${actual>=ly?"מקדים את שנה שעברה ב-":"מפגר אחרי שנה שעברה ב-"}${nhCur(Math.abs(actual-ly))} · ${actual>=need?"מקדים את הקצב ליעד ב-":"מפגר אחרי הקצב ליעד ב-"}${nhCur(Math.abs(actual-need))}`:`${fmtDate(g.from)} – ${fmtDate(g.to)}`;
+  const inp=(k,l,main)=>`<label class="nh-gl">${l}<input type="number" step="5000" dir="ltr" data-nhgoal="${k}" value="${esc(g[k])}" class="${main?"main":""}"></label>`;
+  return `<div class="nh-t nh-goal" style="background:#fff;border:1px solid #E5DED3">
+    <div class="nh-gcol">${nhHd("target","#2A1550","#D9B25F",`מכירות ${fmtDate(g.from).replace(/ \d{4}$/,"")} – ${fmtDate(g.to).replace(/ \d{4}$/,"")} (ערב פסח)`,"לפני מע״מ","background:#EEE8F8;color:#2A1550")}
+      <div class="nh-g3">${inp("floor","🪨 רצפה")}${inp("goal","🎯 היעד",1)}${inp("dream","✨ חלום")}</div>
+      <div class="nh-muted">שנה שעברה (iCount + עוסק מורשה): ${nhCur(NH_LASTYEAR)} לפני מע״מ · רוב המכירות היו במרץ · נספרות רק הזמנות שאישרת</div>
+      <div class="nh-big"><span>${nhCur(actual)}</span><em>מתוך ${nhCur(g.goal)}</em><b>${pct}%</b></div>
+      <div class="nh-bar"><i style="width:${Math.min(100,pct)}%"></i></div>
+      <div class="nh-st" style="color:${ok?"#24573F":"#A1361A"};background:${ok?"#E4F2EA":"#FDE6DE"}">${esc(st)}</div>
+      <div class="nh-muted">${esc(vs)}</div></div>
+    <div class="nh-gcol wide">${nhGoalSVG(x)}<div class="nh-leg"><span><b style="color:#2A1550">━</b> בפועל</span><span><b style="color:#2A1550;opacity:.5">┅</b> לאן הקצב מוביל</span><span><b style="color:#C9BFDB">━</b> הקצב שצריך ליעד</span><span><b style="color:#E0A2B6">━</b> שנה שעברה באותו זמן לפני פסח</span></div></div></div>`;}
+// ---------- המסך ----------
+function renderToday(){if(nhClassic())return renderTodayClassic();
+  const now=new Date(),D=864e5,S=stockAll(),T=nhShowTest(),vis=o=>T||!o.test,hr=now.getHours(),hi=hr<12?"בוקר טוב":hr<17?"צהריים טובים":"ערב טוב";
+  // הזמנות לאישור
+  const pend=pendingSort(db.orders.filter(o=>o.status==="pending"&&vis(o))).map(o=>{const k=orderChecks(o,S),c=orderCalc(o),low=belowFloor(c);return {o,k,c,low,clean:k.ready&&!low};});
+  const clean=pend.filter(x=>x.clean);
+  const appr=db.orders.filter(o=>o.status==="approved"&&vis(o)),work=appr.filter(o=>fulOf(o)!=="shipped");
+  const outToday=work.filter(o=>ordDays(o)!==null&&ordDays(o)<=0).length,outTom=work.filter(o=>ordDays(o)===1).length;
+  const ordRow=x=>{const o=x.o,dot=!x.k.ready?"#E0522F":x.low?"#E9A21E":"#2FA36B",pic=o.cardImg||(o.types||[]).some(t=>t.cardImg);
+    const sm=[o.agent||"",nhCur(x.c.net),`רווח ${Math.round(x.c.margin*100)}%`,o.date?`יעד ${fmtDate(String(o.date).slice(0,10)).replace(/ \d{4}$/,"")}`:""].filter(Boolean).join(" · ");
+    const warn=!x.k.ready?`<b style="color:#B4471F">${esc(x.k.block[0]?.t||"צריך לסדר")}</b>`:x.low?`<b style="color:#B4471F">מתחת לרצפה (2× עלות)</b>`:"";
+    const ed=o.agEdited?` <em class="nh-tag">שונתה ע״י ${esc(o.agEdited.by||"יועצת")}</em>`:"",tst=o.test?` <em class="nh-tag" style="background:#FFF1D2;color:#6B4200">🧪 תרגול</em>`:"";
+    const btn=x.clean?nhB("✓ אשר",`data-nhok="${esc(o.id)}"`,"background:#2FA36B;color:#fff"):nhB(!x.k.ready?"לסדר":"בדוק מחיר",`data-nhrv="${esc(o.id)}"`,!x.k.ready?"background:#FCD9CD;color:#A1361A":"background:#FBEBC6;color:#6B4200");
+    const thumb=`<span class="nh-th" style="background:${pic?"#E9E1F5":"#FBE4E0"}">${pic?`<img data-nhpic="${esc(o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg)}" alt="">`:"אין<br>תמונה"}</span>`;
+    return `<div class="nh-it">${thumb}<span><b>${esc(nhWho(o))}</b> · ${esc(o.boxes||0)} מארזים${ed}${tst}<small>${esc(sm)}${warn?" · ":""}${warn}</small></span><i class="nh-dot" style="background:${dot}"></i>${btn}</div>`;};
+  const ordersTile=`<div class="nh-t span2" style="background:#2A1550;color:#fff">
+    ${nhHd("gift","#3A2368","#D9B25F","הזמנות לאישור",pend.length,"background:#D9B25F;color:#2A1550",clean.length>1?nhB(`✓ אשר את ${clean.length} הנקיות`,"data-nhall","background:#2FA36B;color:#fff"):"")}
+    ${pend.length?pend.slice(0,4).map(ordRow).join("")+(pend.length>4?`<div class="nh-more">ועוד ${pend.length-4} ממתינות</div>`:""):nhEmpty("אין הזמנות שמחכות לאישור")}
+    <div class="nh-sum"><span><b>${outToday}</b> יוצאות היום</span><span><b>${outTom}</b> מחר</span><span><b>${work.length}</b> בעבודה</span><a href="#" data-nhgo="orders" style="margin-inline-start:auto;color:#D9B25F;font-weight:700">כל ההזמנות ←</a></div></div>`;
+  // מהמחסן
+  const W=(()=>{try{return whItems().filter(x=>x.wait&&vis(x.o));}catch(e){return [];}})();
+  const whTile=`<div class="nh-t" style="background:#FFF1D2;color:#6B4200">${nhHd("cam","#F2B84B","#3A2400","מהמחסן",W.length,"background:#F2B84B;color:#3A2400")}
+    ${W.length?`<div class="nh-sub">המחסן עוצר עד שתאשר</div>`+W.slice(0,2).map(x=>x.kind==="sample"?nhIt(`דוגמת מארז${x.type?" · "+esc(x.type):""}`,`${esc(nhWho(x.o))} · ${esc(x.o.boxes||"")} מארזים`,nhB("לאישור","data-nhgo=\"wh\"","background:#2FA36B;color:#fff")):nhIt(`⚠ ${esc([x.x.name,x.x.qty?x.x.qty+" יח׳":"",x.x.t].filter(Boolean).join(" "))}`,esc(nhWho(x.o)),nhB("לטיפול","data-nhgo=\"wh\"","background:#FBEBC6;color:#6B4200"))).join(""):nhEmpty("אין משהו מהמחסן")}
+    ${nhFt("לכל מה שהגיע מהמחסן","wh")}</div>`;
+  // דורש טיפול (כל מה שלא בהזמנות / מחסן / מלאי)
+  const EX=exceptions().filter(g=>!["whsample","whiss","approve","buy"].includes(g.key)).flatMap(g=>g.items.map(i=>({...i,g})));
+  const attTile=`<div class="nh-t" style="background:#FDE6DE;color:#A1361A">${nhHd("bell","#E0522F","#fff","דורש טיפול",EX.length,"background:#E0522F;color:#fff")}
+    ${EX.length?EX.slice(0,3).map(x=>nhIt(`${x.g.icon} ${esc(x.g.title.split("–")[0].trim())}`,esc(x.t),nhB("פתיחה",`data-nho="${esc(x.o.id)}"`,"background:#FCD9CD;color:#A1361A"))).join(""):nhEmpty("שום דבר לא תקוע")}
+    ${EX.length>3?`<div class="nh-more">ועוד ${EX.length-3}</div>`:""}</div>`;
+  // כסף
+  const wk=appr.filter(o=>!o.test&&now-new Date(o.approvedAt||o.createdAt)<7*D),wNet=wk.reduce((t,o)=>t+num(orderCalc(o).net),0),wProf=wk.reduce((t,o)=>t+num(orderCalc(o).profit),0);
+  const prevNet=appr.filter(o=>!o.test&&(()=>{const a=now-new Date(o.approvedAt||o.createdAt);return a>=7*D&&a<14*D;})()).reduce((t,o)=>t+num(orderCalc(o).net),0);
+  const trend=prevNet>0?Math.round((wNet/prevNet-1)*100):null;
+  const unpaid=appr.filter(o=>!o.test&&(o.icountDocs||[]).some(d=>["invoice","deal","invrec"].includes(d.doctype))&&!o.paid?.full),unpaidSum=unpaid.reduce((t,o)=>t+Math.max(0,num(o.gross)-num(o.paid?.sum)),0);
+  const noInv=appr.filter(o=>!o.test&&fulOf(o)==="shipped"&&!(o.icountDocs||[]).some(d=>["invoice","invrec"].includes(d.doctype)));
+  const moneyTile=`<div class="nh-t span2" style="background:#DDF1EA;color:#0B4F44">${nhHd("coin","#0E5E52","#fff","כסף","השבוע","background:#CDEBE0;color:#0B4F44")}
+    <div class="nh-big" style="color:#0B4F44"><span>${nhCur(wNet)}</span>${trend!==null?`<b style="background:#CDEBE0;color:#1E8A6E">${trend>=0?"▲":"▼"} ${Math.abs(trend)}%</b>`:""}<em>מכירות לפני מע״מ · רווח גולמי ${wNet?Math.round(wProf/wNet*100):0}%</em></div>
+    ${noInv.length?nhIt(`${noInv.length} הזמנות יצאו ועוד אין חשבונית`,esc(noInv.slice(0,3).map(nhWho).join(" · "))+" – מחכות שתחליט מתי להפיק",nhB("פתיחה",`data-nho="${esc(noInv[0].id)}"`,"background:#CDEBE0;color:#0B4F44")):""}
+    ${unpaid.length?nhIt(`${nhCur(unpaidSum)} לגבייה`,`${unpaid.length} הזמנות עם חשבונית שעוד לא שולמו`,nhB("לגבייה","data-nhgo=\"recv\"","background:#CDEBE0;color:#0B4F44")):nhIt("✓ אין חובות פתוחים","")}
+    ${nhFt("כל הכסף","cash")}</div>`;
+  // לקוחות
+  const FU=followups();
+  const custTile=`<div class="nh-t" style="background:#E3EBFB;color:#1C4199">${nhHd("users","#2353C0","#fff","לקוחות",customerList().length,"background:#2353C0;color:#fff")}
+    <div class="nh-sub">מעקבים להיום</div>${FU.length?FU.slice(0,2).map(f=>nhIt(esc(nhWho(f.o)),esc(f.why),nhB("פתיחה",`data-nho="${esc(f.o.id)}"`,"background:#D3E0FA;color:#1C4199"))).join(""):nhEmpty("אין מעקבים להיום")}
+    ${nhFt(FU.length>2?`ועוד ${FU.length-2}`:"כל הלקוחות","custs")}</div>`;
+  // קיבולת לחג (מההגדרות: "השעון לחג")
+  const se=db.settings.season||{},cap=num(se.capacity),from=se.from||"",bx=db.orders.filter(o=>!o.test&&["pending","approved"].includes(o.status)&&(!from||String(o.createdAt).slice(0,10)>=from)).reduce((t,o)=>t+num(o.boxes),0);
+  const cp=cap?Math.min(100,Math.round(bx/cap*100)):0,dd=se.date?daysTo(se.date):null;
+  const seasonTile=`<div class="nh-t" style="background:#EEE8F8;color:#2A1550">${nhHd("cal","#2A1550","#D9B25F",esc(se.name||"החג הבא"),dd!==null&&dd>=0?`${dd} ימים`:"","background:#2A1550;color:#D9B25F")}
+    ${cap?`<div class="nh-ring"><div style="background:conic-gradient(#2A1550 0 ${cp}%,#DCD2EE ${cp}% 100%)"><span>${cp}%</span></div><p>מהקיבולת כבר הוזמן<br><b>${bx.toLocaleString("he-IL")}</b> מתוך ${cap.toLocaleString("he-IL")} מארזים</p></div>`:`<div class="nh-sub">עוד לא הוגדרה קיבולת לחג</div>`}
+    ${se.deadline?nhIt("הזמנות לחג נסגרות",`${fmtDate(se.deadline)}${daysTo(se.deadline)>=0?` · בעוד ${daysTo(se.deadline)} ימים`:""}`):""}
+    ${nhFt("עדכון בהגדרות","settings")}</div>`;
+  // להזמין מספק
+  const BR=buyRows(S).filter(r=>r.orders.some(vis));
+  const buyTile=`<div class="nh-t" style="background:#FBE4EC;color:#8F2A4E">${nhHd("box","#B83A63","#fff","להזמין מספק",BR.length,"background:#B83A63;color:#fff")}
+    ${BR.length?BR.slice(0,2).map((r,i)=>nhIt(esc(r.name),`${r.short?`חסרים ${r.short} · `:""}${r.orders.length} הזמנות${r.transit?` · בדרך ${r.transit}`:""}`,nhB("הזמנתי",`data-nhbuy="${i}"`,"background:#F8D2DE;color:#8F2A4E"))).join(""):nhEmpty("לא חסר כלום להזמנות הפתוחות")}
+    ${nhFt(BR.length>2?`ועוד ${BR.length-2}`:"מלאי","stock")}</div>`;
+  // מוצרים
+  const miss=db.products.filter(p=>!p.internal&&!p.notForSale&&(!(num(p.salePrice)>0)||!(costOf(p.sku)>0)));
+  const prodTile=`<div class="nh-t" style="background:#F1ECE3;color:#3D3328">${nhHd("tag","#3D3328","#F1ECE3","מוצרים",db.products.length,"background:#3D3328;color:#F1ECE3")}
+    ${miss.length?miss.slice(0,2).map(p=>nhIt(esc(p.name||p.sku),!(num(p.salePrice)>0)?"חסר מחיר מכירה":"חסרה עלות",nhB("השלם","data-nhgo=\"prods\"","background:#E6DECF;color:#3D3328"))).join(""):nhEmpty("לכל המוצרים יש מחיר ועלות")}
+    ${nhFt(miss.length>2?`ועוד ${miss.length-2}`:"כל המוצרים","prods")}</div>`;
+  // מכולות
+  const SH=db.shipments.filter(s=>s.status!=="wh").sort((a,b)=>String(a.eta||"9").localeCompare(String(b.eta||"9"))),s0=SH[0];
+  const due=db.shipments.flatMap(s=>{try{return shipPayments(s).open.map(r=>({...r,s,due:s.due?.[r.k]||""}));}catch(e){return [];}}).filter(r=>r.k!=="vat").sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"))[0];
+  const si=s0?STATUSES.findIndex(x=>x[0]===s0.status):-1;
+  const shipTile=`<div class="nh-t span2" style="background:#E2EAF3;color:#12304F">${nhHd("ship","#12304F","#9CC6F0","מכולות ויבוא",SH.length?`${SH.length} בדרך`:"","background:#12304F;color:#fff")}
+    ${s0?`<div class="nh-ship"><div class="r"><b>${esc(s0.name||s0.ref||"מכולה")}</b><span>${s0.eta?"מגיעה "+fmtDate(s0.eta):"בלי תאריך הגעה"}</span></div>
+      <div class="steps">${STATUSES.map((x,i)=>`<i style="background:${i<=si?"#2B6CB0":"#C9D8EA"}"></i>`).join("")}</div>
+      <div class="r lb">${STATUSES.map((x,i)=>`<span style="${i===si?"font-weight:800;color:#12304F":""}">${x[1]}${i===si?" ●":""}</span>`).join("")}</div></div>`:nhEmpty("אין מכולות בדרך")}
+    ${due?nhIt(`תשלום: ${esc(due.label)}`,`${nhCur(due.amount)} · ${esc(due.s.name||"")}${due.due?` · עד ${fmtDate(due.due)}`:""}`,nhB("פתיחה",`data-nhsh="${esc(due.s.id)}"`,"background:#D3E0EE;color:#12304F")):""}
+    ${nhFt("כל המכולות","ships")}</div>`;
+  // צוות ה-AI · יועצות · בונה
+  const aiTile=`<div class="nh-t span2" style="background:#1B1427;color:#fff">${nhHd("spark","#2A1550","#D9B25F","צוות ה-AI","","")}
+    <div class="nh-sub" style="color:#C9C1D6">המלצות השבוע של המנכ״ל ה-AI ושל המנהלים, והקריאייטיבים שמחכים לאישור שלך</div>
+    ${nhIt("פתיחת חדר הבקרה של צוות ה-AI","כל ההמלצות במקום אחד",nhB("פתח","data-nhgo=\"cc\"","background:#2A1550;color:#fff"))}</div>`;
+  const mon=now.toISOString().slice(0,7),ag={};db.orders.filter(o=>!o.test&&o.status==="approved"&&String(o.approvedAt||o.createdAt).slice(0,7)===mon).forEach(o=>{const a=o.agent||"משה";(ag[a]??={n:0,s:0}).n++;ag[a].s+=num(orderCalc(o).net);});
+  const agTile=`<div class="nh-t" style="background:#E4F2EA;color:#24573F">${nhHd("person","#2F6B4F","#fff","יועצות · החודש","","")}
+    ${["אפרת","ליגי","משה"].map(a=>nhIt(a,`${nhCur(ag[a]?.s||0)} · ${ag[a]?.n||0} הזמנות`)).join("")}${nhFt("עמלות","agents")}</div>`;
+  const bTile=`<div class="nh-t" style="background:#D9B25F;color:#2A1550">${nhHd("grid","#2A1550","#D9B25F","בונה המארזים","","")}
+    <div class="nh-sub">לפתוח את הבונה ולבנות מארז או הזמנה</div><a href="/" target="_blank" rel="noopener" class="nh-ft">פתיחת הבונה ↗</a></div>`;
+  const waiting=pend.length+W.length+EX.length;
+  $("#view").innerHTML=`<div class="nh">
+    <div class="nh-top"><div><h1>${hi}${whoAmI()?", "+esc(whoAmI()):""}</h1><p>${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · ${waiting?`${waiting} דברים מחכים לך · המחסן וההזמנות קודם`:"הכל זורם ✓"}</p></div>
+      <div class="nh-acts"><button type="button" class="nh-b big dark" data-nhnew>+ הזמנה חדשה</button><button type="button" class="nh-b big" data-nhgo="custs">לקוחות</button><button type="button" class="nh-b big" data-nhgo="prods">+ מוצר</button>
+        <button type="button" class="nh-b big" data-nhtest style="${T?"background:#FFF1D2;color:#6B4200":""}">🧪 הזמנות תרגול ${T?"מוצגות":"מוסתרות"}</button></div></div>
+    <div class="nh-sec">● דורש אותך עכשיו <span>· מסודר לפי מי מחכה לך</span></div>
+    <div class="nh-grid">${[[W.length,whTile],[1,ordersTile],[EX.length,attTile]].sort((a,b)=>(b[0]?1:0)-(a[0]?1:0)).map(x=>x[1]).join("")}</div>
+    <div class="nh-sec">● היעד שלי · עונת פסח</div>${nhGoalTile()}
+    <div class="nh-sec">● כסף ולקוחות</div><div class="nh-grid">${moneyTile}${custTile}${seasonTile}</div>
+    <div class="nh-sec">● מלאי ויבוא</div><div class="nh-grid">${buyTile}${prodTile}${shipTile}</div>
+    <div class="nh-sec">● צמיחה וצוות</div><div class="nh-grid">${aiTile}${agTile}${bTile}</div>
+    <p class="nh-foot">טיפ: ספרות 1–9 במקלדת פותחות את המסכים · <a href="#" data-nhclassic>לתצוגה הקלאסית</a></p></div>`;
+  // חיבור הכפתורים
+  const V=$("#view"),go=v=>{view=v;sel=null;selOrder=null;render();};
+  V.querySelectorAll("[data-nhgo]").forEach(b=>b.onclick=e=>{e.preventDefault();go(b.dataset.nhgo);});
+  V.querySelectorAll("[data-nho]").forEach(b=>b.onclick=()=>openOrder(b.dataset.nho));
+  V.querySelectorAll("[data-nhsh]").forEach(b=>b.onclick=()=>{view="ships";sel=b.dataset.nhsh;selOrder=null;render();});
+  V.querySelectorAll("[data-nhrv]").forEach(b=>b.onclick=()=>{view="orders";ordFilter="pending";selOrder=null;render();reviewMode(b.dataset.nhrv);});
+  V.querySelectorAll("[data-nhok]").forEach(b=>b.onclick=()=>{const o=db.orders.find(x=>x.id===b.dataset.nhok);if(o){b.disabled=true;b.textContent="⏳";nhApprove([o]);}});
+  const all=V.querySelector("[data-nhall]");if(all)all.onclick=async()=>{if(await askC(`לאשר את ${clean.length} ההזמנות הנקיות?\n${clean.map(x=>"• "+nhWho(x.o)).join("\n")}`))nhApprove(clean.map(x=>x.o));};
+  V.querySelectorAll("[data-nhbuy]").forEach(b=>b.onclick=()=>{const r=BR[+b.dataset.nhbuy];if(!r)return;r.orders.forEach(o=>{(o.buy??={})[r.key]={at:new Date().toISOString(),by:whoAmI()||"משה"};logAct(o,"🛒 סומן שהוזמן: "+r.name);});touch();toast("✓ סומן שהוזמן: "+r.name);render();});
+  V.querySelector("[data-nhtest]").onclick=()=>{try{localStorage.setItem("nhTest",T?"0":"1");}catch(e){}render();};
+  V.querySelector("[data-nhclassic]").onclick=e=>{e.preventDefault();db.settings.homeClassic=true;touch();render();};
+  V.querySelector("[data-nhnew]").onclick=()=>window.open("/?agent="+encodeURIComponent(whoAmI()||"משה"),"_blank","noopener");
+  V.querySelectorAll("[data-nhgoal]").forEach(inp=>inp.onchange=()=>{const v=Math.round(num(inp.value));if(!(v>0))return;db.settings.goal={...nhGoal(),[inp.dataset.nhgoal]:v};touch();render();});
+  V.querySelectorAll("img[data-nhpic]").forEach(async im=>{const s=await picOf(im.dataset.nhpic);if(s)im.src=s;else im.remove();});
+}
+// ספרות 1–9 פותחות מסכים (רק במסך הבית, לא בזמן הקלדה)
+document.addEventListener("keydown",e=>{if(view!=="today"||nhClassic()||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  const m={"1":"wh","2":"orders","3":"cash","4":"custs","5":"stock","6":"prods","7":"ships","8":"cc","9":"agents"}[e.key];if(m){e.preventDefault();view=m;sel=null;selOrder=null;render();}});
+
+function renderTodayClassic(){
   const now=new Date(),D=864e5,appr=db.orders.filter(o=>!o.test).filter(o=>o.status==="approved"),pend=db.orders.filter(o=>!o.test).filter(o=>o.status==="pending");
   const work=appr.filter(o=>fulOf(o)!=="shipped"),out=work.filter(o=>{const d=ordDays(o);return fulOf(o)==="ready"||(d!==null&&d<=1);}).sort((a,b)=>(ordDays(a)??99)-(ordDays(b)??99));
   const unpaid=appr.filter(o=>(o.icountDocs||[]).some(d=>["invoice","deal"].includes(d.doctype))&&!o.paid?.full),unpaidSum=unpaid.reduce((t,o)=>t+Math.max(0,num(o.gross)-num(o.paid?.sum)),0);
   const week=appr.filter(o=>now-new Date(o.approvedAt||o.createdAt)<7*D),wNet=week.reduce((t,o)=>t+num(orderCalc(o).net),0),wProfit=week.reduce((t,o)=>t+num(orderCalc(o).profit),0);
   const L=followups(),hr=now.getHours(),hi=hr<12?"בוקר טוב":hr<17?"צהריים טובים":"ערב טוב";
-  $("#view").innerHTML=`<h1>${hi}${whoAmI()?" "+esc(whoAmI()):""} 👋</h1><p class="sub">${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · מה שצריך אותך היום, במקום אחד</p>
+  $("#view").innerHTML=`<div style="text-align:left;margin-bottom:-8px"><button class="btn sm gold" data-nhnewview>✨ למסך הריבועים החדש</button></div><h1>${hi}${whoAmI()?" "+esc(whoAmI()):""} 👋</h1><p class="sub">${esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))} · מה שצריך אותך היום, במקום אחד</p>
     <div class="cards">
       <div class="card click" data-tgo="pending"><div class="k">⏳ ממתינות לאישור</div><div class="v">${pend.length}</div><div class="k">${money(Math.round(pend.reduce((t,o)=>t+num(o.gross),0)))}</div></div>
       <div class="card click" data-tgo="work"><div class="k">📦 בעבודה</div><div class="v">${work.length}</div><div class="k">${work.reduce((t,o)=>t+num(o.boxes),0).toLocaleString("he-IL")} מארזים</div></div>
@@ -2007,6 +2228,7 @@ function renderToday(){
     <h2>🚚 יוצא היום ומחר</h2>${out.length?`<div class="tablewrap"><table><thead><tr><th>לקוח</th><th>מס׳</th><th class="num">מארזים</th><th>אספקה</th><th>מתי</th><th>שלב</th></tr></thead><tbody>${out.map(o=>`<tr class="click" data-oid="${esc(o.id)}"><td><b>${esc(o.customer?.org||o.customer?.name||"")}</b></td><td class="sku">${esc(o.ref||"")}</td><td class="num">${esc(o.boxes)}</td><td>${esc(DLV_SHORT[o.dlvMode]||"")}</td><td>${urgPill(o)||"—"}</td><td><span class="pill ${fulLabel(o)[1]}">${fulLabel(o)[0]}</span></td></tr>`).join("")}</tbody></table></div>`:'<div class="panel muted">אין משלוחים להיום ומחר.</div>'}
     <h2>📊 השבוע</h2><div class="cards"><div class="card"><div class="k">הזמנות שאושרו (7 ימים)</div><div class="v">${week.length}</div></div><div class="card"><div class="k">מכירות לפני מע״מ</div><div class="v">${money(Math.round(wNet))}</div></div><div class="card"><div class="k">רווח גולמי</div><div class="v">${money(Math.round(wProfit))}</div><div class="k">${wNet?Math.round(wProfit/wNet*100):0}%</div></div></div>`;
   document.querySelectorAll("[data-tgo]").forEach(c=>c.onclick=()=>{ordFilter=c.dataset.tgo;view="orders";selOrder=null;render();});
+  document.querySelectorAll("[data-nhnewview]").forEach(b=>b.onclick=()=>{db.settings.homeClassic=false;touch();render();});
   document.querySelectorAll("[data-oid]").forEach(tr=>tr.onclick=()=>openOrder(tr.dataset.oid));
   bindFollowups(L);}
 // ---------- who works on this computer (for the activity log) ----------
