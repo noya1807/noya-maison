@@ -271,6 +271,12 @@ function custText(o, f) {
   if (f === "shipped") return o.dlvMode === "pickup" ? `${hi}\nתודה שאספת את ההזמנה ${o.ref} ✓ שיהיה בהצלחה עם המתנות!${sign}`
     : `${hi}\nההזמנה ${o.ref}${org} יצאה למשלוח 🚚\n${["indiv", "vip"].includes(o.dlvMode) ? "כל מארז יגיע ישירות למקבל שלו." : "נעדכן אם יהיה צורך בתיאום מול איש הקשר."}${sign}`;
   return ""; }
+// a short confirmation to the customer (only when an e-mail was given and a sending domain is set up in Resend – otherwise nothing happens)
+async function custConfirmMail(o) {
+  const c = o.customer || {}, to = String(c.email || o.email || "").trim(); if (!to) return { ok: false };
+  const first = String(c.name || "").trim().split(" ")[0];
+  const text = `שלום${first ? " " + first : ""},\n\nתודה! ההזמנה שלכם התקבלה אצלנו ✓\nמספר הזמנה: ${o.ref}\n\nיועץ/ת המארזים יחזרו אליכם תוך יום עסקים לאישור סופי, ורק אחריו ההזמנה נכנסת לייצור.\n\nלכל שאלה: 054-3219070 · moshe@noyaglobal.com\n\nבאהבה,\nנויה במתנה 💜\n"לא הכמות שאנחנו נותנים היא שקובעת, אלא כמות האהבה שאנחנו מכניסים לתוך הנתינה."`;
+  return sendCustMail(to, `ההזמנה ${o.ref} התקבלה – נויה במתנה`, text); }
 async function sendCustMail(to, subject, text) {
   to = String(to || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || !text) return { ok: false, error: "חסר מייל או תוכן" };
   const key = process.env.RESEND_API_KEY; if (!key) return { ok: false, error: "חסר RESEND_API_KEY" };
@@ -667,7 +673,7 @@ export default async function handler(req, res) {
       if (o.kind === "call") { if (!okSlot(o.slot)) { res.status(400).json({ error: "bad slot" }); return; } if (!(await takeSlot(o.slot))) { res.status(409).json({ error: "taken" }); return; } }   // load test: validated, never stored or mailed
       await put(`${INBOX_PREFIX}${String(o.ref).replace(/[^A-Z0-9-]/gi, "")}.bin`, encrypt(Buffer.from(JSON.stringify(o))), { access: "public", contentType: "application/octet-stream", addRandomSuffix: true });
       if (o.kind === "call") await callMail(o).catch(() => {});
-      else if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); await orderPush(o).catch(() => {}); }
+      else if (o.kind !== "lead" && o.kind !== "addr" && !mailedRefs.has(o.ref)) { mailedRefs.add(o.ref); if (mailedRefs.size > 2000) mailedRefs.clear(); await orderMail(o).catch(() => {}); if (!o.test) await custConfirmMail(o).catch(() => {}); await orderPush(o).catch(() => {}); }
       res.status(200).json({ ok: true }); return;
     }
     if (a === "showcase" && req.method === "GET") {   // public, read by every builder visit

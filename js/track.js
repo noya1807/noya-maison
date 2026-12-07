@@ -16,15 +16,15 @@
   function banner() {
     var b = document.createElement("div");
     b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "הודעה על עוגיות");
-    b.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;max-width:560px;margin:auto;background:#fffaf3;color:#4a2f22;border:1px solid #e2d3c0;border-radius:16px;box-shadow:0 12px 30px -12px rgba(74,47,34,.45);padding:14px 16px;font:15px/1.5 Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
+    b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;margin:0;background:#fffaf3;color:#4a2f22;border-top:1px solid #e2d3c0;border-radius:0;box-shadow:0 -6px 18px -10px rgba(74,47,34,.35);padding:7px 12px;font:13px/1.4 Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
     b.innerHTML = '<span style="flex:1 1 260px">אנחנו משתמשים בעוגיות כדי להבין איך משתמשים באתר ולשפר אותו. <a href="https://www.noyaglobal.com/%D7%9E%D7%93%D7%99%D7%A0%D7%99%D7%95%D7%AA-%D7%A4%D7%A8%D7%98%D7%99%D7%95%D7%AA" target="_blank" rel="noopener" style="color:#4a2f22">מדיניות פרטיות</a></span>' +
-      '<button type="button" data-v="yes" style="font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 18px;background:#cfab6c;color:#4a2f22;cursor:pointer">מאשר</button>' +
-      '<button type="button" data-v="no" style="font:inherit;border:1.5px solid #cfab6c;border-radius:99px;padding:7px 16px;background:#fff;color:#4a2f22;cursor:pointer">רק הכרחיות</button>';
+      '<button type="button" data-v="yes" style="font:inherit;font-weight:700;border:0;border-radius:99px;padding:5px 14px;background:#cfab6c;color:#4a2f22;cursor:pointer">מאשר</button>' +
+      '<button type="button" data-v="no" style="font:inherit;border:1.5px solid #cfab6c;border-radius:99px;padding:4px 12px;background:#fff;color:#4a2f22;cursor:pointer">רק הכרחיות</button>';
     b.addEventListener("click", function (e) { var v = e.target.getAttribute && e.target.getAttribute("data-v"); if (!v) return; put(v); if (v === "yes") grant(); b.remove(); });
     document.body.appendChild(b);
   }
   var c = get();
-  if (c === "yes") grant(); else if (!c) { if (document.body) banner(); else document.addEventListener("DOMContentLoaded", banner); }
+  if (c === "yes") grant(); else if (!c) { var shown = false, later = function () { if (shown) return; shown = true; removeEventListener("scroll", onS); banner(); }, onS = function () { if (scrollY > 400) later(); }; addEventListener("scroll", onS, { passive: true }); setTimeout(later, 12000); }
 
   // ---- events ----
   document.addEventListener("click", function (e) {

@@ -1369,6 +1369,23 @@ body.sheet-open .share-fab{display:none}
 .sh-qr p{max-width:330px;margin:0 auto 10px!important}.sh-dl{border:0;background:none;color:#8a6a48;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .sh-tag{font-size:12.5px!important;color:#6d3f94!important;font-weight:700;margin:10px 0 0!important}.sh-tip{font-size:12px!important;color:#8a7a6c!important;margin:10px 0 0!important;line-height:1.45}.sh-r button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid #ece4da;background:#fbf8f4;border-radius:14px;padding:13px 8px;font:inherit;font-weight:800;font-size:15px;color:#2b1a10;cursor:pointer}
 .sh-r button:hover{border-color:#c9a45c}.sh-x{position:absolute;top:10px;left:12px;border:0;background:none;font-size:18px;color:#8a7a6c;cursor:pointer}
+/* שיפורי הבונה אחרי סקירה */
+.steps span{cursor:pointer;white-space:nowrap!important;flex:0 0 auto}.steps{flex-wrap:nowrap}.steps span.done{border-color:#cfab6c;color:#8a6a2f}.steps span.done::before{content:"✓ "}
+@media (max-width:760px){.steps{display:flex!important;order:9;flex:1 1 100%;overflow-x:auto;gap:5px;font-size:12px;margin:6px 0 0;scrollbar-width:none}.steps span{padding:3px 9px}}
+.grid-more{display:block;margin:16px auto 6px;border:1.5px solid #cfab6c;background:#fffaf3;color:#4a2f22;font:inherit;font-weight:700;font-size:16px;border-radius:99px;padding:12px 26px;cursor:pointer}.grid-more small{display:block;font-weight:400;font-size:12.5px;color:#7a5a48}
+.pk-ask{position:fixed;inset:0;z-index:9999;background:rgba(40,25,18,.45);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.pk-ask-b{background:#fffaf3;border-radius:20px;padding:20px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}.pk-ask-b b{font-size:19px}.pk-ask-b p{margin:8px 0 14px;line-height:1.55}
+.pk-ask-r{display:flex;gap:8px;flex-wrap:wrap}.pk-ask-r button{flex:1 1 160px;min-height:46px}
+@media (min-width:761px){.pk-ask{align-items:center}}
+.send-main #sendMain{width:100%;min-height:54px;font-size:18px}
+.send-alt{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;margin:10px 0 4px;font-size:14px;color:#7a5a48}
+.send-alt .linkish{background:none;border:0;padding:4px 2px;font:inherit;color:#4a2f22;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.vat-later{display:flex;align-items:center;gap:6px;font-size:13px;color:#7a5a48;margin-top:4px;font-weight:400}.vat-later input{width:auto}
+/* 2 – בסיכום: פעולות משניות כשורה קטנה */
+#sumView .sum-box .save-box,#sumView .sum-box .call-btn{display:inline-flex;flex-direction:column;align-items:flex-start;width:auto;font-size:14px;padding:8px 14px;margin:6px 4px 0 0;min-height:0}
+#sumView .sum-box .save-box small,#sumView .sum-box .call-btn small{font-size:11.5px}
+/* 10 – אורי: בסיכום לא מסיחים; הכרטיס מופיע במסך התודה אחרי ההזמנה */
+#sumView .ori-sc{display:none!important}
 </style>
 <style id="lux">
 /* ===== LUX PREVIEW: quiet luxury layer (visual only) ===== */
@@ -1605,7 +1622,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
         <label>ארגון / חברה *<input id="fOrg" required autocomplete="organization"></label>
       </div>
       <div class="f2">
-        <label><span id="fVatLbl">ח.פ / עוסק מורשה *</span><input id="fVat" required inputmode="numeric" maxlength="9" dir="ltr" placeholder="9 ספרות" autocomplete="off"></label>
+        <label><span id="fVatLbl">ח.פ / עוסק מורשה *</span><input id="fVat" required inputmode="numeric" maxlength="9" dir="ltr" placeholder="9 ספרות" autocomplete="off"><span class="vat-later"><input type="checkbox" id="fVatLater"> אשלים בהמשך</span></label>
         <span></span>
       </div>
       <label class="agent-row" id="agentRow">יועץ/ת המארזים שלכם / איך הגעתם אלינו? *
@@ -1669,11 +1686,8 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
         <label>מה השתנה? <span class="opt">(לא חובה – משה יראה גם את כל השינויים מסומנים)</span><input id="agNote" maxlength="300" placeholder="למשל: הלקוח ביקש להוסיף 20 מארזים"></label>
         <button type="button" class="go" id="agSave">💾 שמירת העדכון</button>
       </div>
-      <div class="send">
-        <button type="button" class="go" id="sendMail">✉ שליחה במייל</button>
-        <button type="button" class="wa" id="sendWa">שליחה בוואטסאפ</button>
-      </div>
-      <button type="button" class="ghost small" id="copyOrder">העתקת פרטי ההזמנה</button>
+      <div class="send send-main"><button type="button" class="go" id="sendMain">שליחת ההזמנה ✓</button></div>
+      <div class="send-alt"><span>או:</span><button type="button" class="linkish" id="sendWa">שליחה בוואטסאפ</button><button type="button" class="linkish" id="sendMail">שליחה במייל</button><button type="button" class="linkish" id="copyOrder">העתקת הפרטים</button></div>
     </form>
   </section>
 </main>
@@ -3641,6 +3655,7 @@ async function saveLead(){const nm=$("lName").value.trim(),ph=$("lPhone").value.
 
 function setStep(n){[...$("steps").children].forEach((s,i)=>s.classList.toggle("on",i===n));}
 function showView(v){
+  if($("luxHero"))$("luxHero").hidden=v!=="build";
   $("buildView").hidden=v!=="build";$("intro").hidden=v!=="build";$("sumView").hidden=v!=="sum";$("doneView").hidden=v!=="done";$("admView").hidden=v!=="admin";
   $("bar").style.display=v==="build"?"":"none";document.body.classList.toggle("v-build",v==="build");$("steps").style.visibility=v==="admin"?"hidden":"";setStep(v==="build"?0:v==="sum"?1:2);
   sheet.classList.remove("open");scrim.classList.remove("open");window.scrollTo(0,0);
@@ -3822,7 +3837,7 @@ function renderQty(){
   $("minMsg").innerHTML=noP?`המחיר הסופי יישלח אליכם בהצעת מחיר. מינימום הזמנה: ${ils(MIN)}`:ok?`✓ ההזמנה עומדת במינימום של ${ils(MIN)}`
     :`חסרים ${ils(MIN-sum)} להזמנת מינימום של ${ils(MIN)}. <button type="button" id="toMin">${need} מארזים${BTYPES?` מסוג "${esc(BTYPES[btCur].name)}"`:""} יעמדו במינימום</button>`;
   $("toMin")&&($("toMin").onclick=()=>{boxes=need;renderQty();});
-  ["sendMail","sendWa","copyOrder","agSendMoshe","agSendCust"].forEach(i=>{if(!$(i))return;$(i).disabled=!canSend;$(i).title=canSend?"":"ההזמנה צריכה להגיע למינימום"});
+  ["sendMain","sendMail","sendWa","copyOrder","agSendMoshe","agSendCust"].forEach(i=>{if(!$(i))return;$(i).disabled=!canSend;$(i).title=canSend?"":"ההזמנה צריכה להגיע למינימום"});
   renderMulti();try{renderAg();}catch(e){}
 }
 // summary: one table with every box type in the order (only in multi mode)
@@ -3850,7 +3865,7 @@ const FCHECK={
   fName:v=>v.trim()?"":"נא למלא שם מלא",
   fPhone:v=>/^(\+?972|0)\d{8,9}$/.test(v.replace(/[^\d+]/g,""))?"":"נא למלא מספר טלפון תקין",
   fOrg:v=>v.trim()?"":"נא למלא את שם הארגון או החברה",
-  fVat:v=>(agOn()&&!v.trim())||/^\d{8,9}$/.test(v.replace(/\D/g,""))?"":"נא למלא ח.פ או מספר עוסק מורשה (8–9 ספרות)",
+  fVat:v=>((agOn()||$("fVatLater")?.checked)&&!v.trim())||/^\d{8,9}$/.test(v.replace(/\D/g,""))?"":"נא למלא ח.פ או מספר עוסק מורשה (8–9 ספרות)",
   fAgent:v=>v.trim()?"":"נא לבחור יועץ/ת מארזים או איך הגעתם אלינו",
   fEmail:v=>!v.trim()||/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())?"":"כתובת המייל לא תקינה"};
 function checkField(id){
@@ -4269,14 +4284,19 @@ async function send(kind){
   if(isIndiv()&&addrFiles.some(f=>!f.url&&!f.err)){showToast("רגע, קובץ הכתובות עדיין עולה…");return;}
   const o=buildOrder();orderText=o.text;lastSend=kind;
   // copy of the order for the private back office (profit, stock). Fire-and-forget: never blocks or changes the customer flow.
-  try{fetch(window.NOYA_INBOX_ENDPOINT||"api/office?a=inbox",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({...orderPayload(o.ref,kind),text:o.text})}).then(r=>{if(r.ok)setTimeout(()=>{try{localStorage.removeItem(QUOTE_KEY);}catch(e){}},60000);}).catch(()=>{});}catch(e){}
+  let post=Promise.resolve(false);
+  try{post=fetch(window.NOYA_INBOX_ENDPOINT||"api/office?a=inbox",{method:"POST",keepalive:kind!=="direct",headers:{"Content-Type":"application/json"},body:JSON.stringify({...orderPayload(o.ref,kind==="direct"?"mail":kind),text:o.text})}).then(r=>{if(r.ok)setTimeout(()=>{try{localStorage.removeItem(QUOTE_KEY);}catch(e){}},60000);return r.ok;}).catch(()=>false);}catch(e){}
+  if(kind==="direct"){const bt=$("sendMain");if(bt){bt.disabled=true;bt.textContent="שולח את ההזמנה…";}
+    const ok=await Promise.race([post,new Promise(r=>setTimeout(()=>r(false),12000))]);if(bt){bt.disabled=false;bt.textContent="שליחת ההזמנה ✓";}
+    if(!ok){kind="wa";lastSend="wa";showToast("החיבור איטי – פותחים את ההזמנה בוואטסאפ כדי שלא תלך לאיבוד",6000);}}
   let href;
   if(kind==="wa") href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(o.text)}`;
+  else if(kind==="direct") href="";
   else if(CONFIG.orderEmail) href=`mailto:${CONFIG.orderEmail}?subject=${encodeURIComponent("הזמנת מארז "+o.ref)}&body=${encodeURIComponent(o.text)}`;
   else {showToast("כתובת המייל להזמנות עדיין לא הוגדרה. אפשר לשלוח בוואטסאפ או להעתיק את הפרטים.");return;}
-  const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+  if(href){const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();}
   $("doneTitle").textContent=`תודה, ${$("fName").value.trim().split(" ")[0]}!`;
-  $("doneText").innerHTML=kind==="wa"?"פתחנו הודעת וואטסאפ מוכנה עם כל פרטי ההזמנה. <b>כדי שנקבל אותה, לחצו שליחה בוואטסאפ.</b> נחזור אליכם תוך יום עסקים לאישור סופי, ורק אחריו ההזמנה נכנסת לייצור."
+  $("doneText").innerHTML=kind==="direct"?"<b>ההזמנה התקבלה אצלנו ✓</b> יועץ/ת המארזים יחזרו אליכם תוך יום עסקים לאישור סופי, ורק אחריו ההזמנה נכנסת לייצור.":kind==="wa"?"פתחנו הודעת וואטסאפ מוכנה עם כל פרטי ההזמנה. <b>כדי שנקבל אותה, לחצו שליחה בוואטסאפ.</b> נחזור אליכם תוך יום עסקים לאישור סופי, ורק אחריו ההזמנה נכנסת לייצור."
     :`פתחנו מייל מוכן אל ${CONFIG.orderEmail} עם כל פרטי ההזמנה. <b>כדי שנקבל אותו, לחצו שליחה בתוכנת המייל.</b> נחזור אליכם תוך יום עסקים לאישור סופי, ורק אחריו ההזמנה נכנסת לייצור.`;
   $("doneImg").src=$("sumImg").src;
   $("doneSum").innerHTML=BTYPES?`<b>${totalBoxes()} מארזים · ${btFilled().length} סוגים · ${money(grandTotal())} לפני מע"מ</b><br>${btFilled().map(i=>`${esc(BTYPES[i].name)}: ${BTYPES[i].boxes}`).join(" · ")}`
@@ -4292,14 +4312,16 @@ async function send(kind){
   if(toSend.length)$("doneLogo").innerHTML=`<span>✨ נשאר רק לשלוח לנו את ${toSend.join(" ואת ")}, עם מספר ההזמנה <b>${o.ref}</b>:</span>
     <a class="wa" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`${toSend.join(" ו")} להזמנה ${o.ref} (מצורף)`)}" target="_blank" rel="noopener" style="text-decoration:none;border-radius:12px">שליחה בוואטסאפ</a>
     ${CONFIG.orderEmail?`<span class="note">או במייל: ${esc(CONFIG.orderEmail)}</span>`:""}`;
-  $("doneRef").textContent="מספר הזמנה: "+o.ref+" · אם ההודעה לא נפתחה, חזרו ולחצו \"העתקת פרטי ההזמנה\".";
+  $("doneRef").textContent=kind==="direct"?"מספר הזמנה: "+o.ref:"מספר הזמנה: "+o.ref+" · אם ההודעה לא נפתחה, חזרו ולחצו \"העתקת פרטי ההזמנה\".";
+  $("resend").textContent=kind==="direct"?"שלחו לנו גם בוואטסאפ":"פתיחת ההודעה שוב";
   if(lateKey)$("doneRef").insertAdjacentHTML("beforeend",`<br><a href="${location.origin}/addr.html?ref=${encodeURIComponent(o.ref)}&k=${lateKey}" target="_blank" rel="noopener" style="font-weight:700">📍 דף ההזמנה שלכם – מעקב אחרי מצב ההזמנה</a> <span class="note">(שמרו את הקישור)</span>`);
   showView("done");
   try{localStorage.removeItem("noya_draft");}catch(e){}
 }
 $("sendMail").onclick=()=>send("mail");
+$("sendMain").onclick=()=>send("direct");
 $("sendWa").onclick=()=>send("wa");
-$("resend").onclick=()=>send(lastSend||"wa");
+$("resend").onclick=()=>send(lastSend==="direct"?"wa":(lastSend||"wa"));
 $("copyOrder").onclick=async()=>{if(!validate())return;const o=buildOrder();
   try{await navigator.clipboard.writeText(o.text);showToast("פרטי ההזמנה הועתקו. אפשר להדביק במייל או בוואטסאפ ל-054-3219070");}
   catch(e){showToast("ההעתקה נחסמה בדפדפן. שלחו בוואטסאפ ל-054-3219070");}};
@@ -4661,6 +4683,39 @@ scrim.onclick=()=>{sheet.classList.remove("open");scrim.classList.remove("open")
 
 renderChips();renderPacks();renderBgs();update(false);
 if(location.hash==="#admin")setTimeout(openAdmin,300);
+// ===== שיפורי הבונה אחרי סקירה (דצמבר 2026) =====
+// 3 – פס שלבים: מוצרים ← אריזה ← מיתוג וכרטיס ← משלוח ופרטים
+(function(){const ST=document.getElementById("steps");if(!ST)return;
+  ST.innerHTML='<span data-st="0">1. מוצרים</span><span data-st="1">2. אריזה</span><span data-st="2">3. מיתוג וכרטיס</span><span data-st="3">4. משלוח ופרטים</span>';
+  const go=el=>{if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-110,behavior:"smooth"});};
+  ST.onclick=e=>{const s=e.target.closest("[data-st]");if(!s)return;const n=+s.dataset.st;
+    if(n<2){if($("buildView").hidden)showView("build");setTimeout(()=>go(n===0?$("catbar"):$("packSec")),80);return;}
+    if($("sumView").hidden){if(!cart.size&&!BTYPES){showToast("קודם בוחרים מוצרים למארז");return;}openSummary();}
+    setTimeout(()=>go(n===2?[$("engCard"),$("cardCard")].find(x=>x&&!x.hidden):($("shipBox")||document.querySelector("fieldset.dlv"))),250);};
+  const cur=()=>{if(!$("buildView").hidden){const pk=$("packSec");return pk&&pk.getBoundingClientRect().top<innerHeight*.5?1:0;}
+    if(!$("sumView").hidden){const sb=$("shipBox")||document.querySelector("fieldset.dlv");return sb&&sb.getBoundingClientRect().top<innerHeight*.6?3:2;}return 4;};
+  setStep=function(){const n=cur();[...ST.children].forEach((x,i)=>{x.classList.toggle("on",i===n);x.classList.toggle("done",i<n);});};
+  let t=0;addEventListener("scroll",()=>{if(t)return;t=setTimeout(()=>{t=0;setStep();},120);},{passive:true});setStep();})();
+// 3 – "הכול": קודם 12 המומלצים, וכפתור להצגת כל המוצרים (גם פחות תמונות לטעון)
+let gridAll=false;
+(function(){const orig=renderGrid;renderGrid=function(){orig.apply(this,arguments);try{limitGrid();}catch(e){}};})();
+function limitGrid(){document.getElementById("gridMore")?.remove();if(cat!=="all"||sortBy||gridAll||budget>0)return;
+  const C=[...gridEl.querySelectorAll("article.card[data-id]")].filter(c=>byId[c.dataset.id]);if(C.length<=16)return;let shown=0;
+  C.forEach(c=>{const keep=shown<12||c.classList.contains("sel");c.hidden=!keep;if(keep&&!c.classList.contains("sel"))shown++;});
+  const b=document.createElement("button");b.type="button";b.id="gridMore";b.className="grid-more";b.innerHTML=`הצגת כל ${C.length} המוצרים ↓<small>או בחרו קטגוריה למעלה</small>`;
+  b.onclick=()=>{gridAll=true;renderGrid();};gridEl.after(b);}
+try{renderGrid();}catch(e){}
+// 4 – לפני הסיכום: לא נבחרה אריזה? שאלה עדינה
+let packAskShown=false;
+(function(){const orig=openSummary;openSummary=function(){if(pack.none&&!packAsked&&!packAskShown&&!BTYPES&&cart.size&&![...cart.keys()].some(isPackItem)&&!(typeof agOn==="function"&&agOn())){packAskShown=true;packAsked=true;return packAsk(()=>orig.apply(this,arguments));}return orig.apply(this,arguments);};})();
+function packAsk(cont){const m=document.createElement("div");m.className="pk-ask";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+  m.innerHTML=`<div class="pk-ask-b"><b>🎁 להוסיף קופסת מתנה?</b><p>מארז בתוך קופסה מעוצבת נראה ומרגיש אחרת לגמרי. במארז מעל ₪100 הקופסה בחצי מחיר, ומעל ₪150 – חינם.</p>
+    <div class="pk-ask-r"><button type="button" class="go" data-y>בחירת קופסה</button><button type="button" class="ghost" data-n>להמשיך בלי קופסה</button></div></div>`;
+  document.body.appendChild(m);const close=()=>m.remove();
+  m.querySelector("[data-y]").onclick=()=>{close();const pk=$("packSec");if(pk)window.scrollTo({top:pk.getBoundingClientRect().top+window.scrollY-110,behavior:"smooth"});};
+  m.querySelector("[data-n]").onclick=()=>{close();cont();};m.onclick=e=>{if(e.target===m)close();};}
+// 7 – "אשלים בהמשך" לח.פ
+document.getElementById("fVatLater")?.addEventListener("change",()=>{checkField("fVat");const l=document.getElementById("fVatLbl");if(l)l.textContent=$("fVatLater").checked?"ח.פ / עוסק מורשה (יושלם בהמשך)":"ח.פ / עוסק מורשה *";});
 </script>
 <script>
 // ---- Install to home screen: Android/Chrome shows the native prompt; iPhone gets a short how-to ----
