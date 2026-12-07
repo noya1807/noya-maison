@@ -277,6 +277,18 @@ table tbody tr.click:hover td{background:#F7F3FC}
 .wh-pop{background:#1B1427;border-radius:18px}
 .cu-av{width:46px;height:46px;border-radius:50%;background:#E3EBFB;color:#1C4199;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;flex:none}
 .cu-acts{display:flex;gap:6px;flex-wrap:wrap}.cu-acts a,.cu-acts button{text-decoration:none}
+/* שלב 3: מלאי ויבוא */
+.pgrid{gap:14px}.pcard{border-radius:22px;border-color:var(--line)}.pcard:hover{border-color:#E9A9BE;box-shadow:0 12px 26px rgba(143,42,78,.10)}
+.pc-img{background:#FAF6F1}.pc-b{padding:12px 14px 14px}.pc-n{font-weight:700}
+.st-bar{background:#F1ECE3;height:7px;border-radius:99px}.st-bar span{background:#2FA36B;border-radius:99px}.st-bar.low span{background:#E9A21E}.st-bar.out span{background:#E0522F}
+.sup{border-radius:22px}.sup.on{border-color:#E9A9BE}.sup-k b{font-family:var(--body);font-weight:800}
+.sh-board{gap:12px}.sh-col{background:#EEF2F8;border-radius:20px;padding:10px}.sh-ch{color:#12304F}.sh-ch span{color:#12304F}
+.sh-col.sh-over{background:#DCE6F3;outline-color:#2B6CB0}
+.sh-card{border-radius:16px;border-color:#DCE4EE;padding:12px}.sh-card:hover{border-color:#2B6CB0;box-shadow:0 8px 20px rgba(18,48,79,.10)}.sh-card.late{border-color:#F0B9A9;background:#FDEFEA}
+.sh-steps{display:flex;gap:3px;margin:4px 0 2px}.sh-steps i{flex:1;height:5px;border-radius:99px;background:#C9D8EA}.sh-steps i.on{background:#2B6CB0}
+.sh-pay{font-size:12px;color:#12304F;background:#E2EAF3;border-radius:8px;padding:3px 7px;margin-top:3px}
+body[data-area="prods"] .card.pf-bad{background:#FDE6DE;color:#A1361A}
+body[data-area="ships"]{--ar:#12304F;--arbg:#E2EAF3;--arfg:#12304F}
 </style>
 </head>
 <body>
@@ -538,7 +550,7 @@ function render(){
   const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
-  document.body.dataset.area=grp;document.getElementById("view").classList.toggle("lang-cards",view==="orders"&&!selOrder);document.getElementById("view").classList.toggle("ord-page",view==="orders"&&!!selOrder);
+  document.body.dataset.area=view==="ships"?"ships":grp;document.getElementById("view").classList.toggle("lang-cards",view==="orders"&&!selOrder);document.getElementById("view").classList.toggle("ord-page",view==="orders"&&!!selOrder);
   const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}};
   if(_r&&typeof _r.then==='function')_r.then(_fin);else _fin();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
@@ -740,7 +752,8 @@ function renderShips(){
       ${L.map(x=>{const c=shipCalc(x),sups=shipSuppliers(x).filter(n=>n!=="מספר ספקים");return `<div class="sh-card click ${shipLate(x)?"late":""}" data-id="${esc(x.id)}" data-drag="1"><b>${esc(x.name)}</b>
         <small class="muted">${esc(sups.map(n=>n.split(/[ ,]/)[0]).join(" · ")||x.supplier||"")}</small>
         <div class="sh-eta ${shipLate(x)?"bad":""}">${esc(shipEtaTxt(x))}</div><small class="muted">${x.eta?"ETA "+esc(fmtDate(x.eta)):""}${x.containerNo?` · <span dir="ltr">${esc(x.containerNo)}</span>`:""}</small>
-        <div class="sh-v">${c.ok?M(c.total):'<span class="warn">חסר שער</span>'}</div></div>`;}).join("")||'<div class="sh-empty">—</div>'}</div>`;}).join("")}</div>`;}
+        <div class="sh-steps">${STATUSES.map((st,i)=>`<i class="${i<=STATUSES.findIndex(y=>y[0]===x.status)?"on":""}"></i>`).join("")}</div>
+        <div class="sh-v">${c.ok?M(c.total):'<span class="warn">חסר שער</span>'}</div>${(()=>{try{const r=shipPayments(x).open.filter(r=>r.k!=="vat").map(r=>({...r,due:x.due?.[r.k]||""})).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"))[0];return r?`<div class="sh-pay">💳 ${esc(r.label)}: ${M(r.amount)}${r.due?" · עד "+esc(fmtDate(r.due)):""}</div>`:"";}catch(e){return "";}})()}</div>`;}).join("")||'<div class="sh-empty">—</div>'}</div>`;}).join("")}</div>`;}
   else if(shipsMode==="time"){const now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1),last=open.map(x=>x.eta).filter(Boolean).sort().pop();
     const sd0=db.settings.season?.date,mEnd=d=>d?new Date(new Date(d).getFullYear(),new Date(d).getMonth()+2,1):0;
     const endM=new Date(Math.max(new Date(m0.getFullYear(),m0.getMonth()+4,1),mEnd(last),sd0&&daysTo(sd0)>=0&&daysTo(sd0)<400?mEnd(sd0):0));
