@@ -210,6 +210,68 @@ details.more-det{margin-top:14px}details.more-det>summary{cursor:pointer;font-we
 #nhT{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#1B1427;color:#fff;border-radius:16px;padding:12px 14px 12px 18px;font-size:15px;z-index:9999;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:92vw}
 @media (max-width:1100px){.nh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.nh-grid{grid-template-columns:minmax(0,1fr)}.nh-t.span2{grid-column:auto}.nh-top h1{font-size:26px}.nh-b{min-height:42px}.nh-g3{grid-template-columns:minmax(0,1fr)}#nhT{bottom:84px}}
+/* ===== שפת הריבועים לכל העמדה (דצמבר 2026) – גוברת על העיצוב הישן ===== */
+:root{--cream:#F6F3EE;--paper:#FFFFFF;--sand:#EEE8F8;--cocoa:#2A1550;--soft:#5E5470;--gold:#B8913F;--line:#E5DED3;--ok:#2F6B4F;--warn:#9A5B0E;--bad:#A1361A;
+  --display:"Assistant","Segoe UI",Arial,sans-serif;--ar:#2A1550}
+body{color:#1B1427;background:var(--cream)}
+body[data-area="orders"]{--ar:#2A1550;--arbg:#EEE8F8;--arfg:#2A1550}
+body[data-area="wh"]{--ar:#B9770E;--arbg:#FFF1D2;--arfg:#6B4200}
+body[data-area="custs"]{--ar:#2353C0;--arbg:#E3EBFB;--arfg:#1C4199}
+body[data-area="prods"]{--ar:#B83A63;--arbg:#FBE4EC;--arfg:#8F2A4E}
+body[data-area="cash"]{--ar:#0E5E52;--arbg:#DDF1EA;--arfg:#0B4F44}
+body[data-area="settings"]{--ar:#3D3328;--arbg:#F1ECE3;--arfg:#3D3328}
+h1{font-weight:800;font-size:28px;letter-spacing:-.3px}h2{font-weight:800;font-size:19px}
+header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom-color:var(--line)}
+.side{background:#fff}
+.side button{border-radius:18px}.side button:hover{background:#F3EFF9}
+.side button.on{background:var(--cocoa);color:#fff}
+.side button[data-v="wh"].on{background:#F2B84B;color:#3A2400}.side button[data-v="custs"].on{background:#2353C0}.side button[data-v="prods"].on{background:#B83A63}.side button[data-v="cash"].on{background:#0E5E52}.side button[data-v="settings"].on{background:#3D3328}
+.back-btn{background:#fff;color:#2A1550;border:1px solid var(--line)}
+.btn{background:#2A1550;border-color:#2A1550;color:#fff;border-radius:12px;padding:8px 16px;font-weight:700}
+.btn.ghost{background:#fff;color:#2A1550;border-color:var(--line)}.btn.ghost:hover{border-color:#B9A6DA}
+.btn.gold{background:#D9B25F;border-color:#D9B25F;color:#2A1550}
+.btn.sm{border-radius:10px;padding:5px 12px}
+.btn.danger{background:#fff;color:var(--bad);border-color:#F0B9A9}
+input,select,textarea{border-radius:11px;border-color:var(--line)}
+input:focus,select:focus,textarea:focus{outline-color:#B9A6DA}
+.panel{border-radius:22px;border-color:var(--line);padding:18px}
+.card{border-radius:20px;border-color:transparent;background:var(--arbg,#EEE8F8);color:var(--arfg,#2A1550)}
+.card .k{color:inherit;opacity:.8}.card .v{font-weight:800;font-size:27px}.card.click{cursor:pointer}.card.click:hover{box-shadow:0 10px 24px rgba(42,21,80,.1)}
+.tablewrap{border-radius:18px;background:#fff;border-color:var(--line)}
+table thead th{background:#FAF8F4;color:var(--soft);font-weight:700}
+table tbody tr.click:hover td{background:#F7F3FC}
+.pill{background:#EEE8F8;color:#2A1550}
+.muted{color:var(--soft)}
+/* לשוניות דקות במקום אריחים גדולים */
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.subnav button{display:inline-flex;align-items:center;gap:7px;min-height:0;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#1B1427;font-size:14.5px;font-weight:700}
+.subnav button i{font-size:17px;grid-row:auto}.subnav button span{font-size:14.5px;font-weight:700}
+.subnav button b{font-family:var(--body);font-size:12.5px;line-height:1;background:#F1ECE3;border-radius:999px;padding:3px 8px;font-weight:800}
+.subnav button.on{background:var(--ar);border-color:var(--ar);color:#fff}.subnav button.on b{background:rgba(255,255,255,.22);color:#fff}
+.subnav button:hover{border-color:var(--ar)}
+@media (max-width:760px){.subnav{flex-wrap:nowrap;overflow-x:auto;margin:0 -4px 14px;padding:0 4px 4px;scrollbar-width:none}.subnav button{flex:0 0 auto;min-height:40px;padding:8px 13px}.subnav button i{font-size:16px}.subnav button span{font-size:14px}.subnav button b{font-size:12px}}
+.cat-tabs button{border-radius:999px}.cat-tabs button.on{background:var(--ar);border-color:var(--ar)}
+/* ראש מסך אחיד */
+.sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.sh-ic{width:46px;height:46px;border-radius:15px;background:var(--ar);display:flex;align-items:center;justify-content:center;flex:none}
+.sh-t{flex:1 1 260px;min-width:0}.sh-t h1{margin:0}.sh-t .sub{margin:2px 0 0}
+.sh-home{background:#fff;color:#2A1550;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sh-home:hover{border-color:#B9A6DA}
+/* רשימות כטבלה בטלפון: כל שורה נהיית כרטיס */
+@media (max-width:640px){
+  .lang-cards table thead{display:none}.lang-cards table,.lang-cards tbody{display:block}
+  .lang-cards tbody tr{display:flex;flex-wrap:wrap;gap:4px 10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:0 0 8px}
+  .lang-cards tbody td{display:block;border:0!important;padding:0!important;white-space:normal!important}
+  .lang-cards tbody td:empty{display:none}.lang-cards .tablewrap{border:0;background:none;max-height:none}}
+.lrows{display:flex;flex-direction:column;gap:8px}
+.lrow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.lrow:hover{border-color:#B9A6DA;box-shadow:0 8px 20px rgba(42,21,80,.08)}
+.lth{width:56px;height:56px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#A1361A;text-align:center;overflow:hidden}.lth img{width:100%;height:100%;object-fit:cover}
+.lmain{flex:1;min-width:0;line-height:1.4}.lmain small{display:block;font-size:13px;color:var(--soft)}
+.ldot{width:11px;height:11px;border-radius:50%;flex:none}
+@media (max-width:640px){.lrow{flex-wrap:wrap}.lmain{flex-basis:calc(100% - 80px)}.lrow .btn{margin-inline-start:auto}}
+#view.ord-page > .sh{position:sticky;top:var(--hdr,64px);z-index:4;background:rgba(246,243,238,.96);backdrop-filter:blur(6px);padding:8px 0;margin-top:-8px;border-bottom:1px solid var(--line)}
+@media (max-width:640px){.sh > .row{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}.sh > .row > *{flex:0 0 auto}.sh-t h1{font-size:24px}}
 </style>
 </head>
 <body>
@@ -471,7 +533,9 @@ function render(){
   const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
-  if(_r&&typeof _r.then==='function')_r.then(_sub);else _sub();
+  document.body.dataset.area=grp;document.getElementById("view").classList.toggle("lang-cards",view==="orders"&&!selOrder);document.getElementById("view").classList.toggle("ord-page",view==="orders"&&!!selOrder);
+  const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}};
+  if(_r&&typeof _r.then==='function')_r.then(_fin);else _fin();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
   if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
   window.scrollTo(0,0);
@@ -1726,7 +1790,7 @@ function renderOrders(){
   const S=work?stockAll():{};const pickRows=Object.values(pick).sort((a,b)=>b.qty-a.qty);
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>הזמנות</h1><p class="sub">כל הזמנה מהבונה נכנסת לכאן לבד כ"ממתינה". רק הזמנות שאישרת נספרות ברווח ובמלאי.</p></div>
     <div class="row">${db.orders.some(o=>o.test)?`<button class="btn ghost" id="oDelTest">🗑 מחיקת הזמנות התרגול (${db.orders.filter(o=>o.test).length})</button>`:""}<button class="btn ghost" id="oPay" title="בודק ב-iCount אילו הזמנות כבר קיבלו קבלה">💰 בדיקת תשלומים</button><button class="btn ghost" id="oPull">בדיקת הזמנות חדשות</button><button class="btn" id="oNew">+ הזמנה ידנית</button></div></div>
-  <div class="subnav">${[["pending","⏳","לאישור"],["work","📦","בעבודה"],["done","✅","הסתיימו"]].map(([k,ic,l])=>tileBtn(k,ic,l,cnt(k),ordFilter===k,"data-of")).join("")}</div>
+  <div class="subnav">${[["pending","⏳","לאישור"],["work","📦","בעבודה"],["done","✅","הסתיימו"],["quote","📝","הצעות מחיר"],["unpaid","💰","לא שולמו"],["all","🗂","הכל"]].map(([k,ic,l])=>tileBtn(k,ic,l,cnt(k),ordFilter===k,"data-of")).join("")}</div>
 
   ${pend?"":`<div id="jpBox" hidden style="margin:0 0 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(124,77,160,.10),rgba(124,77,160,.03));border:1px solid rgba(124,77,160,.25);color:#5b3a78"></div>`}
   <div class="row" style="margin-bottom:12px;gap:8px;align-items:center">
@@ -1753,6 +1817,7 @@ function renderOrders(){
     ${work?`<td style="white-space:nowrap">${fulNext(o)?`<button class="btn sm gold" data-adv="${esc(o.id)}">${esc(fulNextLabel(o))}</button>`:""} ${waBtn(o,"btn sm ghost")}</td>`:""}</tr>`;}).join("")||`<tr><td colspan="10" class="muted">אין הזמנות כאן.</td></tr>`}
   </tbody></table></div>`}`;
   if(pend)bindPending(list);
+  try{langHead();}catch(e){}
   document.querySelectorAll("[data-of]").forEach(b=>b.onclick=async()=>{ordFilter=b.dataset.of;renderOrders();});
   document.querySelectorAll("[data-df]").forEach(b=>b.onclick=async()=>{dlvFilter=b.dataset.df;renderOrders();});
   if($("#oMoreF"))$("#oMoreF").onchange=e=>{if(e.target.value){ordFilter=e.target.value;renderOrders();}};
@@ -2022,6 +2087,26 @@ function renderCusts(){const all=customerList(),q=custQ.trim().toLowerCase(),L=q
   $("#cuQ").oninput=e=>{custQ=e.target.value;const p=e.target.selectionStart;renderCusts();const i=$("#cuQ");i.focus();i.setSelectionRange(p,p);};
   document.querySelectorAll("[data-ci]").forEach(tr=>tr.onclick=()=>customerCard(L[+tr.dataset.ci].o));}
 // ---------- 🏠 "היום": one screen with what needs you now ----------
+function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V||!G||G.length<2||(view==="today"&&!nhClassic())||(view==="orders"&&selOrder)||(view==="ships"&&sel)||(view==="sups"&&sel))return;
+  if(V.querySelector(":scope > .subnav[data-grp]"))return;const sub=document.createElement("div");sub.className="subnav";sub.dataset.grp=grp;
+  sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");V.prepend(sub);
+  sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}
+// מסכים שמציירים את עצמם מחדש (חיפוש, סינון) – הלשוניות וראש המסך חוזרים לבד
+(()=>{const V=document.getElementById("view");if(!V||!window.MutationObserver)return;let q=false;
+  new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;try{if(typeof db==="undefined"||!db)return;langSub();langHead();}catch(e){}});}).observe(V,{childList:true});})();
+// ---------- ראש מסך אחיד בשפת הריבועים: אייקון בצבע האזור, כותרת, הסבר וכפתור "לריבועים" ----------
+const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",settings:"grid"};
+function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))return;const h=V.querySelector("h1");if(!h||h.closest(".sh"))return;
+  const grp=groupOf(view),k=view==="ships"?"ships":(LANG_IC[grp]?grp:"orders"),fg=grp==="wh"?"#3A2400":"#fff";
+  const chip=`<div class="sh-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NH_ICON[LANG_IC[k]]||NH_ICON.grid}</svg></div>`;
+  const home=Object.assign(document.createElement("button"),{type:"button",className:"sh-home",textContent:"→ לריבועים"});home.onclick=()=>{view="today";sel=null;selOrder=null;render();};
+  let top;
+  if(h.parentElement===V){const sh=document.createElement("div");sh.className="sh";V.insertBefore(sh,h);sh.insertAdjacentHTML("beforeend",chip);const t=document.createElement("div");t.className="sh-t";sh.appendChild(t);
+    const nx=h.nextElementSibling;t.appendChild(h);if(nx&&nx.classList.contains("sub"))t.appendChild(nx);sh.appendChild(home);top=sh;}
+  else{let row=h.parentElement;while(row.parentElement&&row.parentElement!==V)row=row.parentElement;row.classList.add("sh");h.parentElement.classList.add("sh-t");
+    h.parentElement.insertAdjacentHTML("beforebegin",chip);const acts=row.querySelector(":scope > .row");(acts||row).appendChild(home);top=row;}
+  try{document.documentElement.style.setProperty('--hdr',(document.querySelector('header')?.offsetHeight||64)+'px');}catch(e){}
+  const sn=V.querySelector(":scope > .subnav[data-grp]");if(sn&&top&&sn.compareDocumentPosition(top)&Node.DOCUMENT_POSITION_FOLLOWING)top.after(sn);}
 // ---------- מסך הבית החדש: ריבועים (גרסה 4, דצמבר 2026). המסך הישן נשאר בלחיצה על "תצוגה קלאסית" ----------
 const NH_CURVE=[0.0027,0.0054,0.0081,0.0108,0.0135,0.0162,0.019,0.0217,0.0244,0.0271,0.0298,0.0325,0.0352,0.0379,0.0406,0.0434,0.0461,0.0488,0.0515,0.0542,0.0569,0.0596,0.0623,0.065,0.0677,0.0704,0.0732,0.0759,0.0786,0.0813,0.084,0.0867,0.0894,0.0921,0.0948,0.0976,0.1003,0.103,0.1057,0.1084,0.1111,0.1138,0.1165,0.1192,0.1219,0.1246,0.1273,0.13,0.1327,0.1354,0.1381,0.1409,0.1436,0.1463,0.149,0.1517,0.1544,0.1571,0.1598,0.1639,0.1666,0.1693,0.1734,0.1761,0.1788,0.1815,0.2125,0.2177,0.2449,0.28,0.2826,0.352,0.3683,0.4038,0.4112,0.4185,0.4308,0.4727,0.4997,0.5069,0.5772,0.5962,0.6035,0.6326,0.6719,0.7225,0.7578,0.8653,0.9279,0.9639,0.982,0.9969,0.9916,1.0];   // עונת פסח 2026 (iCount + עוסק מורשה, ₪704,280 לפני מע״מ), לפי ימים לפני ערב החג
 const NH_LASTYEAR=704280;
@@ -2259,7 +2344,7 @@ function drawSearch(){const q=$("#gQ").value,box=$("#gRes"),L=gSearch(q);if(Stri
   box.innerHTML=(custs.length?`<div class="gh">לקוחות</div>`+custs.map(o=>`<div class="gr" data-gc="${esc(o.id)}"><span>🏢 <b>${esc(o.customer?.org||o.customer?.name||"")}</b></span><small>${custOrders(o).length} הזמנות</small></div>`).join(""):"")
     +(L.length?`<div class="gh">הזמנות</div>`+L.map(o=>`<div class="gr" data-go="${esc(o.id)}"><span><b>${esc(o.ref||"")}</b> · ${esc(o.customer?.org||o.customer?.name||"")}</span><small>${esc(ORD_ST[o.status]?.[0]||"")} · ${esc(new Date(o.createdAt).toLocaleDateString("he-IL"))} · ${money(Math.round(num(o.gross)))}</small></div>`).join(""):`<div class="gr"><span class="muted">לא נמצא</span></div>`);
   box.hidden=false;}
-function openOrder(id){view="orders";sel=null;selOrder=id;render();if(selOrder)renderOrder();window.scrollTo({top:0});}
+function openOrder(id){view="orders";sel=null;selOrder=id;render();if(selOrder){renderOrder();try{langHead();}catch(e){}}window.scrollTo({top:0});}
 // ---------- customer card: every order of the same customer, totals, repeat order ----------
 function sameCust(a,b){const ca=a.customer||{},cb=b.customer||{};const pa=phoneKey(ca.phone),pb=phoneKey(cb.phone),oa=orgKey(ca.org),ob=orgKey(cb.org),va=String(ca.vat||"").replace(/\D/g,""),vb=String(cb.vat||"").replace(/\D/g,"");
   return (va.length>=8&&va===vb)||(oa.length>=3&&oa===ob)||(pa.length>=9&&pa===pb)||(!!a.icountClientId&&a.icountClientId===b.icountClientId);}
@@ -2977,18 +3062,24 @@ const waitTxt=o=>{const h=waitH(o);return `<span class="${h>=24?"bad":h>=8?"warn
 function pendingSort(L){const t=todayIso(),wk=addDi(t,7);return L.slice().sort((a,b)=>{const da=a.date?String(a.date).slice(0,10):"",dd=b.date?String(b.date).slice(0,10):"",ua=!!da&&da<=wk,ub=!!dd&&dd<=wk;
   if(ua!==ub)return ua?-1:1;if(ua&&da!==dd)return da<dd?-1:1;return String(a.createdAt).localeCompare(String(b.createdAt));});}
 function pendingHTML(list){const S=stockAll(),L=pendingSort(list),CK=new Map(L.map(o=>[o.id,orderChecks(o,S)])),ready=L.filter(o=>CK.get(o.id).ready),bn=buyRows(S).length;
-  return `<div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:flex-start">
-    <button class="btn gold big-act" id="pqGo" ${L.length?"":"disabled"}>▶ מעבר מהיר על ${L.length} ההזמנות</button>
-    <button class="btn" id="pqAll" ${ready.length?"":"disabled"}>✓ אישור כל המוכנות (${ready.length})</button>
-    ${bn?`<button class="btn ghost" id="pqBuy">🛒 מה להזמין (${bn})</button>`:""}</div>
-  <div class="tablewrap"><table><thead><tr><th>בדיקה</th><th>לקוח</th><th class="num">מארזים</th><th class="num">לפני מע״מ</th><th class="num">רווח</th><th>מחכה</th><th>אספקה</th></tr></thead><tbody>
-  ${L.map(o=>{const k=CK.get(o.id),c=orderCalc(o),pr=[...k.bad,...k.warn];return `<tr class="click" data-pq="${esc(o.id)}">
-    <td style="white-space:normal;max-width:300px">${k.ready?`<span class="pill st-wh">✅ מוכנה</span>${k.n?`<div class="muted" style="font-size:12px;margin-top:3px">ℹ️ ${k.n} לידיעה</div>`:""}`:`<span class="pill st-prod">⛔ ${k.block.length} חוסם</span><div class="muted" style="font-size:12px;margin-top:3px">${esc(pr.slice(0,2).map(x=>x.t).join(" · "))}${pr.length>2?" …":""}</div>`}</td>
-    <td><b>${esc(o.customer?.org||o.customer?.name||"")}</b>${o.test?' <span class="pill st-prod">🧪</span>':""}${o.agent?`<br><span class="muted" style="font-size:12px">🧑‍💼 ${esc(o.agent)}</span>`:""}${o.agEdited&&o.status==="pending"?` <span class="pill st-port" title="${esc((o.agEdited.changes||[]).join(" · "))}">✏️ עודכנה${o.agEdited.wasApproved?" · לאישור שוב":""}</span>`:""}</td>
-    <td class="num">${num(o.boxes)}</td><td class="num">${money(Math.round(num(c.net)))}</td><td class="num ${pfText(c)}">${pfDot(c)} ${Math.round(c.margin*100)}%</td>
-    <td>${waitTxt(o)}</td><td style="white-space:nowrap">${o.date?esc(fmtDate(o.date))+urgPill(o):'<span class="muted">—</span>'}<br><span class="muted" style="font-size:12px">${esc(DLV_SHORT[o.dlvMode]||"")}</span></td></tr>`;}).join("")||'<tr><td colspan="7" class="muted">אין הזמנות שמחכות לאישור 🎉</td></tr>'}
-  </tbody></table></div>`;}
+  const C=new Map(L.map(o=>[o.id,orderCalc(o)])),low=L.filter(o=>CK.get(o.id).ready&&belowFloor(C.get(o.id))),blk=L.filter(o=>!CK.get(o.id).ready),sum=L.reduce((t,o)=>t+num(C.get(o.id).net),0);
+  const card=(k,v,cls,bg,fg)=>`<div class="card" style="background:${bg};color:${fg}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  return `<div class="cards ord4">${card("ממתינות · לפני מע״מ",nhCur(sum),"","#EEE8F8","#2A1550")}${card("✓ מוכנות לאישור",ready.length-low.length,"","#E4F2EA","#24573F")}${card("🟠 לבדוק מחיר",low.length,"","#FFF1D2","#6B4200")}${card("⛔ חסומות",blk.length,"","#FDE6DE","#A1361A")}</div>
+  <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:flex-start">
+    <button class="btn gold" id="pqGo" ${L.length?"":"disabled"}>▶ מעבר מהיר על ${L.length} ההזמנות</button>
+    <button class="btn" id="pqAll" style="background:#2FA36B;border-color:#2FA36B" ${ready.length?"":"disabled"}>✓ אישור כל המוכנות (${ready.length})</button>
+    ${bn?`<button class="btn ghost" id="pqBuy">🛒 מה להזמין (${bn})</button>`:""}<span class="muted" style="margin-inline-start:auto">מסודרות לפי מי שמחכה הכי הרבה</span></div>
+  <div class="lrows">${L.map(o=>{const k=CK.get(o.id),c=C.get(o.id),lw=k.ready&&belowFloor(c),pr=[...k.bad,...k.warn],img=o.cardImg||(o.types||[]).find(t=>t.cardImg)?.cardImg||"";
+    const dot=!k.ready?"#E0522F":lw?"#E9A21E":"#2FA36B";
+    const det=[o.agent?"🧑‍💼 "+o.agent:"",nhCur(c.net),`רווח ${Math.round(c.margin*100)}%`,o.date?"יעד "+fmtDate(String(o.date).slice(0,10)):"",DLV_SHORT[o.dlvMode]||""].filter(Boolean).join(" · ");
+    const why=!k.ready?`<b style="color:#B4471F">${esc(k.block.map(x=>x.t).slice(0,2).join(" · "))}</b>`:lw?`<b style="color:#9A5B0E">מתחת לרצפה (2× עלות)</b>`:k.n?`<span class="muted">ℹ️ ${k.n} לידיעה: ${esc(pr.slice(0,1).map(x=>x.t).join(""))}</span>`:"";
+    return `<div class="lrow click" data-pq="${esc(o.id)}"><span class="lth" style="background:${img?"#E9E1F5":"#FBE4E0"}">${img?`<img data-nhpic="${esc(img)}" alt="">`:"אין<br>תמונה"}</span>
+      <span class="lmain"><b>${esc(o.customer?.org||o.customer?.name||"")}</b> · ${num(o.boxes)} מארזים${o.test?' <span class="pill st-prod">🧪 תרגול</span>':""}${o.agEdited?` <span class="pill" style="background:#E4F2EA;color:#24573F" title="${esc((o.agEdited.changes||[]).join(" · "))}">✏️ שונתה ע״י ${esc(o.agEdited.by||"יועצת")}${o.agEdited.wasApproved?" · לאישור שוב":""}</span>`:""}
+        <small>${esc(det)} · מחכה ${waitTxt(o)}</small>${why?`<small>${why}</small>`:""}</span>
+      <i class="ldot" style="background:${dot}"></i>${k.ready&&!lw?`<button class="btn sm" style="background:#2FA36B;border-color:#2FA36B" data-pqok="${esc(o.id)}">✓ אשר</button>`:`<button class="btn sm ghost">${!k.ready?"לסדר":"בדוק מחיר"}</button>`}</div>`;}).join("")||nhEmpty("אין הזמנות שמחכות לאישור 🎉")}</div>`;}
 function bindPending(list){
+  document.querySelectorAll("[data-pqok]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=db.orders.find(x=>x.id===b.dataset.pqok);if(o){b.disabled=true;b.textContent="⏳";nhApprove([o]);}});
+  document.querySelectorAll("#view img[data-nhpic]").forEach(async im=>{const s=await picOf(im.dataset.nhpic);if(s)im.src=s;else im.remove();});
   document.querySelectorAll("[data-pq]").forEach(tr=>tr.onclick=()=>reviewMode(tr.dataset.pq));
   if($("#pqGo"))$("#pqGo").onclick=()=>reviewMode(pendingSort(list)[0]?.id);
   if($("#pqBuy"))$("#pqBuy").onclick=()=>buyList();
