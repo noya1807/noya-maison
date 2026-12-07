@@ -289,6 +289,10 @@ table tbody tr.click:hover td{background:#F7F3FC}
 .sh-pay{font-size:12px;color:#12304F;background:#E2EAF3;border-radius:8px;padding:3px 7px;margin-top:3px}
 body[data-area="prods"] .card.pf-bad{background:#FDE6DE;color:#A1361A}
 body[data-area="ships"]{--ar:#12304F;--arbg:#E2EAF3;--arfg:#12304F}
+/* שלב 4: כסף */
+.card.pf-ok{background:#DDF1EA;color:#0B4F44;border-color:transparent}.card.pf-mid{background:#FFF1D2;color:#6B4200;border-color:transparent}.card.pf-bad{background:#FDE6DE;color:#A1361A;border-color:transparent}.card.pf-na{background:#F1ECE3;color:#3D3328;border-color:transparent}
+body[data-area="cash"] .card .k a{color:inherit}
+body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -2131,6 +2135,7 @@ function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))ret
     const nx=h.nextElementSibling;t.appendChild(h);if(nx&&nx.classList.contains("sub"))t.appendChild(nx);sh.appendChild(home);top=sh;}
   else{let row=h.parentElement;while(row.parentElement&&row.parentElement!==V)row=row.parentElement;row.classList.add("sh");h.parentElement.classList.add("sh-t");
     h.parentElement.insertAdjacentHTML("beforebegin",chip);const acts=row.querySelector(":scope > .row");(acts||row).appendChild(home);top=row;}
+  if(top&&top.parentElement===V&&V.firstElementChild!==top&&!(view==="orders"&&selOrder))V.prepend(top);
   try{document.documentElement.style.setProperty('--hdr',(document.querySelector('header')?.offsetHeight||64)+'px');}catch(e){}
   const sn=V.querySelector(":scope > .subnav[data-grp]");if(sn&&top&&sn.compareDocumentPosition(top)&Node.DOCUMENT_POSITION_FOLLOWING)top.after(sn);}
 // ---------- מסך הבית החדש: ריבועים (גרסה 4, דצמבר 2026). המסך הישן נשאר בלחיצה על "תצוגה קלאסית" ----------
