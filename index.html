@@ -4696,15 +4696,6 @@ if(location.hash==="#admin")setTimeout(openAdmin,300);
     if(!$("sumView").hidden){const sb=$("shipBox")||document.querySelector("fieldset.dlv");return sb&&sb.getBoundingClientRect().top<innerHeight*.6?3:2;}return 4;};
   setStep=function(){const n=cur();[...ST.children].forEach((x,i)=>{x.classList.toggle("on",i===n);x.classList.toggle("done",i<n);});};
   let t=0;addEventListener("scroll",()=>{if(t)return;t=setTimeout(()=>{t=0;setStep();},120);},{passive:true});setStep();})();
-// 3 – "הכול": קודם 12 המומלצים, וכפתור להצגת כל המוצרים (גם פחות תמונות לטעון)
-let gridAll=false;
-(function(){const orig=renderGrid;renderGrid=function(){orig.apply(this,arguments);try{limitGrid();}catch(e){}};})();
-function limitGrid(){document.getElementById("gridMore")?.remove();if(cat!=="all"||sortBy||gridAll||budget>0)return;
-  const C=[...gridEl.querySelectorAll("article.card[data-id]")].filter(c=>byId[c.dataset.id]);if(C.length<=16)return;let shown=0;
-  C.forEach(c=>{const keep=shown<12||c.classList.contains("sel");c.hidden=!keep;if(keep&&!c.classList.contains("sel"))shown++;});
-  const b=document.createElement("button");b.type="button";b.id="gridMore";b.className="grid-more";b.innerHTML=`הצגת כל ${C.length} המוצרים ↓<small>או בחרו קטגוריה למעלה</small>`;
-  b.onclick=()=>{gridAll=true;renderGrid();};gridEl.after(b);}
-try{renderGrid();}catch(e){}
 // 4 – לפני הסיכום: לא נבחרה אריזה? שאלה עדינה
 let packAskShown=false;
 (function(){const orig=openSummary;openSummary=function(){if(pack.none&&!packAsked&&!packAskShown&&!BTYPES&&cart.size&&![...cart.keys()].some(isPackItem)&&!(typeof agOn==="function"&&agOn())){packAskShown=true;packAsked=true;return packAsk(()=>orig.apply(this,arguments));}return orig.apply(this,arguments);};})();
