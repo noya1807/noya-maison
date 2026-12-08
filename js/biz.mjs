@@ -73,12 +73,20 @@ const dayOf = v => String(v || "").slice(0, 10);
 // due date = the order's own "payDue" if set, else approval date + payment terms (settings.payTermsDays, default 30)
 export function receivables(db, today) {
   const terms = num(db.settings?.payTermsDays) || 30;
-  return (db.orders || []).filter(o => !o.test && o.status === "approved" && !o.paid?.full).map(o => {
+  // iCount is the source of truth (Moshe, Dec 2026): once synced, every open invoice in iCount is a receivable,
+  // and an order counts here only while it has no invoice yet (otherwise it would be counted twice)
+  const ic = db.icOpen && Array.isArray(db.icOpen.list) ? db.icOpen : null, off = db.icOff || {};
+  const hasInv = o => (o.icountDocs || []).some(d => !["order", "offer", "delcert"].includes(d.doctype));
+  const R = (db.orders || []).filter(o => !o.test && o.status === "approved" && !o.paid?.full && !(ic && hasInv(o))).map(o => {
     const left = Math.max(0, num(o.gross) - num(o.paid?.sum));
     const base = dayOf(o.approvedAt) || dayOf(o.createdAt) || today;
     const due = dayOf(o.payDue) || addDays(base, terms);
     return { id: o.id, ref: o.ref || "", who: o.customer?.org || o.customer?.name || o.ref || "", amount: left, due, late: due < today };
-  }).filter(r => r.amount > 0);
+  });
+  if (ic) ic.list.forEach(x => { const key = x.dt + ":" + x.num; if (off[key] || !(num(x.rem) > 0)) return;
+    const due = dayOf((db.icDue || {})[key]) || addDays(dayOf(x.date) || today, terms);
+    R.push({ id: "ic:" + key, ref: (x.dt === "deal" ? "ח. עסקה " : "חשבונית ") + x.num, who: x.client || "", amount: num(x.rem), due, late: due < today, ic: true }); });
+  return R.filter(r => r.amount > 0);
 }
 // orders still waiting for approval (not counted as certain money, shown apart)
 export function pipeline(db) {

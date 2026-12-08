@@ -611,7 +611,7 @@ function render(){
   const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}afterPaint();};
   if(_r&&typeof _r.then==='function')_r.then(_fin);else _fin();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
-  if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);}
+  if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);setTimeout(()=>icCollect(false),14000);}
   window.scrollTo(0,0);
 }
 
@@ -1291,16 +1291,57 @@ async function renderMoney(){const B=await bizLib(),t=todayIso(),IN=inItems(B),O
   $("#mStart").onclick=e=>{e.preventDefault();const v=prompt("כמה כסף יש היום בבנק (₪)?",cs?.amount??"");if(v===null)return;if(v.trim()==="")delete db.settings.cashStart;else db.settings.cashStart={amount:num(v),date:t};touch();reView();};
   $("#mGoSup")&&($("#mGoSup").onclick=e=>{e.preventDefault();view="sups";sel=null;render();});
   document.querySelectorAll("[data-mgo]").forEach(a=>a.onclick=e=>{e.preventDefault();view=a.dataset.mgo;render();});}
+// ===== 🧾 collections from iCount (Moshe, Dec 2026: what iCount says is the truth) =====
+// pulls every open invoice / deal from iCount into db.icOpen, links invoices to orders (by the iCount order they were made from),
+// and marks orders paid when their invoice is closed in iCount. Runs at login, every 3 hours and from the buttons.
+const icKey=x=>x.dt+":"+x.num;
+async function icCollect(manual){if(icCollect.busy)return;icCollect.busy=true;
+  const C=(m,b)=>api("icountinv",{method:"POST",body:{method:m,body:b}}),t=todayIso(),list=r=>r?.results_list?Object.values(r.results_list):[];
+  try{if(manual)toast("מסנכרן גבייה מ-iCount…");
+    const docs=[];
+    for(const dt of ["invoice","deal"]){const r=await C("doc/search",{doctype:dt,status:0,start_date:"2023-01-01",end_date:addDi(t,1),max_results:500,detail_level:10});if(!r?.status)throw new Error(r?.error_description||r?.reason||"iCount");docs.push(...list(r));}
+    // closed invoices of the last ~5 months: to find invoices made from orders that are in the system, and whether they were paid
+    const closed=[];for(let i=0;i<3;i++){const to=addDi(t,1-i*50),from=addDi(t,-(i+1)*50);for(const dt of ["invoice","invrec"]){const r=await C("doc/search",{doctype:dt,start_date:from,end_date:to,max_results:500,detail_level:10});if(r?.status)closed.push(...list(r));}}
+    const all=[...docs,...closed.filter(d=>!docs.some(x=>x.doctype===d.doctype&&x.docnum===d.docnum))];
+    // which order in the system each iCount document came from
+    const byDoc=new Map();db.orders.forEach(o=>(o.icountDocs||[]).concat(o.icount?[o.icount]:[]).forEach(d=>{if(d?.docnum)byDoc.set(d.doctype+":"+d.docnum,o);}));
+    const ordOf=d=>{for(const b of d.based_on||[]){const o=byDoc.get(b.doctype+":"+b.docnum);if(o)return o;}return byDoc.get(d.doctype+":"+d.docnum)||null;};
+    let linked=0,paidN=0;
+    all.forEach(d=>{if(+d.is_cancelled||+d.is_cancellation)return;const o=ordOf(d);if(!o)return;
+      if(!(o.icountDocs||[]).some(x=>x.doctype===d.doctype&&String(x.docnum)===String(d.docnum))){(o.icountDocs??=[]).push({doctype:d.doctype,docnum:String(d.docnum),url:d.doc_url||"",at:(d.dateissued||t)+"T12:00:00",sync:true});logAct(o,`🧾 ${IC_TYPES[d.doctype]||"מסמך"} ${d.docnum} נמצאה ב-iCount וקושרה להזמנה`);linked++;}
+      const tot=num(d.totalwithvat||d.total),rem=d.doctype==="invrec"?0:num(d.remainingsum),sum=Math.round((tot-rem)*100)/100;
+      if(sum>0&&!(o.paid?.full)&&sum>=num(o.paid?.sum)){const full=rem<=0.5;o.paid={sum,full,date:d.paydate||d.dateissued||"",at:new Date().toISOString(),checkedAt:new Date().toISOString(),src:"icount"};if(full){paidN++;logAct(o,`💰 שולם לפי iCount (${IC_TYPES[d.doctype]||""} ${d.docnum})`);}}});
+    const open=docs.filter(d=>!+d.is_cancelled&&!+d.is_cancellation&&num(d.remainingsum)>0.5&&!(d.doctype==="deal"&&(d.based_on_this||[]).some(b=>["invoice","invrec"].includes(b.doctype))));
+    const prev=new Set((db.icOpen?.list||[]).map(icKey));
+    db.icOpen={at:new Date().toISOString(),list:open.map(d=>{const o=ordOf(d);return {dt:d.doctype,num:String(d.docnum),client:d.client_name||"",cid:+d.client_id||0,date:d.dateissued||"",total:num(d.totalwithvat||d.total),rem:num(d.remainingsum),url:d.doc_url||"",oid:o?.id||"",email:d.client_email||""};})};
+    // invoices that disappeared from the open list were paid (or cancelled) in iCount
+    const gone=[...prev].filter(k=>!db.icOpen.list.some(x=>icKey(x)===k));
+    touch();if(["recv","money","orders","today"].includes(view))try{render();}catch(e){}
+    if(manual)toast(`✓ סונכרן מ-iCount: ${open.length} חשבוניות פתוחות · ${MM(open.reduce((a,d)=>a+num(d.remainingsum),0))}${linked?` · ${linked} קושרו להזמנות`:""}${paidN?` · ${paidN} סומנו כשולמו`:""}${gone.length?` · ${gone.length} נסגרו מאז הסנכרון הקודם`:""}`,8000);
+  }catch(e){if(manual)toast("הסנכרון מ-iCount לא הצליח: "+(e.message||""),7000);}finally{icCollect.busy=false;}}
+const icAgo=()=>{const a=db.icOpen?.at;if(!a)return "עוד לא סונכרן";const m=Math.round((Date.now()-new Date(a))/6e4);return m<1?"עודכן עכשיו":m<60?`עודכן לפני ${m} דק׳`:m<1440?`עודכן לפני ${Math.round(m/60)} שע׳`:`עודכן ב-${new Date(a).toLocaleDateString("he-IL")}`;};
 // ---- 📥 who owes me ----
 async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;db.incomes??=[];
-  const L=db.orders.filter(o=>!o.test).filter(o=>o.status==="approved"&&!o.paid?.full).map(o=>{const owed=Math.max(0,num(o.gross)-num(o.paid?.sum)),base=(o.approvedAt||o.createdAt||"").slice(0,10),due=(o.payDue||"").slice(0,10)||addDi(base,terms),age=-daysTo(base);
+  const IC=db.icOpen?.list||[],icOff=db.icOff??={},hasInvD=o=>(o.icountDocs||[]).some(d=>!["order","offer","delcert"].includes(d.doctype));
+  const ICL=IC.map(x=>{const k=icKey(x),due=(db.icDue||{})[k]||addDi(x.date||t,terms),age=Math.max(0,-daysTo(x.date||t));return {x,k,due,age,late:due<t,off:!!icOff[k],o:db.orders.find(o=>o.id===x.oid)};}).sort((a,b)=>b.age-a.age);
+  const icSum=ICL.filter(r=>!r.off).reduce((a,r)=>a+r.x.rem,0);
+  const L=db.orders.filter(o=>!o.test).filter(o=>o.status==="approved"&&!o.paid?.full&&!(db.icOpen&&hasInvD(o))).map(o=>{const owed=Math.max(0,num(o.gross)-num(o.paid?.sum)),base=(o.approvedAt||o.createdAt||"").slice(0,10),due=(o.payDue||"").slice(0,10)||addDi(base,terms),age=-daysTo(base);
     const exp=o.expectAmt!==undefined&&o.expectAmt!==""?num(o.expectAmt):owed;const inv=(o.icountDocs||(o.icount?[o.icount]:[])).find(d=>!["order","offer","delcert"].includes(d.doctype));return {o,owed,left:o.expectOff?0:exp,due,age,late:due<t,inv};}).filter(r=>r.owed>0).sort((a,b)=>a.due.localeCompare(b.due));
   const inc=db.incomes,bk=[[0,30,"עד 30 יום"],[30,60,"30–60 יום"],[60,1e9,"60 יום ומעלה"]];
-  const sumB=([a,b])=>L.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.left,0),totInc=inc.filter(x=>!x.off).reduce((a,x)=>a+num(x.amount),0);
-  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>גבייה – צפוי להיכנס</h1><p class="sub">כל מה שנכתב כאן נכנס לתזרים. אפשר לשנות לכל הזמנה <b>מתי</b> הכסף צפוי ו<b>כמה</b>, ולהוסיף הכנסות שלא דרך המערכת.</p></div><button class="btn gold big-act" id="rChk">💰 בדיקת תשלומים ב-iCount</button></div>
-  <div class="cards"><div class="card pf-ok"><div class="k">📥 סה״כ צפוי להיכנס</div><div class="v">${MM(L.reduce((x,r)=>x+r.left,0)+totInc)}</div><div class="k">${L.length} הזמנות + ${inc.filter(x=>!x.off).length} הכנסות נוספות</div></div>
-    ${bk.map((b,i)=>`<div class="card ${i===2&&sumB(b)?"pf-bad":i===1&&sumB(b)?"pf-mid":""}"><div class="k">${b[2]} מהאישור</div><div class="v">${MM(sumB(b))}</div></div>`).join("")}</div>
-  <h2>🎁 הזמנות שלא שולמו</h2><div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">חייבים</th><th>צפוי להיכנס (₪)</th><th>מתי</th><th>חשבונית</th><th></th></tr></thead><tbody>
+  const sumB=([a,b])=>ICL.filter(r=>!r.off&&r.age>=a&&r.age<b).reduce((x,r)=>x+r.x.rem,0)+(db.icOpen?0:L.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.left,0)),totInc=inc.filter(x=>!x.off).reduce((a,x)=>a+num(x.amount),0);
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>גבייה – צפוי להיכנס</h1><p class="sub">כל מה שנכתב כאן נכנס לתזרים. אפשר לשנות לכל הזמנה <b>מתי</b> הכסף צפוי ו<b>כמה</b>, ולהוסיף הכנסות שלא דרך המערכת.</p></div><div style="text-align:left"><button class="btn gold big-act" id="rChk">🔄 סנכרון גבייה מ-iCount</button><div class="muted" style="font-size:12.5px;margin-top:4px">${icAgo()}</div></div></div>
+  <div class="cards"><div class="card pf-ok"><div class="k">📥 סה״כ צפוי להיכנס</div><div class="v">${MM(icSum+L.reduce((x,r)=>x+r.left,0)+totInc)}</div><div class="k">${db.icOpen?`${ICL.filter(r=>!r.off).length} חשבוניות פתוחות + `:""}${L.length} הזמנות בלי חשבונית + ${inc.filter(x=>!x.off).length} הכנסות נוספות</div></div>
+    ${bk.map((b,i)=>`<div class="card ${i===2&&sumB(b)?"pf-bad":i===1&&sumB(b)?"pf-mid":""}"><div class="k">${b[2]} ${db.icOpen?"מהחשבונית":"מהאישור"}</div><div class="v">${MM(sumB(b))}</div></div>`).join("")}</div>
+  ${db.icOpen?`<h2>🧾 חשבוניות פתוחות ב-iCount <span class="muted" style="font-size:15px">(${ICL.filter(r=>!r.off).length} · ${MM(icSum)} כולל מע״מ)</span></h2>
+  <div class="tablewrap"><table><thead><tr><th>לקוח</th><th>מסמך</th><th class="num">פתוח</th><th>מתי צפוי</th><th>הזמנה במערכת</th><th></th></tr></thead><tbody>
+  ${ICL.map((r,i)=>{const ph=waPhone(r.o?.customer?.phone);return `<tr style="${r.off?"opacity:.5":""}"><td><b>${esc(r.x.client)}</b><br><small class="${r.age>=60?"bad":r.age>=30?"warn":"muted"}">${r.age} ימים מהחשבונית${r.late&&!r.off?' · <b class="bad">עבר מועד</b>':""}</small></td>
+    <td>${r.x.url?`<a href="${esc(r.x.url)}" target="_blank" rel="noopener">🧾 ${r.x.dt==="deal"?"ח. עסקה":"חשבונית"} ${esc(r.x.num)}</a>`:`🧾 ${esc(r.x.num)}`}<br><small class="muted">${esc(fmtDate(r.x.date))}</small></td>
+    <td class="num"><b>${MM(r.x.rem)}</b>${r.x.rem<r.x.total-1?`<br><small class="muted">מתוך ${MM(r.x.total)}</small>`:""}</td>
+    <td><input type="date" data-icd="${i}" value="${esc(r.due)}" style="width:150px" ${r.off?"disabled":""}></td>
+    <td>${r.o?`<a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a>`:'<span class="muted">מחוץ לבונה</span>'}</td>
+    <td style="white-space:nowrap">${ph&&!r.off?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${r.o.customer?.name||""},\nתזכורת ידידותית: ${r.x.dt==="deal"?"חשבון עסקה":"חשבונית"} ${r.x.num} מנויה במתנה עדיין פתוחה (${money(Math.round(r.x.rem))} כולל מע״מ).\nנשמח לעדכון לגבי התשלום 🙏${r.x.url?"\n"+r.x.url:""}`)}">💬 תזכורת</a> `:""}<button class="btn sm ghost" data-icoff="${i}" title="${r.off?"להחזיר לספירה":"לא לספור (למשל: בדיקה, במחלוקת)"}">${r.off?"↩ לספור":"לא לספור"}</button></td></tr>`;}).join("")||'<tr><td colspan="6" class="muted">אין חשבוניות פתוחות ב-iCount 🎉</td></tr>'}</tbody></table></div>
+  <p class="muted" style="font-size:12.5px;margin:6px 0 0">הרשימה הזו באה ישר מ-iCount. כשמשלמים, החשבונית נסגרת ב-iCount ונעלמת מכאן בסנכרון הבא (כל 3 שעות, או בכפתור).</p>`:`<div class="panel" style="padding:10px 14px">🧾 לחצו "סנכרון גבייה מ-iCount" כדי לראות כאן את כל החשבוניות הפתוחות כמו שהן ב-iCount.</div>`}
+  <h2>🎁 ${db.icOpen?"הזמנות מאושרות שעוד אין להן חשבונית":"הזמנות שלא שולמו"}</h2><div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">חייבים</th><th>צפוי להיכנס (₪)</th><th>מתי</th><th>חשבונית</th><th></th></tr></thead><tbody>
   ${L.map((r,i)=>{const c=r.o.customer||{},ph=String(c.phone||"").replace(/\D/g,"").replace(/^0/,"972");return `<tr style="${r.o.expectOff?"opacity:.5":""}"><td><b>${esc(c.org||c.name||"")}</b><br><small class="muted">${r.age} ימים מהאישור${r.late&&!r.o.expectOff?' · <b class="bad">עבר מועד</b>':""}</small></td><td><a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a></td>
     <td class="num">${MM(r.owed)}${r.o.paid?.sum?`<br><small class="muted">שולם ${MM(r.o.paid.sum)}</small>`:""}</td>
     <td><input data-ra="${i}" inputmode="decimal" dir="ltr" value="${r.o.expectAmt!==undefined&&r.o.expectAmt!==""?esc(r.o.expectAmt):""}" placeholder="${Math.round(r.owed)}" style="width:110px" ${r.o.expectOff?"disabled":""}></td>
@@ -1313,7 +1354,9 @@ async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.set
   ${inc.map((x,i)=>`<tr data-ii="${i}" style="${x.off?"opacity:.5":""}"><td><input data-i="name" value="${esc(x.name)}" placeholder="לדוגמה: עיריית הרצליה – מארזי פסח"></td><td><input data-i="amount" inputmode="decimal" dir="ltr" value="${esc(x.amount)}" style="max-width:130px"></td><td><input data-i="date" type="date" value="${esc(x.date)}"></td><td style="white-space:nowrap"><button class="btn sm ghost" data-iok="${i}">✓ נכנס</button> <button class="btn sm ghost" data-irm="${i}">✕</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">אין. לחצו "+ הכנסה צפויה".</td></tr>'}</tbody></table></div>
   <button class="btn gold" id="rInc" style="margin-top:8px">+ הכנסה צפויה</button>
   <p class="muted" style="font-size:12.5px">💬 התזכורת נפתחת בוואטסאפ לעריכה – שום דבר לא נשלח לבד.</p>`;
-  $("#rChk").onclick=async()=>{await checkPayments(true);reView();};
+  $("#rChk").onclick=async()=>{await icCollect(true);reView();};
+  document.querySelectorAll("[data-icd]").forEach(el=>el.onchange=()=>{const r=ICL[+el.dataset.icd];(db.icDue??={});if(el.value)db.icDue[r.k]=el.value;else delete db.icDue[r.k];touch();reView();});
+  document.querySelectorAll("[data-icoff]").forEach(b=>b.onclick=()=>{const r=ICL[+b.dataset.icoff];if(icOff[r.k])delete icOff[r.k];else icOff[r.k]=1;touch();reView();});
   document.querySelectorAll("[data-ro]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.ro;render();});
   document.querySelectorAll("[data-ra]").forEach(el=>el.onchange=()=>{const o=L[+el.dataset.ra].o,v=el.value.trim();if(v==="")delete o.expectAmt;else o.expectAmt=num(v);logAct(o,`📥 צפוי להיכנס: ${v===""?"כל הסכום":money(num(v))}`);touch();reView();});
   document.querySelectorAll("[data-rd]").forEach(el=>el.onchange=()=>{const o=L[+el.dataset.rd].o;if(el.value)o.payDue=el.value;else delete o.payDue;logAct(o,`📅 תשלום צפוי ב-${el.value?fmtDate(el.value):"ברירת מחדל"}`);touch();reView();});
@@ -1945,7 +1988,7 @@ function renderOrders(){
   if($("#oPickCsv"))$("#oPickCsv").onclick=()=>downloadCsv(`ליקוט-${new Date().toISOString().slice(0,10)}.csv`,[["פריט","מק״ט","כמות לארוז","בהזמנות"],...pickRows.map(r=>[r.name,r.sku||"",r.qty,r.orders])]);
   document.querySelectorAll("[data-oid]").forEach(tr=>tr.onclick=async e=>{const cl=e.target.closest("[data-cust]");if(cl){const x=db.orders.find(y=>y.id===cl.dataset.cust);if(x)customerCard(x);return;}if(e.target.closest(".osel"))return;ordScrollY=window.scrollY;selOrder=tr.dataset.oid;view="orders";render();window.scrollTo(0,0);});
   if($("#oAgents"))$("#oAgents").onclick=async()=>{view="agents";render();};
-  $("#oPay").onclick=async()=>checkPayments(true);
+  $("#oPay").onclick=async()=>{await checkPayments(true);await icCollect(true);};
   if($("#oLinks"))$("#oLinks").onclick=async()=>{view="links";render();};
   $("#oPull").onclick=async()=>{toast("בודק…");await pullInbox();renderOrders();};
   if($("#oDelTest"))$("#oDelTest").onclick=async()=>{const T=db.orders.filter(o=>o.test);if(!T.length)return;
@@ -3189,7 +3232,7 @@ async function renderCC(){
       <p class="muted" style="font-size:13px">תאריך התשלום מחושב לבד (אישור ההזמנה + ${num(db.settings.payTermsDays)||30} יום). אפשר לשנות כאן לכל הזמנה, וזה נשמר.</p>
       <h2>שבוע אחר שבוע</h2><div class="tablewrap"><table><thead><tr><th>שבוע</th><th class="num">נכנס</th><th class="num">יוצא</th><th class="num">יתרה</th><th>מה בשבוע הזה</th></tr></thead><tbody>
       ${F.weeks.map(w=>`<tr><td>${fmtDate(w.from)}</td><td class="num">${money(Math.round(w.in))}</td><td class="num">${money(Math.round(w.out))}</td><td class="num ${w.balance<0?"bad":""}">${money(Math.round(w.balance))}</td><td style="font-size:13px">${w.items.slice(0,6).map(i=>`${i.kind==="in"?"⬅":"➡"} ${esc(i.label)} ${money(Math.round(i.amount))}`).join("<br>")}${w.items.length>6?`<br><span class="muted">ועוד ${w.items.length-6}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`;
-    document.querySelectorAll("[data-paydue]").forEach(el=>el.onchange=()=>{const o=db.orders.find(x=>x.id===el.dataset.paydue);if(o){o.payDue=el.value||"";touch();}});
+    document.querySelectorAll("[data-paydue]").forEach(el=>el.onchange=()=>{const id=el.dataset.paydue;if(id.startsWith("ic:")){(db.icDue??={})[id.slice(3)]=el.value||"";if(!el.value)delete db.icDue[id.slice(3)];touch();return;}const o=db.orders.find(x=>x.id===id);if(o){o.payDue=el.value||"";touch();}});
   }
   if(ccTab==="biz"){
     const ag=Object.entries(sNow.byAgent).sort((a,b)=>b[1].net-a[1].net);
@@ -3244,7 +3287,7 @@ async function renderCC(){
     if(action==="note"){note=await ccAskText("הערה (תעבור למנהל בריצה הבאה):");if(!note)return;}
     if(action==="approve"&&!await askC("לאשר? האישור נרשם כהחלטה שלך. את הפעולה עצמה (הזמנה, תשלום, הודעה) מבצעים במסך המתאים."))return;
     try{await api("aiact",{method:"POST",body:{id,action,note}});await ccLoadAi();toast("✓ נרשם");renderCC();}catch(e){toast(e.message,5000);}});
-  document.querySelectorAll("[data-cco]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.cco;render();});
+  document.querySelectorAll("[data-cco]").forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.dataset.cco;if(id.startsWith("ic:")){const x=(db.icOpen?.list||[]).find(y=>"ic:"+icKey(y)===id);if(x?.oid){view="orders";selOrder=x.oid;render();}else if(x?.url)window.open(x.url,"_blank","noopener");return;}view="orders";selOrder=id;render();});
   document.querySelectorAll("[data-ccs]").forEach(a=>a.onclick=e=>{e.preventDefault();view="ships";sel=a.dataset.ccs;render();});
   if($("#ccRun"))$("#ccRun").onclick=async e=>{e.target.disabled=true;e.target.textContent="הצוות עובד… (כדקה)";try{const r=await api("aidaily",{method:"POST"});await ccLoadAi();toast(r.ok?`✓ הסתיים: ${r.tasks} פריטים${r.errors?.length?" · ⚠ "+r.errors.join(" · "):""}`:"⚠ "+(r.error||"שגיאה"),7000);renderCC();}catch(err){toast(err.message,6000);e.target.disabled=false;}};
 }
@@ -3537,7 +3580,7 @@ setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},40000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden)whMerge();});
 // new orders and consultants' changes come in by themselves while the back office is open (and when coming back to the tab)
 setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();},120000);
-setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&db)checkPayments(false);},3*36e5);   // payments in iCount: every 3 hours too, not only at login
+setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&db){checkPayments(false);setTimeout(()=>icCollect(false),20000);}},3*36e5);   // payments in iCount: every 3 hours too, not only at login
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();});
 function bindWatch(){if(!$("#watchNow"))return;$("#watchNow").onclick=async()=>{const b=$("#watchNow"),out=$("#watchRes");b.disabled=true;b.textContent="בודק…";
   try{const j=await api("watch");out.innerHTML=`<ul class="chk">${(j.checks||[]).map(x=>`<li class="${x.ok?"":"x"}"><span>${x.ok?"✅":"⛔"}</span><b>${esc(x.name)}</b><span>${esc(x.note||"תקין")}${!x.ok&&x.fix?`<br><small>מה לעשות: ${esc(x.fix)}</small>`:""}</span></li>`).join("")}</ul>`;}
