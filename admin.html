@@ -620,7 +620,7 @@ function render(){
   const _fin=()=>{langSub();try{langHead();}catch(e){console.warn(e);}afterPaint();};
   if(_r&&typeof _r.then==='function')_r.then(_fin);else _fin();
   bindExceptions();try{navBadge();whNavBadge();}catch(e){}
-  if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);setTimeout(()=>icCollect(false),14000);}
+  if(!render.icDone&&typeof db!=="undefined"&&db.products){render.icDone=true;setTimeout(()=>{icountSync();},4000);setTimeout(()=>checkPayments(false),9000);setTimeout(()=>icCollect(false),14000);setTimeout(()=>icSalesSync(false),24000);}
   window.scrollTo(0,0);
 }
 
@@ -1371,6 +1371,24 @@ function recvShare(R){const tot=R.reduce((a,r)=>a+r.x.rem,0),late=R.filter(r=>r.
     const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],`דוח-גבייה-${todayIso()}.png`,{type:"image/png"});
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"דוח גבייה"});return;}}catch(e){if(e.name==="AbortError")return;}
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("✓ התמונה ירדה למחשב – אפשר לשלוח אותה בוואטסאפ");};}
+// ===== 📈 sales from iCount (Moshe, Dec 2026: iCount is the truth, the builder is new) =====
+// db.icSales.docs = [[date, net before VAT, doctype, docnum]] – the last ~15 months; afterwards only the last 60 days are refreshed
+async function icSalesSync(manual){if(icSalesSync.busy)return;icSalesSync.busy=true;
+  const C=(m,b)=>api("icountinv",{method:"POST",body:{method:m,body:b}}),t=todayIso(),list=r=>r?.results_list?Object.values(r.results_list):[];
+  try{const first=!db.icSales||manual==="full",from=first?addDi(t.slice(0,8)+"01",-460):addDi(t,-60),got=[];let ok=0;
+    for(let a=from;a<=t;a=addDi(a,46)){const b=addDi(a,45)<t?addDi(a,45):addDi(t,1);
+      for(const dt of ["invoice","invrec","refund"]){const r=await C("doc/search",{doctype:dt,start_date:a,end_date:b,max_results:500,detail_level:10});
+        if(!r?.status){if(dt==="refund")continue;if(r?.reason==="no_results"||/no.?result/i.test(r?.reason||""))continue;throw new Error(r?.error_description||r?.reason||"iCount");}ok++;
+        list(r).forEach(d=>{if(+d.is_cancelled||+d.is_cancellation)return;const n=num(d.totalsum??d.afterdiscount??(num(d.total)/(1+VATR())));got.push([String(d.dateissued||"").slice(0,10),Math.round((dt==="refund"?-1:1)*n*100)/100,dt,String(d.docnum)]);});}}
+    if(!ok)throw new Error("iCount");
+    const keep=first?[]:(db.icSales.docs||[]).filter(x=>x[0]<from),seen=new Set();
+    db.icSales={at:new Date().toISOString(),docs:[...keep,...got].filter(x=>{const k=x[2]+x[3];if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>a[0].localeCompare(b[0]))};
+    touch();if(["cc","today"].includes(view))try{render();}catch(e){}
+    if(manual)toast(`✓ המכירות עודכנו מ-iCount (${db.icSales.docs.length} מסמכים)`);
+  }catch(e){if(manual)toast("לא הצלחתי למשוך מכירות מ-iCount: "+(e.message||""),6000);}finally{icSalesSync.busy=false;}}
+// sales before VAT between two dates (inclusive), from iCount when synced; null = not synced yet
+const icSalesBetween=(a,b)=>{if(!db.icSales)return null;const L=db.icSales.docs.filter(x=>x[0]>=a&&x[0]<=b);return {net:L.reduce((t,x)=>t+x[1],0),docs:L.filter(x=>x[1]>0).length};};
+const icSalesAgo=()=>{const a=db.icSales?.at;if(!a)return "";const m=Math.round((Date.now()-new Date(a))/6e4);return m<60?`לפני ${Math.max(1,m)} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:new Date(a).toLocaleDateString("he-IL");};
 const icAgo=()=>{const a=db.icOpen?.at;if(!a)return "עוד לא סונכרן";const m=Math.round((Date.now()-new Date(a))/6e4);return m<1?"עודכן עכשיו":m<60?`עודכן לפני ${m} דק׳`:m<1440?`עודכן לפני ${Math.round(m/60)} שע׳`:`עודכן ב-${new Date(a).toLocaleDateString("he-IL")}`;};
 // ---- 📥 who owes me ----
 async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;db.incomes??=[];
@@ -2550,7 +2568,8 @@ function nhGoalData(){const g=nhGoal(),D0=new Date(g.from+"T00:00"),D1=new Date(
   const D=Math.round((D1-D0)/864e5)+1,el=Math.max(0,Math.min(D,Math.round((now-D0)/864e5)+1));
   const F=d=>{const b=D-d;if(b<=0)return 1;if(b>NH_CURVE.length)return 0;return NH_CURVE[NH_CURVE.length-b];};
   const inR=o=>{const t=String(o.approvedAt||o.createdAt||"").slice(0,10);return t>=g.from&&t<=g.to;};
-  const actual=db.orders.filter(o=>!o.test&&o.status==="approved"&&inR(o)).reduce((t,o)=>t+num(orderCalc(o).net),0);
+  const icA=icSalesBetween(g.from,g.to<todayIso()?g.to:todayIso());   // iCount = the truth (all sales of the company), else the approved orders in the system
+  const actual=icA?icA.net:db.orders.filter(o=>!o.test&&o.status==="approved"&&inR(o)).reduce((t,o)=>t+num(orderCalc(o).net),0);
   const f=F(el),proj=f>0.02?actual/f:null;return {g,D,el,F,actual,proj};}
 function nhGoalSVG(x){const {g,D,el,F,actual,proj}=x,ymax=Math.max(g.dream,proj||0,g.goal,NH_LASTYEAR)*1.1;
   const X=d=>Math.round(590-(d/D)*550),Y=v=>Math.round(200-(v/ymax)*180),pts=(fn,a,b,st)=>{const o=[];for(let d=a;d<=b;d+=st||1)o.push(X(d)+","+Y(fn(d)));o.push(X(b)+","+Y(fn(b)));return o.join(" ");};
@@ -3252,6 +3271,9 @@ async function renderCC(){
   const S=stockAll(),st=ccAi.store||{},tasks=st.tasks||[],awaiting=tasks.filter(t=>t.status==="awaiting"),ceo=(st.ceo||[])[0],lastRun=(st.runs||[])[0];
   const m0=today.slice(0,8)+"01",pm=B.addDays(m0,-1),p0=pm.slice(0,8)+"01",ly0=B.addDays(m0,-365).slice(0,8)+"01",ly1=B.addDays(today,-365);
   const sNow=B.salesBetween(db,m0,today),sPrev=B.salesBetween(db,p0,pm),sLy=B.salesBetween(db,ly0,ly1);
+  // iCount is the truth for sales: amounts and document counts from it; profit and boxes only exist for orders in the system
+  const icX=(s0,a,b)=>{const x=icSalesBetween(a,b);return x?{...s0,sysNet:s0.net,net:x.net,docs:x.docs,ic:true,margin:s0.net>0?s0.profit/s0.net:0}:s0;};
+  const sNowI=icX(sNow,m0,today),sPrevI=icX(sPrev,p0,pm),sLyI=icX(sLy,ly0,ly1);
   const nextEta=db.shipments.filter(s=>s.status!=="wh"&&s.eta).sort((a,b)=>a.eta.localeCompare(b.eta))[0];
   const runOut=db.products.map(p=>{const x=S[p.sku]||{};return {p,x};}).filter(({p,x})=>(num(p.minStock)>0&&(x.available||0)<num(p.minStock))||((x.available||0)<0)).slice(0,30);
   const tabs=[["today","🎯","החלטות היום",awaiting.length||""],["cash","💸","תזרים 90 יום",""],["biz","📊","מכירות, מלאי ויבוא",""],["team","🤖","צוות ומשימות",tasks.filter(t=>["open","awaiting"].includes(t.status)).length||""],["board","🏛️","דירקטוריון",""],["setup","⚙️","הגדרות",""]];
@@ -3261,7 +3283,7 @@ async function renderCC(){
     <div class="card"><div class="k">יתרה צפויה בעוד 90 יום${F.hasStart?"":" (בלי יתרת פתיחה)"}</div><div class="v ${F.weeks.at(-1).balance<0?"bad":""}">${money(Math.round(F.weeks.at(-1).balance))||"₪0"}</div></div>
     <div class="card"><div class="k">השבוע הכי נמוך</div><div class="v ${F.lowest&&F.lowest.balance<0?"bad":""}">${money(Math.round(F.lowest?.balance||0))||"₪0"}</div><div class="k">${F.lowest?fmtDate(F.lowest.from):""}</div></div>
     <div class="card"><div class="k">לקוחות שחייבים כסף באיחור</div><div class="v ${F.overdue.length?"bad":""}">${money(Math.round(F.overdue.reduce((t,r)=>t+r.amount,0)))||"₪0"}</div><div class="k">${F.overdue.length} הזמנות</div></div>
-    <div class="card"><div class="k">מכירות החודש (לפני מע״מ)</div><div class="v">${money(Math.round(sNow.net))||"₪0"}</div><div class="k">רווח ${money(Math.round(sNow.profit))||"₪0"} · חודש קודם ${money(Math.round(sPrev.net))||"₪0"}</div></div>
+    <div class="card"><div class="k">מכירות החודש (לפני מע״מ)${sNowI.ic?" · iCount":""}</div><div class="v">${money(Math.round(sNowI.net))||"₪0"}</div><div class="k">חודש קודם ${money(Math.round(sPrevI.net))||"₪0"}${sNowI.ic?` · ${sNowI.docs} חשבוניות`:` · רווח ${money(Math.round(sNow.profit))||"₪0"}`}</div></div>
     <div class="card"><div class="k">מחכה להחלטה שלך</div><div class="v ${awaiting.length?"bad":""}">${awaiting.length}</div></div>
   </div>
   ${st.alert?`<p class="warn" style="background:#fbeceb;border:1px solid #e3a39c;border-radius:10px;padding:8px 12px;color:#a33b2b">⚠️ ${esc(st.alert.text)} ${st.alert.credit?"לטעינה: platform.claude.com ← Billing.":"לבדוק את המפתח ב-Vercel."} <span class="muted">(${new Date(st.alert.at).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"})})</span></p>`:""}
@@ -3311,7 +3333,10 @@ async function renderCC(){
   if(ccTab==="biz"){
     const ag=Object.entries(sNow.byAgent).sort((a,b)=>b[1].net-a[1].net);
     body.innerHTML=`<h2>מכירות ורווח</h2>
-      <div class="rtiles">${[["📅 החודש",sNow],["חודש קודם",sPrev],["אותה תקופה בשנה שעברה",sLy]].map(([l,s0])=>`<div class="rtile"><div class="rt-h"><b>${l}</b>${s0.net?`<span class="pill st-cleared">${Math.round(s0.margin*100)}% רווח</span>`:""}</div><div class="rt-v">${money(Math.round(s0.net))||"₪0"}<small> לפני מע״מ</small></div><div class="rt-m">${s0.orders} הזמנות · ${s0.boxes.toLocaleString("he-IL")} מארזים · רווח ${money(Math.round(s0.profit))||"₪0"}</div></div>`).join("")}</div>
+      <div class="rtiles">${[["📅 החודש",sNowI],["חודש קודם",sPrevI],["אותה תקופה בשנה שעברה",sLyI]].map(([l,s0])=>`<div class="rtile"><div class="rt-h"><b>${l}</b>${s0.ic?'<span class="pill st-cleared">iCount</span>':""}</div><div class="rt-v">${money(Math.round(s0.net))||"₪0"}<small> לפני מע״מ</small></div>
+        <div class="rt-m">${s0.ic?`${s0.docs} חשבוניות`:`${s0.orders} הזמנות · ${s0.boxes.toLocaleString("he-IL")} מארזים`}</div>
+        ${s0.orders?`<div class="rt-m">מתוכן במערכת: ${s0.orders} הזמנות · ${s0.boxes.toLocaleString("he-IL")} מארזים · רווח ${money(Math.round(s0.profit))||"₪0"} (${Math.round(s0.margin*100)}%)</div>`:""}</div>`).join("")}</div>
+      <p class="muted" style="font-size:13px">${db.icSales?`💡 המכירות מ-iCount (חשבוניות + חשבוניות מס קבלה − זיכויים, לפני מע״מ) · עודכן ${icSalesAgo()} · <a href="#" id="ccIcS">עדכון עכשיו</a>. רווח וכמות מארזים יש רק להזמנות שעברו בבונה.`:`<a href="#" id="ccIcS">משיכת המכירות מ-iCount</a>`}</p><div></div>
       ${ag.length?`<h2>לפי יועץ/ת וערוץ – החודש</h2><div class="rtiles">${ag.map(([k,a])=>`<div class="rtile"><div class="rt-h"><b>🧑‍💼 ${esc(k)}</b><span class="pill st-cleared">${a.orders} הזמנות</span></div><div class="rt-v">${money(Math.round(a.net))}</div><div class="rt-m">רווח ${money(Math.round(a.profit))}</div></div>`).join("")}</div>`:""}
       <h2>מלאי שדורש תשומת לב (${runOut.length})</h2>
       <div class="rtiles">${runOut.map(({p,x})=>`<div class="rtile ${(x.available||0)<0?"bad":"warn"}"><div class="rt-h"><b>${esc(p.name)}</b><span class="pill st-prod">זמין ${Math.round(x.available||0)}</span></div><div class="rt-m">מק״ט ${esc(p.sku)}${num(p.minStock)?` · מינימום ${num(p.minStock)}`:""}</div><div class="rt-m">${x.transit?`🚢 בדרך ${Math.round(x.transit)}${x.eta?` · מגיע ${fmtDate(x.eta)}`:""}`:"אין בדרך"}</div></div>`).join("")||'<p class="muted">אין מוצרים מתחת למינימום.</p>'}</div>
@@ -3354,6 +3379,7 @@ async function renderCC(){
     $("#ccStartD").onchange=()=>{if(db.settings.cashStart){db.settings.cashStart.date=$("#ccStartD").value;touch();}};
     $("#ccTerms").onchange=()=>{db.settings.payTermsDays=Math.max(0,Math.round(num($("#ccTerms").value)))||30;touch();};
   }
+  if($("#ccIcS"))$("#ccIcS").onclick=async e=>{e.preventDefault();e.target.textContent="מעדכן…";await icSalesSync(db.icSales?true:"full");renderCC();};
   // shared bindings: approvals, links, run
   document.querySelectorAll("[data-cca]").forEach(b=>b.onclick=async()=>{const action=b.dataset.cca,id=b.dataset.id;let note="";
     if(action==="note"){note=await ccAskText("הערה (תעבור למנהל בריצה הבאה):");if(!note)return;}
@@ -3652,7 +3678,7 @@ setInterval(()=>{if(!document.hidden&&!$("#app").hidden)whMerge();},40000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden)whMerge();});
 // new orders and consultants' changes come in by themselves while the back office is open (and when coming back to the tab)
 setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();},120000);
-setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&db){checkPayments(false);setTimeout(()=>icCollect(false),20000);}},3*36e5);   // payments in iCount: every 3 hours too, not only at login
+setInterval(()=>{if(!document.hidden&&!$("#app").hidden&&db){checkPayments(false);setTimeout(()=>icCollect(false),20000);setTimeout(()=>icSalesSync(false),40000);}},3*36e5);   // payments in iCount: every 3 hours too, not only at login
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden&&!dirty)pullInbox();});
 function bindWatch(){if(!$("#watchNow"))return;$("#watchNow").onclick=async()=>{const b=$("#watchNow"),out=$("#watchRes");b.disabled=true;b.textContent="בודק…";
   try{const j=await api("watch");out.innerHTML=`<ul class="chk">${(j.checks||[]).map(x=>`<li class="${x.ok?"":"x"}"><span>${x.ok?"✅":"⛔"}</span><b>${esc(x.name)}</b><span>${esc(x.note||"תקין")}${!x.ok&&x.fix?`<br><small>מה לעשות: ${esc(x.fix)}</small>`:""}</span></li>`).join("")}</ul>`;}
