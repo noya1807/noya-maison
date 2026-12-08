@@ -1839,7 +1839,7 @@ function renderLinks(){
 function renderOrders(){
   setTimeout(navPush,0);
   const inWork=o=>o.status==="approved"&&fulOf(o)!=="shipped",isDone=o=>o.status==="approved"&&fulOf(o)==="shipped";
-  const byF=k=>db.orders.filter(o=>k==="all"?true:k==="work"?inWork(o):k==="done"?isDone(o):k==="unpaid"?(o.status==="approved"&&!o.paid?.full):o.status===k);
+  const byF=k=>db.orders.filter(o=>k==="all"?o.status!=="cancelled":k==="work"?inWork(o):k==="done"?isDone(o):k==="unpaid"?(o.status==="approved"&&!o.paid?.full):o.status===k);
   const work=ordFilter==="work",pend=ordFilter==="pending",bulk=work||pend;
   const list=byF(ordFilter).filter(o=>dlvFilter==="all"||dlvGroup(o)===dlvFilter);
   if(work)list.sort((a,b)=>(ordDays(a)??9999)-(ordDays(b)??9999)||String(a.createdAt).localeCompare(String(b.createdAt)));   // in work: the most urgent date first
@@ -1881,6 +1881,9 @@ function renderOrders(){
         ${work?`<div class="ot-a">${fulNext(o)?`<button class="btn sm gold" data-adv="${esc(o.id)}">${esc(fulNextLabel(o))}</button>`:""}${waBtn(o,"btn sm ghost")}</div>`:""}</div></div>`;}).join("")||`<div class="panel" style="grid-column:1/-1">${nhEmpty("אין הזמנות כאן")}</div>`}</div>`}`;
   if(pend)bindPending(list);
   try{langHead();}catch(e){}
+  if(ordFilter==="cancelled"&&list.length){const tl=document.querySelector("#view .otiles");if(tl){tl.insertAdjacentHTML("beforebegin",`<div class="panel row" style="gap:10px;margin-bottom:12px;align-items:center"><span style="flex:1">🗑 הזמנות שבוטלו לא נספרות בשום מקום (לא בהכל, לא בלקוחות, לא בכסף). אפשר למחוק אותן לגמרי מהמערכת.</span><button class="btn danger" id="oDelCanc">מחיקת ${list.length} המבוטלות לצמיתות</button></div>`);
+    $("#oDelCanc").onclick=async()=>{if(!await askC(`למחוק לצמיתות ${list.length} הזמנות מבוטלות?\n${list.map(o=>"• "+(o.ref||"")+" "+(o.customer?.org||o.customer?.name||"")).join("\n")}\n\nאי אפשר לשחזר. מסמכי iCount שלהן לא נמחקים.`))return;
+      const ids=new Set(list.map(o=>o.id));db.orders=db.orders.filter(o=>!ids.has(o.id));touch();await save$();ordFilter="pending";renderOrders();toast(`✓ נמחקו ${ids.size} הזמנות מבוטלות`);};}}
   document.querySelectorAll("[data-of]").forEach(b=>b.onclick=async()=>{ordFilter=b.dataset.of;renderOrders();});
   document.querySelectorAll("[data-df]").forEach(b=>b.onclick=async()=>{dlvFilter=b.dataset.df;renderOrders();});
   if($("#oMoreF"))$("#oMoreF").onchange=e=>{if(e.target.value){ordFilter=e.target.value;renderOrders();}};
