@@ -1260,7 +1260,8 @@ const MM=v=>money(Math.round(v))||"₪0";
 const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
 const addDi=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
 let _B=null;const bizLib=async()=>_B??=await import("/js/biz.mjs");
-const moneyRecvCount=()=>db.orders.filter(o=>!o.test).filter(o=>o.status==="approved"&&!o.paid?.full&&num(o.gross)-num(o.paid?.sum)>0).length;
+const moneyRecvCount=()=>{const hasInv=o=>(o.icountDocs||[]).some(d=>!["order","offer","delcert"].includes(d.doctype)),ic=db.icOpen?(db.icOpen.list||[]).filter(x=>!(db.icOff||{})[x.dt+":"+x.num]).length:0;   // with the iCount sync: open invoices + orders still without one
+  return ic+db.orders.filter(o=>!o.test).filter(o=>o.status==="approved"&&!o.paid?.full&&num(o.gross)-num(o.paid?.sum)>0&&!(db.icOpen&&hasInv(o))).length;};
 // everything I still have to pay: supplier balances (from the supplier page), container costs that are not the supplier, fixed expenses
 function payItems(B,horizon=90){const t=todayIso(),end=addDi(t,horizon),out=[];
   (db.suppliers||[]).forEach(x=>supStats(x).ships.forEach(s=>{const m=supMoney(x,s);if((m.state==="partial"||m.state==="unpaid")&&m.left>0.5)out.push({kind:"sup",ic:"🏭",label:`${x.name.split(/[ ,]/)[0]} · ${s.name}`,sub:fmtC(m.left,m.cur),amount:m.leftIls,due:m.due,x,s});}));
