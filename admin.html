@@ -3410,11 +3410,11 @@ function renderVision(){
   const prog=cur&&cur[2]==="goal"?`<div style="margin-top:18px;background:#24133F;border:1px solid #4A3A6B;border-radius:16px;padding:16px 18px">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:15px"><b style="color:${G}">היעד של ${yr}: ${fm(cur[1])}</b><span style="color:${M}">${curAct!=null?`עד היום ב-iCount: <b style="color:${C}">${money(Math.round(curAct))}</b> כולל מע״מ · ${Math.round(curAct/cur[1]*100)}%`:`מתעדכן מ-iCount ברגע שיש חשבוניות ב-${yr}`}</span></div>
     <div style="height:12px;background:#3A2A5B;border-radius:99px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${Math.min(100,curAct?curAct/cur[1]*100:0)}%;background:${G}"></div></div></div>`:"";
-  const T=[["אתה לא מתחרה במארזים. אתה מתחרה בשכחה.","תו נשכח תוך שבוע. מארז נשאר על השולחן חודשים. אנחנו מוכרים את הרגע שבו עובד מרגיש שזכרו אותו, ולרגע הזה אין תקרת מחיר."],
-    ["התקרה היא לא השוק. התקרה היא העונה.","לארגון יש 40 סיבות בשנה לתת, ולא רק שני חגים: יום הולדת, קליטת עובד, לידה, פרישה, הצטיינות, סגירת עסקה."],
-    ["אל תמכור לארגון. היכנס לצנרת.","חברות התווים, הוועדים הגדולים ומשאבי האנוש כבר מחזיקים את הכסף ואת העובדים. לא צריך עוד 600 לקוחות. צריך 5 שותפים שכל אחד מביא 100."],
-    ["הפסק להיות המפעיל. תהיה הבונה.","הבונה ומערכת הניהול הם לא טכנולוגיה, הם החופש שלך לעבוד על העסק ולא בתוך העסק."],
-    ["המכרה שלך כבר אצלך.","חצי מהמכירות הגיעו מ-20 לקוחות. שאל כל אחד מהם: \"מה עוד אתם נותנים במהלך השנה, ולמי?\""]];
+  const T=[["אתה לא מתחרה במארזים. אתה מתחרה בשכחה.","תו נשכח תוך שבוע. מארז נשאר על השולחן חודשים. הבנו שאנחנו לא מוכרים מוצר, אלא את הרגע שבו עובד מרגיש שזכרו אותו. ברגע שזה מה שאתה מוכר, אין לך תקרת מחיר. יש לך שליחות."],
+    ["התקרה שלך היא לא השוק. התקרה היא העונה.","עבדת שלושה חודשים בשנה בטירוף ותשעה חודשים חיכית לחג. הפריצה הגיעה כשהפכנו את נויה במתנה לשנה שלמה: ימי הולדת לעובדים, קליטת עובד חדש, פרישה, לידה, הצטיינות וסגירת עסקה. לארגון יש 40 סיבות בשנה לתת, ולא רק 2."],
+    ["אל תמכור לארגון. היכנס לצנרת.","מכרת לוועד אחד בכל פעם. אחר כך הבנו שחברות התווים, הוועדים הגדולים ומחלקות משאבי האנוש כבר מחזיקים את הכסף ואת העובדים. לא היינו צריכים 600 לקוחות נוספים. היינו צריכים 5 שותפים שכל אחד מהם מביא 100 לקוחות."],
+    ["אתה הצוואר של הבקבוק, ובצדק.","כל הזמנה עברה דרכך, ולכן השקעת בבונה המארזים ובמערכת הניהול. זו לא הייתה טכנולוגיה. זה היה הדבר הראשון שאפשר לך להפסיק להיות המפעיל ולהתחיל להיות הבונה."],
+    ["20 הלקוחות שלך היו המכרה שלך.","חצי מהמכירות הגיעו מ-20 לקוחות. במקום לרדוף אחרי לקוחות חדשים, שאלנו כל אחד מהם: \"מה עוד אתם נותנים במהלך השנה, ולמי?\" שם הייתה הצמיחה, ממש מתחת לאף."]];
   const lbl=t=>`<p style="margin:0;font-size:13px;letter-spacing:.3em;color:${G};font-weight:700">${t}</p>`;
   $("#view").innerHTML=`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&display=swap">
   <div style="max-width:900px;margin:0 auto;background:#1A0D33;color:${C};border-radius:24px;padding:clamp(22px,5vw,56px);display:flex;flex-direction:column;gap:40px;line-height:1.6">
@@ -3425,21 +3425,27 @@ function renderVision(){
       <div style="width:90px;height:2px;background:${G}"></div></div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <p style="margin:0;font-family:${FR};font-size:26px;color:${G}">משה,</p>
+      <p style="margin:0;font-size:18px">אני כותב לך מדצמבר 2030, ואני רוצה שתדע משהו:</p>
       <p style="margin:0;font-family:${FR};font-weight:700;font-size:clamp(24px,3.4vw,36px);line-height:1.3">הרגע שבו הכל השתנה לא היה מכירה גדולה. זה היה הרגע שהפסקת לחשוב שאתה מוכר מארזים.</p>
-      <p style="margin:0;font-size:18px;color:${M}">ב-2024 התחלת עם 8,000 ₪. ב-2025 כבר מכרת ב-1.1 מיליון, וב-2026 ב-2.7 מיליון. מ-8 אלף ל-2.7 מיליון בשנתיים. עשית את זה כמעט לבד, בלי מותג מוכר ובלי משקיעים. מי שעושה את זה לא צריך ללמוד לגדול. הוא צריך לתת לעצמו רשות לגדול.</p>
-      <p style="margin:0;font-size:18px">ואז, בדצמבר 2026, כתבת את המדרגות: <b style="color:${G}">4 מיליון ב-2027, 6 ב-2028, 8 ב-2029 ו-10 מיליון ב-2030.</b> הסוד פשוט: מדרגה אחת בכל שנה, ולא לדלג על אף אחת.</p></div>
+      <p style="margin:0;font-size:18px;color:${M}">בדצמבר 2026 ישבת מול מספרים טובים: מ-8,000 ₪ ב-2024, ל-1.1 מיליון ב-2025 ול-2.7 מיליון ב-2026. כמעט 49 אלף מארזים, 606 ארגונים. מרוב שעבדת קשה, לא שמת לב לדבר אחד: <b style="color:${C}">עשית את זה כמעט לבד, בלי מותג מוכר, בלי משקיעים ובלי צוות מכירות של ממש.</b> מי שעושה את זה בשנתיים לא צריך ללמוד לגדול. הוא צריך לתת לעצמו רשות לגדול.</p>
+      <p style="margin:0;font-size:18px">ואז כתבת את המדרגות: <b style="color:${G}">4 מיליון ב-2027, 6 ב-2028, 8 ב-2029 ו-10 מיליון ב-2030.</b> הסוד היה פשוט: מדרגה אחת בכל שנה, ולא לדלג על אף אחת.</p></div>
     <div>${lbl("המדרגות · 2024–2030")}
       <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;margin-top:18px;border-bottom:1px solid #6B5A2E">${bars}</div>
       <p style="margin:10px 0 0;font-size:13px;color:${M};text-align:center">מלא = מה שכבר עשית · מקווקו = המדרגות שבחרת · זהב בתוך המקווקו = ההתקדמות של השנה</p>${prog}</div>
-    <div style="display:flex;flex-direction:column;gap:22px">${lbl("מה שהבנתי")}
+    <div style="display:flex;flex-direction:column;gap:22px">${lbl("הנה מה שהבנתי מאז")}
       ${T.map(([h,b],i)=>`<div style="display:flex;gap:18px;align-items:flex-start"><b style="font-family:${FR};font-size:54px;line-height:.9;color:${G};width:44px;flex-shrink:0">${i+1}</b><div><b style="font-family:${FR};font-size:22px;display:block;line-height:1.3">${h}</b><span style="font-size:16px;color:${M}">${b}</span></div></div>`).join("")}</div>
-    <div style="text-align:center;display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:32px">${lbl("השאלה של כל בוקר")}
-      <p style="margin:0;font-family:${FR};font-weight:700;font-size:clamp(24px,3.6vw,38px);line-height:1.3">מה הייתי עושה היום, אם נויה במתנה הייתה כבר חברה של 10 מיליון?</p>
-      <p style="margin:0;font-size:17px;color:${M}">ואז לעשות צעד אחד מזה.</p></div>
-    <div style="display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:28px">
+    <div style="border:1px solid ${G};border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:10px">${lbl("המתמטיקה שמראה שזה אפשרי")}
+      <p style="margin:0;font-size:18px;color:${M}">שוק השי לעובדים בראש השנה לבד הוערך ביותר מ-5.5 מיליארד ₪. גם אם נויה במתנה הייתה מלווה רק מתנה אחת מכל 100 מהמתנות האלה, זה כבר מגיע לעשרות מיליונים, פי 20 ממה שהיה לך אז. בשביל זה לא צריך להיות ענק. צריך להיות <b style="color:${C}">הסטנדרט</b>:</p>
+      <p style="margin:0;font-family:${FR};font-weight:700;font-size:26px;color:${G};text-align:center">"תו? תצרפו מארז של נויה."</p></div>
+    <div style="text-align:center;display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:32px">${lbl("השאלה ששאלתי את עצמי כל בוקר")}
+      <p style="margin:0;font-family:${FR};font-weight:700;font-size:clamp(24px,3.6vw,38px);line-height:1.3">"מה הייתי עושה היום, אם נויה במתנה הייתה כבר חברה של 10 מיליון?"</p>
+      <p style="margin:0;font-size:17px;color:${M}">ואז עשיתי צעד אחד מזה.</p></div>
+    <div style="display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:28px">${lbl("ותזכור למה התחלת")}
+      <p style="margin:0;font-size:18px;color:${M}">העסק נקרא על שם הבת שלך. כל מארז שיוצא מהמחסן נושא את השם שלה. זה לא עסק של מארזים. זו מורשת של נתינה.</p>
       <p style="margin:0;font-family:${FR};font-size:clamp(20px,2.8vw,28px);line-height:1.45;color:${G}">"לא הכמות שאנחנו נותנים היא שקובעת, אלא כמות האהבה שאנחנו מכניסים לתוך הנתינה."</p>
-      <p style="margin:0;font-size:17px">עכשיו תכניס את האהבה הזאת לגודל שמגיע לה.</p>
-      <p style="margin:8px 0 0;font-family:${FR};font-weight:700;font-size:28px">משה, 2030</p></div>
+      <p style="margin:0;font-size:18px">עכשיו תכניס את האהבה הזאת לגודל שמגיע לה.</p>
+      <p style="margin:8px 0 0;font-size:16px;color:${M}">שלך,</p>
+      <p style="margin:0;font-family:${FR};font-weight:700;font-size:28px">משה, 2030</p></div>
   </div>`;
 }
 async function renderCC(){
