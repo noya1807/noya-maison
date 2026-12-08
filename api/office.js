@@ -391,11 +391,11 @@ async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = awai
     const base = icCard(id, c); if (!prev) { by.set(id, { ...base, infoAt: "" }); added++; } else { for (const k of Object.keys(base)) if (base[k]) prev[k] = base[k]; } }
   for (const id of [...by.keys()]) if (!seen.has(id)) by.delete(id);   // deleted in iCount → gone here too
   // details (phone, contact, address) come from client/info – a few at a time, oldest first, within the time budget; the rest next night
-  const todo = [...by.values()].filter(c => !c.infoAt || c.v !== 2 || Date.now() - new Date(c.infoAt).getTime() > 30 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));   // v2 = read with the field-name matcher
+  const todo = [...by.values()].filter(c => !c.infoAt || c.v !== 3 || Date.now() - new Date(c.infoAt).getTime() > 7 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));   // v2 = read with the field-name matcher
   let keys = d.keys || [];
   let det = 0, errs = 0, lastErr = ""; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
     try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info || r.data || r; const x = icCard(c.id, {}, info);
-      for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); c.v = 2; det++;
+      for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); c.v = 3; det++;
       if (!keys.length) keys = [...new Set(icFlat(info).map(([k]) => k))].slice(0, 80); } catch (e) { errs++; if (!lastErr) lastErr = String(e.message || e).slice(0, 200); } }));
   const out = { at: new Date().toISOString(), list: [...by.values()], keys, errs, lastErr }; await writeIcDir(out);
   return { ok: true, total: out.list.length, added, details: det, errs, lastErr, left: [...by.values()].filter(c => !c.infoAt).length }; }
@@ -682,6 +682,8 @@ export default async function handler(req, res) {
     }
     if (a === "icclients") {   // customers from iCount: Vercel Cron nightly, or the owner's "🔄 סנכרון עכשיו"; ?st=1 → status only
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
+      if (req.query.probe) { if (!authed(req)) { res.status(401).json({ error: "unauthorized" }); return; } const r = await icCall("client/info", { client_id: +req.query.probe }); const info = r.client_info || r.data || r;
+        res.status(200).json({ ok: true, card: icCard(+req.query.probe, {}, info), top: Object.keys(r).slice(0, 12) }); return; }
       if (req.query.list) { if (!authed(req)) { res.status(401).json({ error: "unauthorized" }); return; } const d = await readIcDir();   // the owner's customers screen: every iCount customer
         res.status(200).json({ ok: true, at: d.at || "", list: (d.list || []).map(c => ({ id: c.id, org: c.org || "", name: c.name || "", phone: c.phone || "", email: c.email || "", vat: c.vat || "", city: c.city || "" })) }); return; }
       if (req.query.st) { const d = await readIcDir(); const L = d.list || [];
