@@ -219,6 +219,7 @@ body[data-area="wh"]{--ar:#B9770E;--arbg:#FFF1D2;--arfg:#6B4200}
 body[data-area="custs"]{--ar:#2353C0;--arbg:#E3EBFB;--arfg:#1C4199}
 body[data-area="prods"]{--ar:#B83A63;--arbg:#FBE4EC;--arfg:#8F2A4E}
 body[data-area="cash"]{--ar:#0E5E52;--arbg:#DDF1EA;--arfg:#0B4F44}
+body[data-area="cc"]{--ar:#5B2A86;--arbg:#F0E7FA;--arfg:#3E1A63}
 body[data-area="settings"]{--ar:#3D3328;--arbg:#F1ECE3;--arfg:#3D3328}
 h1{font-weight:800;font-size:28px;letter-spacing:-.3px}h2{font-weight:800;font-size:19px}
 header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom-color:var(--line)}
@@ -377,6 +378,7 @@ body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
   <button data-v="custs"><i>👥</i><span>לקוחות</span></button>
   <button data-v="prods"><i>📦</i><span>מלאי ויבוא</span></button>
   <button data-v="cash"><i>💰</i><span>כסף</span></button>
+  <button data-v="cc"><i>🧭</i><span>מרכז שליטה AI</span></button>
   <button data-v="settings" class="side-set"><i>⚙️</i><span>הגדרות</span></button>
 </aside>
 <header>
@@ -592,7 +594,7 @@ document.addEventListener("keydown",e=>{if(e.altKey&&e.key==="ArrowLeft"&&NAV_ST
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
 // 5 main tabs; related screens sit as small tabs under them
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
-const NAV_GROUPS={today:[["today","🏠","היום",()=>""],["cc","🧭","צוות ה-AI",()=>""]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
+const NAV_GROUPS={today:[["today","🏠","היום",()=>""]],cc:[["cc","🧭","מרכז שליטה AI"]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
   custs:[["custs","👥","כל הלקוחות",()=>customerList().length],["links","🔗","קישורים אישיים",()=>""]],
   prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💰","סקירה",()=>""],["recv","📥","גבייה",()=>moneyRecvCount()||""],["pay","📤","תשלומים",()=>""],["profit","📊","רווחיות",()=>""],["vat","🧾","מע״מ",()=>""],["agents","🧑‍💼","יועצות ועמלות",()=>""],["fixed","🏦","הוצאות קבועות",()=>(db.expenses||[]).length||""]],settings:[["settings","⚙️","הגדרות"]]};
@@ -2358,7 +2360,7 @@ function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V|
 (()=>{const V=document.getElementById("view");if(!V||!window.MutationObserver)return;let q=false;
   const ob=new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;try{if(typeof db==="undefined"||!db)return;langSub();langHead();afterPaint();}catch(e){}ob.takeRecords();});});ob.observe(V,{childList:true,subtree:true});})();
 // ---------- ראש מסך אחיד בשפת הריבועים: אייקון בצבע האזור, כותרת, הסבר וכפתור "לריבועים" ----------
-const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",settings:"grid"};
+const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",cc:"target",settings:"grid"};
 function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))return;const h=V.querySelector("h1");if(!h||h.closest(".sh"))return;
   const grp=groupOf(view),k=view==="ships"?"ships":(LANG_IC[grp]?grp:"orders"),fg=grp==="wh"?"#3A2400":"#fff";
   const chip=`<div class="sh-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NH_ICON[LANG_IC[k]]||NH_ICON.grid}</svg></div>`;
