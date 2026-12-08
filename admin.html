@@ -1264,7 +1264,7 @@ function stockAllRaw(){
   db.stockAdj.forEach(a=>{o(a.sku).adj+=num(a.qty);});
   // sales made straight in iCount (not through the builder) take stock too – only after the last count / opening balance of that product
   {const cut={};(db.stockAdj||[]).forEach(a=>{if(/ספירת מלאי|יתרת פתיחה/.test(a.reason||"")){const d=String(a.at||"").slice(0,10);if(!cut[a.sku]||d>cut[a.sku])cut[a.sku]=d;}});
-    ((db.icMoves&&db.icMoves.docs)||[]).forEach(d=>(d.it||[]).forEach(([k,q])=>{if(k&&!(cut[k]&&d.d<=cut[k]))o(k).consumed+=num(q);}));}
+    ((db.icMoves&&db.icMoves.docs)||[]).forEach(d=>(d.it||[]).forEach(([k,,q])=>{if(k&&!(cut[k]&&d.d<=cut[k]))o(k).consumed+=num(q);}));}
   Object.values(m).forEach(x=>{x.stock=x.received+x.adj-x.consumed;x.available=x.stock-x.reserved;});
   return m;
 }
@@ -1439,7 +1439,7 @@ async function icOpsSync(manual){if(icOpsSync.busy)return;icOpsSync.busy=true;
     if(manual||added)toast(`✓ iCount: ${added?`${added} הזמנות חדשות נכנסו לאישור · `:""}${docs.length} חשבוניות הורידו מלאי${un.length?` · ${un.length} פריטים מחכים לשיוך למוצר`:""}`,8000);
   }catch(e){if(manual)toast("לא הצלחתי למשוך מ-iCount: "+(e.message||""),6000);}finally{icOpsSync.busy=false;}}
 // 📏 minimum stock from the selling pace: enough for N days (builder orders + sales made in iCount, last 90 days)
-function minSuggest(){const s90=soldSince(90),from=addDi(todayIso(),-90),ic={};(db.icMoves?.docs||[]).filter(d=>d.d>=from).forEach(d=>(d.it||[]).forEach(([k,q])=>{if(k)ic[k]=(ic[k]||0)+num(q);}));
+function minSuggest(){const s90=soldSince(90),from=addDi(todayIso(),-90),ic={};(db.icMoves?.docs||[]).filter(d=>d.d>=from).forEach(d=>(d.it||[]).forEach(([k,,q])=>{if(k)ic[k]=(ic[k]||0)+num(q);}));
   let days=+(db.settings.minDays||30);const rows=()=>db.products.filter(p=>p.cat!=="EQ").map(p=>{const sold=(s90[p.sku]||0)+(ic[p.sku]||0),sug=sold>0?Math.max(1,Math.ceil(sold/90*days/10)*10):0;return {p,sold,sug,cur:num(p.minStock)};}).filter(r=>r.sug&&r.sug!==r.cur).sort((a,b)=>b.sold-a.sold);
   let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
   const draw=()=>{const R=rows();m.innerHTML=`<div class="pe-box" style="max-width:680px"><b style="font-size:18px">📏 הצעת מלאי מינימום</b><p class="muted" style="margin:4px 0 8px">לפי קצב המכירה ב-90 הימים האחרונים (בונה + iCount). כשהמלאי יורד מתחת – זה קופץ ב"מלאי" ובמרכז השליטה.</p>
