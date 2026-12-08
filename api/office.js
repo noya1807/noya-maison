@@ -393,12 +393,12 @@ async function syncIcClients(budgetMs = 200e3) { const t0 = Date.now(), d = awai
   // details (phone, contact, address) come from client/info – a few at a time, oldest first, within the time budget; the rest next night
   const todo = [...by.values()].filter(c => !c.infoAt || c.v !== 3 || Date.now() - new Date(c.infoAt).getTime() > 7 * 864e5).sort((x, y) => String(x.infoAt).localeCompare(String(y.infoAt)));   // v2 = read with the field-name matcher
   let keys = d.keys || [];
-  let det = 0, errs = 0, lastErr = ""; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 6) await Promise.all(todo.slice(k, k + 6).map(async c => {
-    try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info || r.data || r; const x = icCard(c.id, {}, info);
+  let det = 0, errs = 0, lastErr = ""; let empty = 0; for (let k = 0; k < todo.length && Date.now() - t0 < budgetMs; k += 2) await Promise.all(todo.slice(k, k + 2).map(async c => {   // 2 at a time: iCount answered blank cards to bursts of 6
+    try { const r = await icCall("client/info", { client_id: c.id }); const info = r.client_info; if (!info || typeof info !== "object") { empty++; return; } const x = icCard(c.id, {}, info);
       for (const k2 of Object.keys(x)) if (x[k2]) c[k2] = x[k2]; c.infoAt = new Date().toISOString(); c.v = 3; det++;
       if (!keys.length) keys = [...new Set(icFlat(info).map(([k]) => k))].slice(0, 80); } catch (e) { errs++; if (!lastErr) lastErr = String(e.message || e).slice(0, 200); } }));
   const out = { at: new Date().toISOString(), list: [...by.values()], keys, errs, lastErr }; await writeIcDir(out);
-  return { ok: true, total: out.list.length, added, details: det, errs, lastErr, left: [...by.values()].filter(c => !c.infoAt).length }; }
+  return { ok: true, total: out.list.length, added, details: det, errs, empty, lastErr, withPhone: out.list.filter(c => c.phone).length, left: todo.filter(c => c.v !== 3).length }; }
 // on an iCount document for an existing card: fill only what is empty there (phone / e-mail / company number)
 async function icFillEmpty(id, cu) { try { if (!(+id > 0) || !cu) return; const d = await readIcDir(), c = (d.list || []).find(x => x.id === +id); if (!c || !c.infoAt) return;
     const upd = {}; const ph = icStr(cu.phone), em = icStr(cu.email).toLowerCase(), vat = icStr(cu.vat).replace(/\D/g, "");
