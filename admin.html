@@ -341,6 +341,7 @@ body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
 .rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
 .rtile{background:#fff;border:1px solid #E3D9EF;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 3px rgba(42,21,80,.06)}
 .fx-tiles .rt-h input{flex:1;min-width:0}.fx-tiles .rt-d input,.fx-tiles .rt-d select{padding:5px 8px}
+.cu-t{position:relative}.cu-x{position:absolute;top:6px;inset-inline-end:6px;width:24px;height:24px;border-radius:50%;border:1px solid #E3D9EF;background:#fff;color:#8a7d99;font-size:12px;line-height:1;cursor:pointer;padding:0;opacity:.55}.cu-x:hover{opacity:1;color:#B4471F;border-color:#B4471F}.cu-t .rt-h{padding-inline-end:24px}
 .rtile.top3{border-color:#D9B25F;background:#FFFCF4}
 .rtile.warn{border-color:#E9A21E;background:#FFFBF1}.rtile.bad{border:2px solid #E0522F;background:#FFF5F2}.rtile.off{opacity:.5}
 .rt-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.rt-h b{font-size:15.5px;line-height:1.3}
@@ -2436,24 +2437,29 @@ function icCustCard(c){let m=document.getElementById("peM");if(m)m.remove();m=do
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">${c.sys?`<button class="btn ghost" id="icCuSys">🎁 ההזמנות בבונה</button>`:""}${ph?`<a class="btn ghost" href="tel:${esc(c.phone)}">📞</a><a class="btn gold" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(custMsg(c))}">💬 וואטסאפ</a>`:""}<button class="btn ghost" id="icCuNo">סגירה</button></div></div>`;
   document.body.appendChild(m);$("#icCuNo").onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();};if($("#icCuSys"))$("#icCuSys").onclick=()=>{m.remove();customerCard(c.sys.o);};}
 async function renderCusts(){if(!IC_DIR_L){$("#view").innerHTML=`<h1>לקוחות</h1><p class="sub">טוען את הלקוחות מ-iCount…</p>`;await icDirLoad();if(view!=="custs")return;}
-  const all=custAll(),S=custSeason(),q=custQ.trim().toLowerCase(),fq=c=>!q||[c.name,c.contact,c.phone,c.email,c.city].join(" ").toLowerCase().includes(q);
-  const T={all:["🗂","כל הלקוחות",all.filter(c=>c.n||c.sys||c.debt).sort((a,b)=>b.y12-a.y12||b.total-a.total)],
+  const all0=custAll(),S=custSeason(),q=custQ.trim().toLowerCase(),fq=c=>!q||[c.name,c.contact,c.phone,c.email,c.city].join(" ").toLowerCase().includes(q);
+  // Moshe, Dec 2026: "the customers who bought" = everyone who bought from the start of 2026; a small ✕ hides a customer that is not relevant to him
+  const Y0="2026-01-01",HID=db.settings.custHidden??={},hidden=all0.filter(c=>HID[c.key]),all=all0.filter(c=>!HID[c.key]);
+  all.forEach(c=>{c.yr=c.docs.filter(x=>x[0]>=Y0).reduce((t,x)=>t+x[1],0);c.boughtYr=c.docs.some(x=>x[0]>=Y0&&x[1]>0)||!!(c.sys&&c.sys.na>0&&String(c.sys.last).slice(0,10)>=Y0);});
+  const T={all:["🛍","קנו מתחילת 2026",all.filter(c=>c.boughtYr).sort((a,b)=>b.yr-a.yr||String(b.last).localeCompare(String(a.last)))],
     pesach:["🎯",`פסח ${S.Y} – עוד לא הזמינו`,all.filter(c=>c.pesach>0&&!c.season).sort((a,b)=>b.pesach-a.pesach)],
     debt:["💰","חייבים",all.filter(c=>c.debt>0.5).sort((a,b)=>b.debt-a.debt)],
     sys:["🎁","הזמינו בבונה",all.filter(c=>c.sys).sort((a,b)=>String(b.last).localeCompare(String(a.last)))],
-    book:["📇","כל ספר הלקוחות",all.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"he"))]};
-  if(!T[custTab])custTab="all";const L=T[custTab][2].filter(fq),buyers=all.filter(c=>c.y12>0).length;
+    book:["📇","כל ספר הלקוחות",all.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"he"))],
+    ...(hidden.length?{hid:["🙈","הוסתרו",hidden.sort((a,b)=>String(a.name).localeCompare(String(b.name),"he"))]}:{})};
+  if(!T[custTab])custTab="all";const L=T[custTab][2].filter(fq),buyers=T.all[2].length;
   $("#view").innerHTML=`<h1>לקוחות</h1><p class="sub">כל הלקוחות מ-iCount (${(IC_DIR_L||[]).length}) עם מה שקנו, ביחד עם הלקוחות מהבונה. לחיצה על לקוח פותחת את הכרטיס שלו.</p>
-    <div class="cards ord4"><div class="card"><div class="k">📇 בספר הלקוחות</div><div class="v">${all.length}</div></div><div class="card"><div class="k">🛍 קנו ב-12 חודשים</div><div class="v">${buyers}</div></div>
+    <div class="cards ord4"><div class="card"><div class="k">📇 בספר הלקוחות</div><div class="v">${all.length}</div></div><div class="card click${custTab==="all"?" on":""}" data-ctab="all"><div class="k">🛍 קנו מתחילת 2026</div><div class="v">${buyers}</div><div class="k">${nhCur(T.all[2].reduce((t,c)=>t+c.yr,0))} לפני מע״מ</div></div>
       <div class="card click${custTab==="pesach"?" on":""}" data-ctab="pesach" style="background:#FFF1D2;color:#6B4200"><div class="k">🎯 קנו בפסח שעבר ועוד לא הזמינו</div><div class="v">${T.pesach[2].length}</div><div class="k">${nhCur(T.pesach[2].reduce((t,c)=>t+c.pesach,0))} בפסח שעבר</div></div>
       <div class="card click${custTab==="debt"?" on":""}" data-ctab="debt" style="background:#FDE6DE;color:#A1361A"><div class="k">💰 חייבים</div><div class="v">${nhCur(T.debt[2].reduce((t,c)=>t+c.debt,0))}</div><div class="k">${T.debt[2].length} לקוחות</div></div></div>
     <div class="subnav">${Object.entries(T).map(([k,[ic,l,a]])=>tileBtn(k,ic,l,a.length,custTab===k,"data-ctab")).join("")}</div>
     <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><input id="cuQ" placeholder="🔎 חיפוש לקוח, טלפון, עיר…" value="${esc(custQ)}" style="flex:1 1 280px;max-width:520px;height:44px;font-size:15px">
       <span class="muted" style="font-size:13px">🔄 iCount: <span id="icdSt">…</span></span><button class="btn sm ghost" id="icdGo">🔄 סנכרון עכשיו</button></div>
     ${custTab==="pesach"?`<div class="panel" style="padding:10px 14px;background:#FFFAF0;border-color:#E9C46A">🎯 לקוחות שקנו בין ${fmtDate(S.pFrom)} ל-${fmtDate(S.pTo)} ועוד לא קנו מאז ${fmtDate(S.start)}. לכל אחד כפתור "💬 הזמנה לפסח" עם הודעה מוכנה (אפשר לערוך לפני השליחה).</div>`:""}
-    <div class="rtiles">${L.slice(0,240).map((c,i)=>{const ph=waPhone(c.phone);return `<div class="rtile click${c.debt>0.5&&custTab==="debt"?" warn":""}" data-cui="${i}">
+    <div class="rtiles">${L.slice(0,240).map((c,i)=>{const ph=waPhone(c.phone);return `<div class="rtile click cu-t${c.debt>0.5&&custTab==="debt"?" warn":""}${custTab==="hid"?" off":""}" data-cui="${i}">
+      <button type="button" class="cu-x" data-chide="${i}" title="${custTab==="hid"?"להחזיר לרשימה":"הסרה מהרשימה (לא רלוונטי)"}">${custTab==="hid"?"↩":"✕"}</button>
       <div class="rt-h"><b>${esc(c.name||"ללא שם")}</b>${c.city?`<span class="pill st-cleared">${esc(c.city)}</span>`:c.sys?'<span class="pill st-port">בבונה</span>':""}</div>
-      <div class="rt-v">${custTab==="pesach"?nhCur(c.pesach)+'<small> בפסח שעבר</small>':custTab==="debt"?nhCur(c.debt)+'<small> חייב</small>':nhCur(c.y12)+'<small> ב-12 חודשים</small>'}</div>
+      <div class="rt-v">${custTab==="pesach"?nhCur(c.pesach)+'<small> בפסח שעבר</small>':custTab==="debt"?nhCur(c.debt)+'<small> חייב</small>':custTab==="all"?nhCur(c.yr)+'<small> מתחילת 2026</small>':nhCur(c.y12)+'<small> ב-12 חודשים</small>'}</div>
       <div class="rt-m">${c.n?`${c.n} חשבוניות · `:""}${c.last?`אחרונה ${esc(fmtDate(c.last))}`:"עוד לא קנה"}${c.debt>0.5&&custTab!=="debt"?` · <b class="bad">חייב ${nhCur(c.debt)}</b>`:""}${c.contact?` · ${esc(c.contact)}`:""}</div>
       <div class="rt-a">${ph?`<a class="btn sm ${custTab==="pesach"?"gold":"ghost"}" target="_blank" rel="noopener" data-stop href="https://wa.me/${esc(ph)}${custTab==="pesach"?`?text=${encodeURIComponent(custMsg(c))}`:""}">💬 ${custTab==="pesach"?"הזמנה לפסח":"וואטסאפ"}</a><a class="btn sm ghost" data-stop href="tel:${esc(c.phone)}">📞</a>`:'<span class="muted" style="font-size:12.5px">אין טלפון</span>'}</div></div>`;}).join("")||nhEmpty("לא נמצאו לקוחות")}</div>
     ${L.length>240?`<p class="muted">מוצגים 240 מתוך ${L.length} – חפשו כדי לצמצם</p>`:""}`;
@@ -2465,6 +2471,8 @@ async function renderCusts(){if(!IC_DIR_L){$("#view").innerHTML=`<h1>לקוחו�
   $("#cuQ").oninput=e=>{custQ=e.target.value;const p=e.target.selectionStart;renderCusts().then(()=>{const i=$("#cuQ");if(i){i.focus();i.setSelectionRange(p,p);}});};
   document.querySelectorAll("[data-ctab]").forEach(b=>b.onclick=()=>{custTab=b.dataset.ctab;renderCusts();});
   document.querySelectorAll("#view [data-stop]").forEach(a=>a.onclick=e=>e.stopPropagation());
+  document.querySelectorAll("[data-chide]").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=L[+b.dataset.chide];if(HID[c.key]){delete HID[c.key];toast(`↩ ${c.name} חזר לרשימה`);}else{HID[c.key]=1;toast(`✕ ${c.name} הוסר מהרשימה · אפשר להחזיר מ"🙈 הוסתרו"`,5000);}
+    touch();if(custTab==="hid"&&!Object.keys(HID).length)custTab="all";renderCusts();});
   document.querySelectorAll("[data-cui]").forEach(t=>t.onclick=()=>{const c=L[+t.dataset.cui];if(c.sys&&!c.n)customerCard(c.sys.o);else icCustCard(c);});}
 // ---------- 🏠 "היום": one screen with what needs you now ----------
 function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V||!G||G.length<2||(view==="today"&&!nhClassic())||(view==="orders"&&selOrder)||(view==="ships"&&sel)||(view==="sups"&&sel))return;
