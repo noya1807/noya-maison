@@ -219,6 +219,7 @@ body[data-area="wh"]{--ar:#B9770E;--arbg:#FFF1D2;--arfg:#6B4200}
 body[data-area="custs"]{--ar:#2353C0;--arbg:#E3EBFB;--arfg:#1C4199}
 body[data-area="prods"]{--ar:#B83A63;--arbg:#FBE4EC;--arfg:#8F2A4E}
 body[data-area="cash"]{--ar:#0E5E52;--arbg:#DDF1EA;--arfg:#0B4F44}
+body[data-area="vision"]{--ar:#1A0D33;--arbg:#F3EADB;--arfg:#1A0D33}
 body[data-area="cc"]{--ar:#5B2A86;--arbg:#F0E7FA;--arfg:#3E1A63}
 body[data-area="settings"]{--ar:#3D3328;--arbg:#F1ECE3;--arfg:#3D3328}
 h1{font-weight:800;font-size:28px;letter-spacing:-.3px}h2{font-weight:800;font-size:19px}
@@ -380,6 +381,7 @@ body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
   <button data-v="prods"><i>📦</i><span>מלאי ויבוא</span></button>
   <button data-v="cash"><i>💰</i><span>כסף</span></button>
   <button data-v="cc"><i>🧭</i><span>מרכז שליטה AI</span></button>
+  <button data-v="vision"><i>🌟</i><span>החזון 2030</span></button>
   <button data-v="settings" class="side-set"><i>⚙️</i><span>הגדרות</span></button>
 </aside>
 <header>
@@ -595,7 +597,7 @@ document.addEventListener("keydown",e=>{if(e.altKey&&e.key==="ArrowLeft"&&NAV_ST
 $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;sel=null;selOrder=null;render();};
 // 5 main tabs; related screens sit as small tabs under them
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
-const NAV_GROUPS={today:[["today","🏠","היום",()=>""]],cc:[["cc","🧭","מרכז שליטה AI"]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
+const NAV_GROUPS={today:[["today","🏠","היום",()=>""]],cc:[["cc","🧭","מרכז שליטה AI"]],vision:[["vision","🌟","החזון 2030"]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
   custs:[["custs","👥","כל הלקוחות",()=>(IC_DIR_L||[]).length||customerList().length],["links","🔗","קישורים אישיים",()=>""]],
   prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💰","סקירה",()=>""],["recv","📥","גבייה",()=>moneyRecvCount()||""],["pay","📤","תשלומים",()=>""],["profit","📊","רווחיות",()=>""],["vat","🧾","מע״מ",()=>""],["agents","🧑‍💼","יועצות ועמלות",()=>""],["fixed","🏦","הוצאות קבועות",()=>(db.expenses||[]).length||""]],settings:[["settings","⚙️","הגדרות"]]};
@@ -615,7 +617,7 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,vision:renderVision,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
   if(render.lastV!==view){closeMods();render.lastV=view;pgMore=0;}
@@ -2483,7 +2485,7 @@ function langSub(){const grp=groupOf(view),G=NAV_GROUPS[grp],V=$("#view");if(!V|
 (()=>{const V=document.getElementById("view");if(!V||!window.MutationObserver)return;let q=false;
   const ob=new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;try{if(typeof db==="undefined"||!db)return;langSub();langHead();afterPaint();}catch(e){}ob.takeRecords();});});ob.observe(V,{childList:true,subtree:true});})();
 // ---------- ראש מסך אחיד בשפת הריבועים: אייקון בצבע האזור, כותרת, הסבר וכפתור "לריבועים" ----------
-const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",cc:"target",settings:"grid"};
+const LANG_IC={orders:"gift",wh:"cam",custs:"users",prods:"box",ships:"ship",cash:"coin",today:"spark",cc:"target",vision:"spark",settings:"grid"};
 function langHead(){const V=$("#view");if(!V||(view==="today"&&!nhClassic()))return;const h=V.querySelector("h1");if(!h||h.closest(".sh"))return;
   const grp=groupOf(view),k=view==="ships"?"ships":(LANG_IC[grp]?grp:"orders"),fg=grp==="wh"?"#3A2400":"#fff";
   const chip=`<div class="sh-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NH_ICON[LANG_IC[k]]||NH_ICON.grid}</svg></div>`;
@@ -3392,6 +3394,54 @@ const ccStat={open:"פתוח",awaiting:"ממתין להחלטה שלך",approved
 function ccAskText(msg){return new Promise(res=>{const m=document.createElement("div");m.id="askM";m.innerHTML=`<div class="askb"><div class="askt"></div><textarea rows="3" style="margin-top:10px"></textarea><div class="row" style="justify-content:flex-start;gap:8px;margin-top:12px"><button class="btn gold" data-a="1">שליחה</button><button class="btn ghost" data-a="0">ביטול</button></div></div>`;
   m.querySelector(".askt").textContent=msg;document.body.appendChild(m);const ta=m.querySelector("textarea");ta.focus();m.onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const v=b.dataset.a==="1"?ta.value.trim():"";m.remove();res(v);};});}
 async function ccLoadAi(){try{ccAi=await api("ai");}catch(e){ccAi={error:e.message,store:{tasks:[],ceo:[],board:[],runs:[],reports:{}}};}}
+// ---- החזון 2030: המכתב של משה, המדרגות, והתקדמות השנה מ-iCount ----
+const VISION_STEPS=[[2024,8000,"done"],[2025,1100000,"done"],[2026,2700000,"done"],[2027,4000000,"goal"],[2028,6000000,"goal"],[2029,8000000,"goal"],[2030,10000000,"goal"]];
+function renderVision(){
+  const G="#D4AF63",C="#F3EADB",M="#CFC4E0",FR="'Frank Ruhl Libre',Georgia,serif",yr=new Date().getFullYear();
+  const fm=v=>v>=1e6?"₪"+(+(v/1e6).toFixed(1))+"M":v>=1e3?"₪"+Math.round(v/1e3)+"K":"₪"+Math.round(v);
+  // שנה נוכחית: מכירות מ-iCount כולל מע״מ (כמו המספרים של השנים הקודמות)
+  const act=y=>{if(!db.icSales)return null;const L=db.icSales.docs.filter(x=>String(x[0]).startsWith(y+"-"));return L.length?L.reduce((t,x)=>t+num(x[1])+num(x[6]),0):null;};
+  const cur=VISION_STEPS.find(v=>v[0]===yr),curAct=cur&&cur[2]==="goal"?act(yr):null;
+  const max=10000000,H=300;
+  const bars=VISION_STEPS.map(([y,v,k])=>{const h=Math.max(6,Math.round(H*v/max)),now=y===yr,a=now?curAct:null,ah=a?Math.min(h,Math.max(4,Math.round(H*a/max))):0;
+    const bar=k==="done"?`<div style="height:${h}px;border-radius:10px 10px 0 0;background:${y===2026?G:"#6E5A96"}"></div>`
+      :`<div style="position:relative;height:${h}px;border-radius:10px 10px 0 0;border:2px dashed ${G};box-sizing:border-box">${ah?`<div style="position:absolute;bottom:0;right:0;left:0;height:${ah}px;background:${G};border-radius:${ah>=h-4?"8px 8px":"0 0"} 0 0"></div>`:""}</div>`;
+    return `<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:8px;text-align:center"><b style="font-family:${FR};font-size:clamp(15px,2.2vw,26px);color:${now?G:k==="done"?M:C}">${fm(v)}</b>${bar}<span style="font-size:14px;font-weight:700;color:${now?G:M}">${y}${now?" · השנה":""}</span></div>`;}).join("");
+  const prog=cur&&cur[2]==="goal"?`<div style="margin-top:18px;background:#24133F;border:1px solid #4A3A6B;border-radius:16px;padding:16px 18px">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:15px"><b style="color:${G}">היעד של ${yr}: ${fm(cur[1])}</b><span style="color:${M}">${curAct!=null?`עד היום ב-iCount: <b style="color:${C}">${money(Math.round(curAct))}</b> כולל מע״מ · ${Math.round(curAct/cur[1]*100)}%`:`מתעדכן מ-iCount ברגע שיש חשבוניות ב-${yr}`}</span></div>
+    <div style="height:12px;background:#3A2A5B;border-radius:99px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${Math.min(100,curAct?curAct/cur[1]*100:0)}%;background:${G}"></div></div></div>`:"";
+  const T=[["אתה לא מתחרה במארזים. אתה מתחרה בשכחה.","תו נשכח תוך שבוע. מארז נשאר על השולחן חודשים. אנחנו מוכרים את הרגע שבו עובד מרגיש שזכרו אותו, ולרגע הזה אין תקרת מחיר."],
+    ["התקרה היא לא השוק. התקרה היא העונה.","לארגון יש 40 סיבות בשנה לתת, ולא רק שני חגים: יום הולדת, קליטת עובד, לידה, פרישה, הצטיינות, סגירת עסקה."],
+    ["אל תמכור לארגון. היכנס לצנרת.","חברות התווים, הוועדים הגדולים ומשאבי האנוש כבר מחזיקים את הכסף ואת העובדים. לא צריך עוד 600 לקוחות. צריך 5 שותפים שכל אחד מביא 100."],
+    ["הפסק להיות המפעיל. תהיה הבונה.","הבונה ומערכת הניהול הם לא טכנולוגיה, הם החופש שלך לעבוד על העסק ולא בתוך העסק."],
+    ["המכרה שלך כבר אצלך.","חצי מהמכירות הגיעו מ-20 לקוחות. שאל כל אחד מהם: \"מה עוד אתם נותנים במהלך השנה, ולמי?\""]];
+  const lbl=t=>`<p style="margin:0;font-size:13px;letter-spacing:.3em;color:${G};font-weight:700">${t}</p>`;
+  $("#view").innerHTML=`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&display=swap">
+  <div style="max-width:900px;margin:0 auto;background:#1A0D33;color:${C};border-radius:24px;padding:clamp(22px,5vw,56px);display:flex;flex-direction:column;gap:40px;line-height:1.6">
+    <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">
+      <img src="img/icon-192.png" alt="" style="width:72px;height:72px;border-radius:18px">
+      ${lbl("נויה במתנה · מכתב מ-2030")}
+      <h1 style="margin:0;font-family:${FR};font-weight:900;font-size:clamp(34px,6vw,64px);line-height:1.05;color:${C}">מכתב ממשה של 2030</h1>
+      <div style="width:90px;height:2px;background:${G}"></div></div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <p style="margin:0;font-family:${FR};font-size:26px;color:${G}">משה,</p>
+      <p style="margin:0;font-family:${FR};font-weight:700;font-size:clamp(24px,3.4vw,36px);line-height:1.3">הרגע שבו הכל השתנה לא היה מכירה גדולה. זה היה הרגע שהפסקת לחשוב שאתה מוכר מארזים.</p>
+      <p style="margin:0;font-size:18px;color:${M}">ב-2024 התחלת עם 8,000 ₪. ב-2025 כבר מכרת ב-1.1 מיליון, וב-2026 ב-2.7 מיליון. מ-8 אלף ל-2.7 מיליון בשנתיים. עשית את זה כמעט לבד, בלי מותג מוכר ובלי משקיעים. מי שעושה את זה לא צריך ללמוד לגדול. הוא צריך לתת לעצמו רשות לגדול.</p>
+      <p style="margin:0;font-size:18px">ואז, בדצמבר 2026, כתבת את המדרגות: <b style="color:${G}">4 מיליון ב-2027, 6 ב-2028, 8 ב-2029 ו-10 מיליון ב-2030.</b> הסוד פשוט: מדרגה אחת בכל שנה, ולא לדלג על אף אחת.</p></div>
+    <div>${lbl("המדרגות · 2024–2030")}
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;margin-top:18px;border-bottom:1px solid #6B5A2E">${bars}</div>
+      <p style="margin:10px 0 0;font-size:13px;color:${M};text-align:center">מלא = מה שכבר עשית · מקווקו = המדרגות שבחרת · זהב בתוך המקווקו = ההתקדמות של השנה</p>${prog}</div>
+    <div style="display:flex;flex-direction:column;gap:22px">${lbl("מה שהבנתי")}
+      ${T.map(([h,b],i)=>`<div style="display:flex;gap:18px;align-items:flex-start"><b style="font-family:${FR};font-size:54px;line-height:.9;color:${G};width:44px;flex-shrink:0">${i+1}</b><div><b style="font-family:${FR};font-size:22px;display:block;line-height:1.3">${h}</b><span style="font-size:16px;color:${M}">${b}</span></div></div>`).join("")}</div>
+    <div style="text-align:center;display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:32px">${lbl("השאלה של כל בוקר")}
+      <p style="margin:0;font-family:${FR};font-weight:700;font-size:clamp(24px,3.6vw,38px);line-height:1.3">מה הייתי עושה היום, אם נויה במתנה הייתה כבר חברה של 10 מיליון?</p>
+      <p style="margin:0;font-size:17px;color:${M}">ואז לעשות צעד אחד מזה.</p></div>
+    <div style="display:flex;flex-direction:column;gap:12px;border-top:1px solid #4A3A6B;padding-top:28px">
+      <p style="margin:0;font-family:${FR};font-size:clamp(20px,2.8vw,28px);line-height:1.45;color:${G}">"לא הכמות שאנחנו נותנים היא שקובעת, אלא כמות האהבה שאנחנו מכניסים לתוך הנתינה."</p>
+      <p style="margin:0;font-size:17px">עכשיו תכניס את האהבה הזאת לגודל שמגיע לה.</p>
+      <p style="margin:8px 0 0;font-family:${FR};font-weight:700;font-size:28px">משה, 2030</p></div>
+  </div>`;
+}
 async function renderCC(){
   const B=await import("/js/biz.mjs");
   if(!ccAi)await ccLoadAi();
