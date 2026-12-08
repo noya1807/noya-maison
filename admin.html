@@ -3340,18 +3340,16 @@ async function renderCC(){
       ${ccAi.configured?"":`<p class="muted">יופעל אחרי שמפתח Claude יוגדר ב-Vercel.</p>`}
       <p style="margin:10px 0 4px"><b>מי משתתף:</b></p><div class="row">${(ccAi.managers||[]).map(m=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mg="${m.id}" ${!(st.settings?.managers)||st.settings.managers.includes(m.id)?"checked":""} style="width:auto"> ${esc(m.name)}</label>`).join("")}</div></div>
       <h2>תזרים</h2><div class="panel"><div class="grid"><label class="f">יתרת הבנק היום (₪)<input id="ccStart" inputmode="decimal" value="${esc(cs.amount??"")}" placeholder="לדוגמה 85000"></label><label class="f">נכון לתאריך<input id="ccStartD" type="date" value="${esc(cs.date||today)}"></label><label class="f">ימי תשלום רגילים של לקוחות<input id="ccTerms" inputmode="numeric" value="${esc(db.settings.payTermsDays??30)}"></label></div></div>
-      <h2>הכנסות והוצאות קבועות</h2><div class="panel">עברו ל-<b>כסף ← 🏦 הוצאות קבועות</b>. <button class="btn sm gold" id="ccGoFixed">פתיחה ←</button></div>`;
-    $("#ccGoFixed").onclick=()=>{view="fixed";render();};
+      <h2>הכנסות והוצאות קבועות</h2>${(()=>{const E=(db.expenses||[]).filter(e=>!e.off),I=db.incomes||[],pm=E.reduce((a,e)=>a+num(e.amount)*(e.every==="week"?4.33:e.every==="year"?1/12:e.every==="once"?0:1),0);
+        return `<div class="rtiles"><div class="rtile click" id="ccGoFixed" title="לחיצה לעריכה"><div class="rt-h"><b>🏦 הוצאות קבועות</b><span class="pill st-cleared">${E.length}</span></div><div class="rt-v">${MM(pm)}<small> בחודש</small></div><div class="rt-m">${esc(E.slice(0,4).map(e=>e.name||"ללא שם").join(" · "))||"עוד אין"}</div></div>
+          <div class="rtile click" id="ccGoFixed2" title="לחיצה לעריכה"><div class="rt-h"><b>📥 הכנסות צפויות</b><span class="pill st-cleared">${I.length}</span></div><div class="rt-v">${MM(I.reduce((a,x)=>a+num(x.amount),0))}</div><div class="rt-m">${esc(I.slice(0,4).map(x=>x.name||"ללא שם").join(" · "))||"אין"}</div></div></div>
+          <p class="muted" style="font-size:13px">העריכה עצמה – בכסף ← 🏦 הוצאות קבועות.</p>`;})()}`;
+    $("#ccGoFixed").onclick=$("#ccGoFixed2").onclick=()=>{view="fixed";render();};
     $("#ccOn").onchange=e=>{db.settings.ai.on=e.target.checked;touch();renderCC();};
     document.querySelectorAll("[data-mg]").forEach(el=>el.onchange=async()=>{const ids=[...document.querySelectorAll("[data-mg]")].filter(x=>x.checked).map(x=>x.dataset.mg);try{await api("aiset",{method:"POST",body:{managers:ids}});await ccLoadAi();toast("✓ נשמר");}catch(e){toast(e.message,5000);}});
     $("#ccStart").onchange=()=>{const v=$("#ccStart").value.trim();if(v==="")delete db.settings.cashStart;else db.settings.cashStart={amount:num(v),date:$("#ccStartD").value||today};touch();};
     $("#ccStartD").onchange=()=>{if(db.settings.cashStart){db.settings.cashStart.date=$("#ccStartD").value;touch();}};
     $("#ccTerms").onchange=()=>{db.settings.payTermsDays=Math.max(0,Math.round(num($("#ccTerms").value)))||30;touch();};
-    document.querySelectorAll("[data-e]").forEach(el=>el.onchange=()=>{const e=db.expenses[+el.closest("tr").dataset.ei];const k=el.dataset.e;e[k]=["amount","day"].includes(k)?num(el.value):el.value;touch();if(k==="every")renderCC();});
-    document.querySelectorAll("[data-erm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את ההוצאה הקבועה?"))return;db.expenses.splice(+b.dataset.erm,1);touch();renderCC();});
-    document.querySelectorAll("[data-i]").forEach(el=>el.onchange=()=>{const x=db.incomes[+el.closest("tr").dataset.ii];const k=el.dataset.i;x[k]=k==="amount"?num(el.value):el.value;touch();if(k==="amount")renderCC();});
-    document.querySelectorAll("[data-irm]").forEach(b=>b.onclick=async()=>{if(!await askC("למחוק את השורה? (למשל כי הלקוח כבר שילם)"))return;db.incomes.splice(+b.dataset.irm,1);touch();renderCC();});
-    $("#ccInc")&&($("#ccInc").onclick=()=>{db.incomes.push({id:uid(),name:"",amount:0,date:B.addDays(today,30)});touch();renderCC();});
   }
   // shared bindings: approvals, links, run
   document.querySelectorAll("[data-cca]").forEach(b=>b.onclick=async()=>{const action=b.dataset.cca,id=b.dataset.id;let note="";
