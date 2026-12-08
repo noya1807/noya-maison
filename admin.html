@@ -1423,7 +1423,7 @@ async function icOpsSync(manual){if(icOpsSync.busy)return;icOpsSync.busy=true;
     const r=await C("doc/search",{doctype:"order",start_date:addDi(t,-120),end_date:addDi(t,1),max_results:500,detail_level:10});if(!r?.status)throw new Error(r?.error_description||r?.reason||"iCount");
     // only orders opened from the day this was switched on come in by themselves (older open orders are often done already – Moshe picks those by hand)
     const since=db.settings.icImportFrom??=t,isTest=d=>/בדיקה|ניסיון|טסט/.test(d.client_name||"");icOrdCache=new Map();
-    db.icOpenOld=list(r).filter(d=>!+d.is_cancelled&&+d.status===0&&!byDoc.has("order:"+d.docnum)&&!isTest(d)&&String(d.dateissued||"")<since).map(d=>{icOrdCache.set(String(d.docnum),d);return {n:String(d.docnum),c:d.client_name||"",d:String(d.dateissued||""),g:num(d.totalwithvat||d.total)};});
+    delete db.icOpenOld;   // Moshe, Dec 2026: old orders in iCount are not reliable – they are not offered and never pulled
     list(r).forEach(d=>{const k="order:"+d.docnum;if(byDoc.has(k)||imp[d.docnum])return;if(String(d.dateissued||"")<since)return;imp[d.docnum]=1;if(+d.is_cancelled||+d.status!==0||isTest(d))return;
       const o=icOrderFrom(d);logAct(o,"🧾 נכנסה מ-iCount – לבדוק ולאשר");db.orders.unshift(o);added++;});
     // 2) invoices that did not come from an order in the office: what left the warehouse, for the stock (from the first stock count on)
@@ -1449,15 +1449,6 @@ function minSuggest(){const s90=soldSince(90),from=addDi(todayIso(),-90),ic={};(
     $("#msD").onchange=e=>{days=Math.max(7,Math.min(180,Math.round(num(e.target.value))||30));draw();};$("#msNo").onclick=()=>m.remove();
     $("#msOk").onclick=()=>{let n=0;R.forEach((r,i)=>{if(m.querySelector(`[data-ms="${i}"]`)?.checked){r.p.minStock=r.sug;n++;}});db.settings.minDays=days;touch();m.remove();try{render();}catch(e){}toast(`✓ נקבע מלאי מינימום ל-${n} מוצרים`);};};
   draw();document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove();};}
-// older orders that are still open in iCount and not in the office: Moshe ticks the ones still in progress
-async function icOldPick(){if(!icOrdCache.size)await icOpsSync(false);const L=(db.icOpenOld||[]).filter(x=>!db.orders.some(o=>(o.icountDocs||[]).some(d=>d.doctype==="order"&&String(d.docnum)===x.n))).sort((a,b)=>b.d.localeCompare(a.d));
-  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
-  m.innerHTML=`<div class="pe-box" style="max-width:680px"><b style="font-size:18px">🧾 הזמנות פתוחות ב-iCount שלא בניהול (${L.length})</b><p class="muted" style="margin:4px 0 10px">ב-iCount הן עדיין "פתוחות", אבל הרבה מהן כבר בוצעו. מסמנים רק את אלה שעוד בעבודה – והן נכנסות לאישור שלך.</p>
-    <div style="max-height:55vh;overflow:auto">${L.map((x,i)=>`<label class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;cursor:pointer"><input type="checkbox" data-icop="${i}" style="width:18px;height:18px"><span style="flex:1"><b>${esc(x.c)}</b> <small class="muted">· הזמנה ${esc(x.n)} · ${esc(fmtDate(x.d))}</small></span><b>${nhCur(x.g)}</b></label>`).join("")||'<p class="muted">אין ✓</p>'}</div>
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" id="icopNo">סגירה</button><button class="btn gold" id="icopOk">הכנסה לאישור</button></div></div>`;
-  document.body.appendChild(m);$("#icopNo").onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();};
-  $("#icopOk").onclick=()=>{let n=0;L.forEach((x,i)=>{if(!m.querySelector(`[data-icop="${i}"]`)?.checked)return;const d=icOrdCache.get(x.n);if(!d)return;const o=icOrderFrom(d);logAct(o,"🧾 הוכנסה מ-iCount (הזמנה פתוחה ישנה)");db.orders.unshift(o);n++;});
-    m.remove();if(n){touch();ordFilter="pending";render();toast(`✓ ${n} הזמנות נכנסו לאישור`);}};}
 // iCount lines that are not linked to a product (grouped by name) – they don't take stock until linked
 function icUnlinked(){const m={};(db.icMoves?.docs||[]).forEach(d=>(d.it||[]).forEach(r=>{if(r[0])return;const k=r[1];(m[k]??={name:k,qty:0,docs:0});m[k].qty+=num(r[2]);m[k].docs++;}));return Object.values(m).filter(x=>!(db.settings.icItemIgnore||{})[x.name]).sort((a,b)=>b.qty-a.qty);}
 function icLinkModal(){const L=icUnlinked();let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
@@ -2112,7 +2103,7 @@ function renderOrders(){
   pickIn.forEach(o=>orderCalc(o).lines.forEach(l=>{const k=l.sku||l.name;(pick[k]??={name:l.sku?(prodBySku(l.sku)?.name||l.name):l.name,sku:l.sku,qty:0,orders:0});pick[k].qty+=num(l.qty);pick[k].orders++;}));
   const S=work?stockAll():{};const pickRows=Object.values(pick).sort((a,b)=>b.qty-a.qty);
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>הזמנות</h1><p class="sub">כל הזמנה מהבונה נכנסת לכאן לבד כ"ממתינה". רק הזמנות שאישרת נספרות ברווח ובמלאי.</p></div>
-    <div class="row">${db.orders.some(o=>o.test)?`<button class="btn ghost" id="oDelTest">🗑 מחיקת הזמנות התרגול (${db.orders.filter(o=>o.test).length})</button>`:""}<button class="btn ghost" id="oPay" title="בודק ב-iCount אילו הזמנות כבר קיבלו קבלה">💰 בדיקת תשלומים</button><button class="btn ghost" id="oPull">בדיקת הזמנות חדשות</button>${(db.icOpenOld||[]).length?`<button class="btn ghost" id="oIcOld" title="הזמנות שעדיין פתוחות ב-iCount ולא נמצאות כאן">🧾 פתוחות ב-iCount (${(db.icOpenOld||[]).filter(x=>!db.orders.some(o=>(o.icountDocs||[]).some(d=>d.doctype==="order"&&String(d.docnum)===x.n))).length})</button>`:""}<button class="btn" id="oNew">+ הזמנה ידנית</button></div></div>
+    <div class="row">${db.orders.some(o=>o.test)?`<button class="btn ghost" id="oDelTest">🗑 מחיקת הזמנות התרגול (${db.orders.filter(o=>o.test).length})</button>`:""}<button class="btn ghost" id="oPay" title="בודק ב-iCount אילו הזמנות כבר קיבלו קבלה">💰 בדיקת תשלומים</button><button class="btn ghost" id="oPull">בדיקת הזמנות חדשות</button><button class="btn" id="oNew">+ הזמנה ידנית</button></div></div>
   <div class="subnav">${[["pending","⏳","לאישור"],["work","📦","בעבודה"],["done","✅","הסתיימו"],["quote","📝","הצעות מחיר"],["unpaid","💰","לא שולמו"],["all","🗂","הכל"]].map(([k,ic,l])=>tileBtn(k,ic,l,cnt(k),ordFilter===k,"data-of")).join("")}</div>
 
   ${pend?"":`<div id="jpBox" hidden style="margin:0 0 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(124,77,160,.10),rgba(124,77,160,.03));border:1px solid rgba(124,77,160,.25);color:#5b3a78"></div>`}
@@ -2172,7 +2163,6 @@ function renderOrders(){
   if($("#oAgents"))$("#oAgents").onclick=async()=>{view="agents";render();};
   $("#oPay").onclick=async()=>{await checkPayments(true);await icCollect(true);};
   if($("#oLinks"))$("#oLinks").onclick=async()=>{view="links";render();};
-  if($("#oIcOld"))$("#oIcOld").onclick=icOldPick;
   $("#oPull").onclick=async()=>{toast("בודק…");await pullInbox();await icOpsSync(true);renderOrders();};   // the builder's inbox + orders opened in iCount
   if($("#oDelTest"))$("#oDelTest").onclick=async()=>{const T=db.orders.filter(o=>o.test);if(!T.length)return;
     if(!await askC(`למחוק ${T.length} הזמנות תרגול לגמרי? (${T.map(o=>o.customer?.org||o.ref).slice(0,6).join(", ")}${T.length>6?"…":""})\nהן לא נספרו ברווח, במלאי או ב-iCount, ואין צורך בהן אחרי התרגול.`))return;
