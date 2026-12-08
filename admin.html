@@ -1414,6 +1414,7 @@ function icOrderFrom(d){const V=1+VATR(),items=d.items||[],ships=items.filter(ic
 // re-link every stored iCount line (after Moshe links a name to a product)
 function icMovesResolve(){(db.icMoves?.docs||[]).forEach(d=>(d.it||[]).forEach(r=>{r[0]=icItemSku({sku:r[3],inventory_item_id:r[4],description:r[1]});}));_sa=null;_al=null;}
 let icOrdCache=new Map();
+const IC_IMPORT_FROM="2027-01-01";   // Moshe, Dec 2026: orders opened in iCount come into the office automatically only from 1.1.2027 (older ones are not accurate)
 async function icOpsSync(manual){if(icOpsSync.busy)return;icOpsSync.busy=true;
   const C=(m,b)=>api("icountinv",{method:"POST",body:{method:m,body:b}}),t=todayIso(),list=r=>r?.results_list?Object.values(r.results_list):[];
   try{if(manual)toast("מושך הזמנות ומכירות מ-iCount…");
@@ -1422,7 +1423,7 @@ async function icOpsSync(manual){if(icOpsSync.busy)return;icOpsSync.busy=true;
     // 1) orders opened in iCount in the last 4 months that are still open and not in the office → pending, for Moshe's approval
     const r=await C("doc/search",{doctype:"order",start_date:addDi(t,-120),end_date:addDi(t,1),max_results:500,detail_level:10});if(!r?.status)throw new Error(r?.error_description||r?.reason||"iCount");
     // only orders opened from the day this was switched on come in by themselves (older open orders are often done already – Moshe picks those by hand)
-    const since=db.settings.icImportFrom??=t,isTest=d=>/בדיקה|ניסיון|טסט/.test(d.client_name||"");icOrdCache=new Map();
+    const since=IC_IMPORT_FROM,isTest=d=>/בדיקה|ניסיון|טסט/.test(d.client_name||"");icOrdCache=new Map();
     delete db.icOpenOld;   // Moshe, Dec 2026: old orders in iCount are not reliable – they are not offered and never pulled
     list(r).forEach(d=>{const k="order:"+d.docnum;if(byDoc.has(k)||imp[d.docnum])return;if(String(d.dateissued||"")<since)return;imp[d.docnum]=1;if(+d.is_cancelled||+d.status!==0||isTest(d))return;
       const o=icOrderFrom(d);logAct(o,"🧾 נכנסה מ-iCount – לבדוק ולאשר");db.orders.unshift(o);added++;});
