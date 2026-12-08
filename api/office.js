@@ -682,6 +682,8 @@ export default async function handler(req, res) {
     }
     if (a === "icclients") {   // customers from iCount: Vercel Cron nightly, or the owner's "🔄 סנכרון עכשיו"; ?st=1 → status only
       if (!cronAuth(req) && !authed(req)) { res.status(401).json({ error: "unauthorized" }); return; }
+      if (req.query.list) { if (!authed(req)) { res.status(401).json({ error: "unauthorized" }); return; } const d = await readIcDir();   // the owner's customers screen: every iCount customer
+        res.status(200).json({ ok: true, at: d.at || "", list: (d.list || []).map(c => ({ id: c.id, org: c.org || "", name: c.name || "", phone: c.phone || "", email: c.email || "", vat: c.vat || "", city: c.city || "" })) }); return; }
       if (req.query.st) { const d = await readIcDir(); const L = d.list || [];
         res.status(200).json({ ok: true, at: d.at, total: L.length, detailed: L.filter(c => c.infoAt).length, withPhone: L.filter(c => c.phone).length, withCity: L.filter(c => c.city).length, keys: d.keys || [], errs: d.errs || 0, lastErr: d.lastErr || "" }); return; }
       try { res.status(200).json(await syncIcClients(req.method === "POST" ? 200e3 : 240e3)); } catch (e) { res.status(200).json({ ok: false, error: String(e.message || e) }); } return; }

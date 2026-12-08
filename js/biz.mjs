@@ -60,6 +60,8 @@ export function stockAll(db) {
   (db.shipments || []).forEach(s => (s.items || []).forEach(it => { if (!it.sku) return; const x = o(it.sku); if (s.status === "wh") x.received += num(it.qty); else { x.transit += num(it.qty); if (s.eta && (!x.eta || s.eta < x.eta)) x.eta = s.eta; } }));
   (db.orders || []).forEach(ord => { if (ord.test || ["cancelled", "quote", "lead", "won", "lost"].includes(ord.status)) return; (ord.lines || []).forEach(l => { if (!l.sku) return; [l.sku, ...(l.extraSkus || [])].forEach(k => { const x = o(k); if (ord.status === "approved") x.consumed += num(l.qty); else x.reserved += num(l.qty); }); }); });
   (db.stockAdj || []).forEach(a => { o(a.sku).adj += num(a.qty); });
+  { const cut = {}; (db.stockAdj || []).forEach(a => { if (/ספירת מלאי|יתרת פתיחה/.test(a.reason || "")) { const d = String(a.at || "").slice(0, 10); if (!cut[a.sku] || d > cut[a.sku]) cut[a.sku] = d; } });
+    ((db.icMoves && db.icMoves.docs) || []).forEach(d => (d.it || []).forEach(([k, q]) => { if (k && !(cut[k] && d.d <= cut[k])) o(k).consumed += num(q); })); }
   Object.values(m).forEach(x => { x.stock = x.received + x.adj - x.consumed; x.available = x.stock - x.reserved; });
   return m;
 }
