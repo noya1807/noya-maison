@@ -337,6 +337,13 @@ body[data-area="cash"] h2{display:flex;align-items:center;gap:8px}
 .cap-b{position:relative;height:56px;background:#F4EFE8;border-radius:8px;display:flex;align-items:flex-end;overflow:hidden;margin-bottom:4px}.cap-b i{display:block;width:100%;background:#9B7BC0;border-radius:8px 8px 0 0}.cap-d.over .cap-b i{background:#E0522F}
 .cap-b s{position:absolute;left:0;right:0;border-top:2px dashed #2A1550;opacity:.55}
 @media(max-width:600px){.cap-days{gap:4px}.cap-d{font-size:10.5px}.cap-d b{font-size:13px}}
+.rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
+.rtile{background:#fff;border:1px solid #E3D9EF;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 3px rgba(42,21,80,.06)}
+.rtile.warn{border-color:#E9A21E;background:#FFFBF1}.rtile.bad{border:2px solid #E0522F;background:#FFF5F2}.rtile.off{opacity:.5}
+.rt-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.rt-h b{font-size:15.5px;line-height:1.3}
+.rt-v{font-size:24px;font-weight:800;color:#2A1550}.rt-v small{font-size:12.5px;font-weight:400;color:var(--cocoa)}
+.rt-m{font-size:13px;color:var(--cocoa)}.rt-d{display:flex;gap:6px;align-items:center;font-size:12.5px;flex-wrap:wrap}.rt-d input{width:auto;padding:5px 8px}
+.rt-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
 .ps-bar{height:8px;border-radius:6px;background:#EEE8F8;overflow:hidden;margin:6px 0}.ps-bar i{display:block;height:100%;background:linear-gradient(90deg,#7C4DA0,#D9B25F)}
 .ot-next{font-size:13.5px;font-weight:700;color:#2A1550;background:#F3EFF9;border-radius:10px;padding:5px 9px}
 .ot-next.warn{background:#FFF1D2;color:#6B4200}.ot-next.bad{background:#FDE6DE;color:#A1361A}.ot-next.okc{background:#E4F2EA;color:#24573F}
@@ -1320,6 +1327,36 @@ async function icCollect(manual){if(icCollect.busy)return;icCollect.busy=true;
     touch();if(["recv","money","orders","today"].includes(view))try{render();}catch(e){}
     if(manual)toast(`✓ סונכרן מ-iCount: ${open.length} חשבוניות פתוחות · ${MM(open.reduce((a,d)=>a+num(d.remainingsum),0))}${linked?` · ${linked} קושרו להזמנות`:""}${paidN?` · ${paidN} סומנו כשולמו`:""}${gone.length?` · ${gone.length} נסגרו מאז הסנכרון הקודם`:""}`,8000);
   }catch(e){if(manual)toast("הסנכרון מ-iCount לא הצליח: "+(e.message||""),7000);}finally{icCollect.busy=false;}}
+let recvTab="all";
+// 📤 collections report – as a picture (share / download) or as a PDF (print → save as PDF)
+function recvShare(R){const tot=R.reduce((a,r)=>a+r.x.rem,0),late=R.filter(r=>r.late),bk=[[0,30,"עד 30 יום"],[30,60,"30–60 יום"],[60,1e9,"60+ יום"]].map(([a,b,l])=>[l,R.filter(r=>r.age>=a&&r.age<b).reduce((x,r)=>x+r.x.rem,0)]);
+  const day=new Date().toLocaleDateString("he-IL"),rows=R.slice().sort((a,b)=>b.age-a.age);
+  let m=document.getElementById("peM");if(m)m.remove();m=document.createElement("div");m.id="peM";m.className="pe-wrap";
+  m.innerHTML=`<div class="pe-box"><b style="font-size:18px">📤 דוח גבייה · ${esc(day)}</b><p class="muted" style="margin:4px 0 10px">${rows.length} חשבוניות פתוחות · ${MM(tot)} כולל מע״מ · לפי iCount (${esc(icAgo())})</p>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn ghost" id="rsNo">סגירה</button><button class="btn" id="rsPdf">📄 PDF</button><button class="btn gold" id="rsImg">🖼 תמונה</button></div></div>`;
+  document.body.appendChild(m);$("#rsNo").onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove();};
+  $("#rsPdf").onclick=()=>{const w=window.open("","_blank");if(!w){toast("הדפדפן חסם חלון חדש – לאפשר חלונות קופצים");return;}
+    w.document.write(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>דוח גבייה ${day}</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#2A1550;margin:28px}h1{margin:0 0 4px;font-size:22px}.s{color:#6b5a80;margin:0 0 16px}.c{display:flex;gap:10px;margin-bottom:16px}.c div{flex:1;border:1px solid #e3d9ef;border-radius:10px;padding:8px 10px}.c b{display:block;font-size:18px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #eee;padding:7px 6px;text-align:right}th{background:#f4effa}td.n{text-align:left;font-weight:bold}.late{color:#B4471F}tfoot td{font-weight:bold;border-top:2px solid #2A1550}@media print{body{margin:12mm}}</style></head><body>
+      <h1>🎁 נויה במתנה · דוח גבייה</h1><p class="s">${day} · לפי iCount · ${rows.length} חשבוניות פתוחות</p>
+      <div class="c"><div>סה״כ פתוח<b>${MM(tot)}</b></div>${bk.map(([l,v])=>`<div>${l}<b>${MM(v)}</b></div>`).join("")}<div>עבר מועד<b class="late">${MM(late.reduce((a,r)=>a+r.x.rem,0))}</b></div></div>
+      <table><thead><tr><th>לקוח</th><th>מסמך</th><th>תאריך</th><th>ימים</th><th>צפוי</th><th style="text-align:left">פתוח (כולל מע״מ)</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr class="${r.late?"late":""}"><td>${esc(r.x.client)}</td><td>${r.x.dt==="deal"?"ח. עסקה":"חשבונית"} ${esc(r.x.num)}</td><td>${esc(fmtDate(r.x.date))}</td><td>${r.age}</td><td>${esc(fmtDate(r.due))}</td><td class="n">${MM(r.x.rem)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="5">סה״כ</td><td class="n">${MM(tot)}</td></tr></tfoot></table><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();};
+  $("#rsImg").onclick=async()=>{const W=1080,rh=58,top=330,H=top+rows.length*rh+120,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.direction="rtl";
+    g.fillStyle="#FBF8F3";g.fillRect(0,0,W,H);g.fillStyle="#2A1550";g.fillRect(0,0,W,130);
+    g.fillStyle="#D9B25F";g.font="bold 44px Arial";g.textAlign="right";g.fillText("נויה במתנה · דוח גבייה",W-50,72);g.fillStyle="#fff";g.font="26px Arial";g.fillText(`חשבוניות פתוחות: ${rows.length} · נכון ל-${day} · מקור: iCount`,W-50,112);
+    const cards=[["סה״כ פתוח",tot,"#2A1550"],...bk.map(([l,v],i)=>[l,v,i===2?"#B4471F":"#2A1550"])],cw=(W-100-30)/4;
+    cards.forEach(([l,v,col],i)=>{const x=W-50-(i+1)*cw-i*10;g.fillStyle="#fff";g.strokeStyle="#E3D9EF";g.lineWidth=2;g.beginPath();g.roundRect(x,160,cw,120,16);g.fill();g.stroke();
+      g.textAlign="right";g.fillStyle="#6b5a80";g.font="24px Arial";g.fillText(l,x+cw-18,200);g.fillStyle=col;g.font="bold 36px Arial";g.fillText(MM(v),x+cw-18,252);});
+    g.font="22px Arial";g.fillStyle="#6b5a80";g.textAlign="right";g.fillText("לקוח",W-50,top-12);g.fillText("מסמך · ימים",W-560,top-12);g.textAlign="left";g.fillText("פתוח (כולל מע״מ)",50,top-12);
+    rows.forEach((r,i)=>{const y=top+i*rh;if(i%2===0){g.fillStyle="#F4EFFA";g.fillRect(40,y,W-80,rh);}
+      g.textAlign="right";g.fillStyle=r.late?"#B4471F":"#2A1550";g.font="bold 25px Arial";let nm=r.x.client;while(g.measureText(nm).width>440&&nm.length>4)nm=nm.slice(0,-2);if(nm!==r.x.client)nm+="…";g.fillText(nm,W-50,y+38);
+      g.font="23px Arial";g.fillStyle="#6b5a80";g.fillText(`${r.x.dt==="deal"?"ח. עסקה":"חשבונית"} ${r.x.num} · ${r.age} ימים`,W-560,y+38);
+      g.textAlign="left";g.font="bold 26px Arial";g.fillStyle=r.late?"#B4471F":"#2A1550";g.fillText(MM(r.x.rem),50,y+38);});
+    const fy=top+rows.length*rh+20;g.fillStyle="#2A1550";g.fillRect(40,fy,W-80,3);g.font="bold 30px Arial";g.textAlign="right";g.fillText("סה״כ",W-50,fy+56);g.textAlign="left";g.fillText(MM(tot),50,fy+56);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],`דוח-גבייה-${todayIso()}.png`,{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"דוח גבייה"});return;}}catch(e){if(e.name==="AbortError")return;}
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("✓ התמונה ירדה למחשב – אפשר לשלוח אותה בוואטסאפ");};}
 const icAgo=()=>{const a=db.icOpen?.at;if(!a)return "עוד לא סונכרן";const m=Math.round((Date.now()-new Date(a))/6e4);return m<1?"עודכן עכשיו":m<60?`עודכן לפני ${m} דק׳`:m<1440?`עודכן לפני ${Math.round(m/60)} שע׳`:`עודכן ב-${new Date(a).toLocaleDateString("he-IL")}`;};
 // ---- 📥 who owes me ----
 async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.settings.payTermsDays)||30;db.incomes??=[];
@@ -1334,13 +1371,15 @@ async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.set
   <div class="cards"><div class="card pf-ok"><div class="k">📥 סה״כ צפוי להיכנס</div><div class="v">${MM(icSum+L.reduce((x,r)=>x+r.left,0)+totInc)}</div><div class="k">${db.icOpen?`${ICL.filter(r=>!r.off).length} חשבוניות פתוחות + `:""}${L.length} הזמנות בלי חשבונית + ${inc.filter(x=>!x.off).length} הכנסות נוספות</div></div>
     ${bk.map((b,i)=>`<div class="card ${i===2&&sumB(b)?"pf-bad":i===1&&sumB(b)?"pf-mid":""}"><div class="k">${b[2]} ${db.icOpen?"מהחשבונית":"מהאישור"}</div><div class="v">${MM(sumB(b))}</div></div>`).join("")}</div>
   ${db.icOpen?`<h2>🧾 חשבוניות פתוחות ב-iCount <span class="muted" style="font-size:15px">(${ICL.filter(r=>!r.off).length} · ${MM(icSum)} כולל מע״מ)</span></h2>
-  <div class="tablewrap"><table><thead><tr><th>לקוח</th><th>מסמך</th><th class="num">פתוח</th><th>מתי צפוי</th><th>הזמנה במערכת</th><th></th></tr></thead><tbody>
-  ${ICL.map((r,i)=>{const ph=waPhone(r.o?.customer?.phone);return `<tr style="${r.off?"opacity:.5":""}"><td><b>${esc(r.x.client)}</b><br><small class="${r.age>=60?"bad":r.age>=30?"warn":"muted"}">${r.age} ימים מהחשבונית${r.late&&!r.off?' · <b class="bad">עבר מועד</b>':""}</small></td>
-    <td>${r.x.url?`<a href="${esc(r.x.url)}" target="_blank" rel="noopener">🧾 ${r.x.dt==="deal"?"ח. עסקה":"חשבונית"} ${esc(r.x.num)}</a>`:`🧾 ${esc(r.x.num)}`}<br><small class="muted">${esc(fmtDate(r.x.date))}</small></td>
-    <td class="num"><b>${MM(r.x.rem)}</b>${r.x.rem<r.x.total-1?`<br><small class="muted">מתוך ${MM(r.x.total)}</small>`:""}</td>
-    <td><input type="date" data-icd="${i}" value="${esc(r.due)}" style="width:150px" ${r.off?"disabled":""}></td>
-    <td>${r.o?`<a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a>`:'<span class="muted">מחוץ לבונה</span>'}</td>
-    <td style="white-space:nowrap">${ph&&!r.off?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${r.o.customer?.name||""},\nתזכורת ידידותית: ${r.x.dt==="deal"?"חשבון עסקה":"חשבונית"} ${r.x.num} מנויה במתנה עדיין פתוחה (${money(Math.round(r.x.rem))} כולל מע״מ).\nנשמח לעדכון לגבי התשלום 🙏${r.x.url?"\n"+r.x.url:""}`)}">💬 תזכורת</a> `:""}<button class="btn sm ghost" data-icoff="${i}" title="${r.off?"להחזיר לספירה":"לא לספור (למשל: בדיקה, במחלוקת)"}">${r.off?"↩ לספור":"לא לספור"}</button></td></tr>`;}).join("")||'<tr><td colspan="6" class="muted">אין חשבוניות פתוחות ב-iCount 🎉</td></tr>'}</tbody></table></div>
+  ${(()=>{const T=[["all","הכל",ICL.filter(r=>!r.off)],["late","⏰ עבר מועד",ICL.filter(r=>!r.off&&r.late)],["wait","💰 עוד בזמן",ICL.filter(r=>!r.off&&!r.late)],["out","מחוץ לבונה",ICL.filter(r=>!r.off&&!r.o)],["off","לא נספרות",ICL.filter(r=>r.off)]].filter(([k,,a])=>k==="all"||a.length);
+    const cur=T.find(x=>x[0]===recvTab)||T[0],L2=cur[2];
+    return `<div class="subnav" style="margin-bottom:10px">${T.map(([k,l,a])=>`<button type="button" class="ochip${cur[0]===k?" on":""}" data-rtab="${k}">${l} · ${a.length} · ${MM(a.reduce((x,r)=>x+r.x.rem,0))}</button>`).join("")}<span style="flex:1"></span><button class="btn gold" id="rShare">📤 שיתוף דוח גבייה</button></div>
+    <div class="rtiles">${L2.map(r=>{const i=ICL.indexOf(r),ph=waPhone(r.o?.customer?.phone),cls=r.off?"off":r.age>=60?"bad":r.late?"warn":"";return `<div class="rtile ${cls}">
+      <div class="rt-h"><b>${esc(r.x.client)}</b><span class="pill ${r.age>=60?"st-prod":r.late?"st-port":"st-cleared"}">${r.age} ימים</span></div>
+      <div class="rt-v">${MM(r.x.rem)}${r.x.rem<r.x.total-1?`<small> מתוך ${MM(r.x.total)}</small>`:""}</div>
+      <div class="rt-m">${r.x.url?`<a href="${esc(r.x.url)}" target="_blank" rel="noopener">🧾 ${r.x.dt==="deal"?"ח. עסקה":"חשבונית"} ${esc(r.x.num)}</a>`:`🧾 ${esc(r.x.num)}`} · ${esc(fmtDate(r.x.date))} · ${r.o?`<a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a>`:'<span class="muted">מחוץ לבונה</span>'}</div>
+      <label class="rt-d">צפוי להיכנס<input type="date" data-icd="${i}" value="${esc(r.due)}" ${r.off?"disabled":""}>${r.late&&!r.off?'<b class="bad">עבר מועד</b>':""}</label>
+      <div class="rt-a">${ph&&!r.off?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(`שלום ${r.o.customer?.name||""},\nתזכורת ידידותית: ${r.x.dt==="deal"?"חשבון עסקה":"חשבונית"} ${r.x.num} מנויה במתנה עדיין פתוחה (${money(Math.round(r.x.rem))} כולל מע״מ).\nנשמח לעדכון לגבי התשלום 🙏${r.x.url?"\n"+r.x.url:""}`)}">💬 תזכורת</a>`:""}<button class="btn sm ghost" data-icoff="${i}" title="${r.off?"להחזיר לספירה":"לא לספור (למשל: בדיקה, במחלוקת)"}">${r.off?"↩ לספור":"לא לספור"}</button></div></div>`;}).join("")||'<p class="muted">אין כאן חשבוניות 🎉</p>'}</div>`;})()}
   <p class="muted" style="font-size:12.5px;margin:6px 0 0">הרשימה הזו באה ישר מ-iCount. כשמשלמים, החשבונית נסגרת ב-iCount ונעלמת מכאן בסנכרון הבא (כל 3 שעות, או בכפתור).</p>`:`<div class="panel" style="padding:10px 14px">🧾 לחצו "סנכרון גבייה מ-iCount" כדי לראות כאן את כל החשבוניות הפתוחות כמו שהן ב-iCount.</div>`}
   <h2>🎁 ${db.icOpen?"הזמנות מאושרות שעוד אין להן חשבונית":"הזמנות שלא שולמו"}</h2><div class="tablewrap"><table><thead><tr><th>לקוח</th><th>הזמנה</th><th class="num">חייבים</th><th>צפוי להיכנס (₪)</th><th>מתי</th><th>חשבונית</th><th></th></tr></thead><tbody>
   ${L.map((r,i)=>{const c=r.o.customer||{},ph=String(c.phone||"").replace(/\D/g,"").replace(/^0/,"972");return `<tr style="${r.o.expectOff?"opacity:.5":""}"><td><b>${esc(c.org||c.name||"")}</b><br><small class="muted">${r.age} ימים מהאישור${r.late&&!r.o.expectOff?' · <b class="bad">עבר מועד</b>':""}</small></td><td><a href="#" data-ro="${esc(r.o.id)}" class="sku">${esc(r.o.ref||"")}</a></td>
@@ -1356,6 +1395,8 @@ async function renderRecv(){const B=await bizLib(),t=todayIso(),terms=num(db.set
   <button class="btn gold" id="rInc" style="margin-top:8px">+ הכנסה צפויה</button>
   <p class="muted" style="font-size:12.5px">💬 התזכורת נפתחת בוואטסאפ לעריכה – שום דבר לא נשלח לבד.</p>`;
   $("#rChk").onclick=async()=>{await icCollect(true);reView();};
+  document.querySelectorAll("[data-rtab]").forEach(b=>b.onclick=()=>{recvTab=b.dataset.rtab;reView();});
+  if($("#rShare"))$("#rShare").onclick=()=>recvShare(ICL.filter(r=>!r.off));
   document.querySelectorAll("[data-icd]").forEach(el=>el.onchange=()=>{const r=ICL[+el.dataset.icd];(db.icDue??={});if(el.value)db.icDue[r.k]=el.value;else delete db.icDue[r.k];touch();reView();});
   document.querySelectorAll("[data-icoff]").forEach(b=>b.onclick=()=>{const r=ICL[+b.dataset.icoff];if(icOff[r.k])delete icOff[r.k];else icOff[r.k]=1;touch();reView();});
   document.querySelectorAll("[data-ro]").forEach(a=>a.onclick=e=>{e.preventDefault();view="orders";selOrder=a.dataset.ro;render();});
