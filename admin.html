@@ -3284,7 +3284,7 @@ async function renderCC(){
   <div class="cards">
     <div class="card"><div class="k">יתרה צפויה בעוד 90 יום${F.hasStart?"":" (בלי יתרת פתיחה)"}</div><div class="v ${F.weeks.at(-1).balance<0?"bad":""}">${money(Math.round(F.weeks.at(-1).balance))||"₪0"}</div></div>
     <div class="card"><div class="k">השבוע הכי נמוך</div><div class="v ${F.lowest&&F.lowest.balance<0?"bad":""}">${money(Math.round(F.lowest?.balance||0))||"₪0"}</div><div class="k">${F.lowest?fmtDate(F.lowest.from):""}</div></div>
-    <div class="card"><div class="k">לקוחות שחייבים כסף באיחור</div><div class="v ${F.overdue.length?"bad":""}">${money(Math.round(F.overdue.reduce((t,r)=>t+r.amount,0)))||"₪0"}</div><div class="k">${F.overdue.length} הזמנות</div></div>
+    ${(()=>{const R=B.receivables(db,today),ic=R.filter(r=>r.ic).length;return `<div class="card click" data-ccrecv="1" title="לחיצה לגבייה"><div class="k">💰 כמה כסף חייבים לקוחות</div><div class="v">${money(Math.round(R.reduce((t,r)=>t+r.amount,0)))||"₪0"}</div><div class="k">${ic?`${ic} חשבוניות פתוחות ב-iCount`:""}${ic&&R.length>ic?" + ":""}${R.length>ic?`${R.length-ic} הזמנות בלי חשבונית`:""}${R.length?"":"אף אחד ✓"} · כולל מע״מ</div></div>`;})()}
     <div class="card"><div class="k">מכירות החודש (לפני מע״מ)${sNowI.ic?" · iCount":""}</div><div class="v">${money(Math.round(sNowI.net))||"₪0"}</div><div class="k">חודש קודם ${money(Math.round(sPrevI.net))||"₪0"}${sNowI.ic?` · ${sNowI.docs} חשבוניות`:` · רווח ${money(Math.round(sNow.profit))||"₪0"}`}</div></div>
     <div class="card"><div class="k">מחכה להחלטה שלך</div><div class="v ${awaiting.length?"bad":""}">${awaiting.length}</div></div>
   </div>
@@ -3382,6 +3382,7 @@ async function renderCC(){
     $("#ccTerms").onchange=()=>{db.settings.payTermsDays=Math.max(0,Math.round(num($("#ccTerms").value)))||30;touch();};
   }
   if($("#ccIcS"))$("#ccIcS").onclick=async e=>{e.preventDefault();e.target.textContent="מעדכן…";await icSalesSync(db.icSales?true:"full");renderCC();};
+  document.querySelectorAll("[data-ccrecv]").forEach(c=>c.onclick=()=>{view="recv";sel=null;selOrder=null;render();});
   // shared bindings: approvals, links, run
   document.querySelectorAll("[data-cca]").forEach(b=>b.onclick=async()=>{const action=b.dataset.cca,id=b.dataset.id;let note="";
     if(action==="note"){note=await ccAskText("הערה (תעבור למנהל בריצה הבאה):");if(!note)return;}
