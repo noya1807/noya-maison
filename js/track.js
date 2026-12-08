@@ -16,12 +16,18 @@
   function banner() {
     var b = document.createElement("div");
     b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "הודעה על עוגיות");
-    b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;margin:0;background:#fffaf3;color:#4a2f22;border-top:1px solid #e2d3c0;border-radius:0;box-shadow:0 -6px 18px -10px rgba(74,47,34,.35);padding:7px 12px;font:13px/1.4 Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
-    b.innerHTML = '<span style="flex:1 1 260px">אנחנו משתמשים בעוגיות כדי להבין איך משתמשים באתר ולשפר אותו. <a href="https://www.noyaglobal.com/%D7%9E%D7%93%D7%99%D7%A0%D7%99%D7%95%D7%AA-%D7%A4%D7%A8%D7%98%D7%99%D7%95%D7%AA" target="_blank" rel="noopener" style="color:#4a2f22">מדיניות פרטיות</a></span>' +
+    b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9000;margin:0;background:#fffaf3;color:#4a2f22;border-top:1px solid #e2d3c0;border-radius:0;box-shadow:0 -6px 18px -10px rgba(74,47,34,.35);padding:5px 10px;font:12px/1.35 Assistant,Arial,sans-serif;direction:rtl;display:flex;gap:8px;align-items:center;flex-wrap:nowrap";
+    b.innerHTML = '<span style="flex:1 1 auto;min-width:0">האתר משתמש בעוגיות לשיפור החוויה. <a href="https://www.noyaglobal.com/%D7%9E%D7%93%D7%99%D7%A0%D7%99%D7%95%D7%AA-%D7%A4%D7%A8%D7%98%D7%99%D7%95%D7%AA" target="_blank" rel="noopener" style="color:#4a2f22">מדיניות פרטיות</a></span>' +
       '<button type="button" data-v="yes" style="font:inherit;font-weight:700;border:0;border-radius:99px;padding:5px 14px;background:#cfab6c;color:#4a2f22;cursor:pointer">מאשר</button>' +
       '<button type="button" data-v="no" style="font:inherit;border:1.5px solid #cfab6c;border-radius:99px;padding:4px 12px;background:#fff;color:#4a2f22;cursor:pointer">רק הכרחיות</button>';
     b.addEventListener("click", function (e) { var v = e.target.getAttribute && e.target.getAttribute("data-v"); if (!v) return; put(v); if (v === "yes") grant(); b.remove(); });
     document.body.appendChild(b);
+    // sits above a fixed bar at the bottom of the page (the builder's price bar), never over it
+    var place = function () { if (!b.isConnected) return; var off = 0, bar = document.getElementById("bar");
+      if (bar) { var cs = getComputedStyle(bar), r = bar.getBoundingClientRect(); if (cs.position === "fixed" && cs.display !== "none" && r.height && r.top < innerHeight) off = Math.max(0, innerHeight - r.top); }
+      b.style.bottom = off + "px";
+      var modal = document.querySelector(".modal:not([hidden]), .pk-ask, .sheet.open, dialog[open]"); b.style.display = modal ? "none" : "flex"; };
+    place(); addEventListener("scroll", place, { passive: true }); addEventListener("resize", place); setInterval(place, 800);
   }
   var c = get();
   if (c === "yes") grant(); else if (!c) { var shown = false, later = function () { if (shown) return; shown = true; removeEventListener("scroll", onS); banner(); }, onS = function () { if (scrollY > 400) later(); }; addEventListener("scroll", onS, { passive: true }); setTimeout(later, 12000); }
