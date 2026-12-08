@@ -796,13 +796,15 @@ function shipDragBind(card){let st=null,ghost=null,over=null;
 function shipStatusChanged(s,st){(s.statusAt??={})[st]=new Date().toISOString().slice(0,10);
   const txt={prod:"נכנסה לייצור",sea:"יצאה לים 🌊",port:"הגיעה לנמל ⚓",cleared:"שוחררה מהמכס ✓",wh:"הגיעה למחסן 🏠"}[st];
   if(txt&&db.settings.ntfyTopic)api("ntfysend",{method:"POST",body:{title:`🚢 ${s.name}`,text:txt}}).catch(()=>{});}
-function shipTable(list){
-  return `<div class="tablewrap"><table><thead><tr><th>שם</th><th>ספקים</th><th>מס׳ מכולה</th><th>סטטוס</th><th>הגעה משוערת</th><th class="num">עלות כוללת</th><th>מסמכים</th></tr></thead><tbody>
-  ${list.map(s=>{const c=shipCalc(s);return `<tr class="click" data-id="${esc(s.id)}"><td><b>${esc(s.name)}</b></td><td>${esc(shipSuppliers(s).join(", "))}</td><td class="sku">${esc(s.containerNo)}</td>
-  <td><span class="pill st-${esc(s.status)}">${stName(s.status)}</span></td><td>${esc(fmtDate(s.eta))}</td><td class="num">${c.ok?(c.total?money(Math.round(c.total)):""):`<span class="warn">חסר שער</span>`}</td><td>${(s.docs||[]).length||""}</td></tr>`}).join("")}
-  </tbody></table></div>`;
+function shipTable(list){const M=v=>money(Math.round(v))||"₪0";
+  return `<div class="rtiles">${list.map(s=>{const c=shipCalc(s),late=shipLate(s),si=STATUSES.findIndex(y=>y[0]===s.status);return `<div class="rtile click shtile${late?" bad":s.status==="wh"?" off":""}" data-id="${esc(s.id)}" title="לחיצה פותחת את המכולה">
+    <div class="rt-h"><b style="font-size:16px">🚢 ${esc(s.name)}</b><span class="pill st-${esc(s.status)}">${esc(stName(s.status))}</span></div>
+    <div class="rt-v">${c.ok?(c.total?M(c.total):"—"):'<span class="warn" style="font-size:16px">חסר שער</span>'}<small> עלות נחיתה</small></div>
+    <div class="sh-steps">${STATUSES.map((st,k)=>`<i class="${k<=si?"on":""}"></i>`).join("")}</div>
+    <div class="rt-m ${late?"bad":""}">${esc(shipEtaTxt(s))}${s.eta?` · ETA ${esc(fmtDate(s.eta))}`:""}</div>
+    <div class="rt-m">${esc(shipSuppliers(s).join(", ")||"בלי ספק")}${s.containerNo?` · <span dir="ltr">${esc(s.containerNo)}</span>`:""}${(s.docs||[]).length?` · 📎 ${(s.docs||[]).length} מסמכים`:""}</div></div>`;}).join("")}</div>`;
 }
-function bindShipRows(){document.querySelectorAll("tr[data-id]").forEach(tr=>tr.onclick=async()=>{view="ships";sel=tr.dataset.id;render();});}
+function bindShipRows(){document.querySelectorAll("tr[data-id], .shtile[data-id]").forEach(tr=>tr.onclick=async()=>{view="ships";sel=tr.dataset.id;render();});}
 function newShip(){const n=db.shipments.length+1;const s={id:uid(),name:"מכולה "+n,supplier:"",containerNo:"",type:"40HQ",status:"order",etd:"",eta:"",currency:"USD",fxRates:{},costs:{},items:[],docs:[],notes:"",createdAt:new Date().toISOString()};
   db.shipments.push(s);touch();view="ships";sel=s.id;render();}
 let shipsMode=(()=>{try{return localStorage.getItem("noya_shmode")||"board";}catch(e){return "board";}})(),shipPg="over";
@@ -811,7 +813,7 @@ const shipEtaTxt=s=>{if(s.status==="wh")return "✓ במחסן";if(!s.eta)return
 function renderShips(){
   const all=[...db.shipments].sort((a,b)=>(a.status==="wh")-(b.status==="wh")||(a.eta||"9").localeCompare(b.eta||"9")),open=all.filter(x=>x.status!=="wh");
   const M=v=>money(Math.round(v))||"₪0",tot=open.reduce((t,x)=>t+(shipCalc(x).ok?shipCalc(x).total:0),0);
-  const tiles=`<div class="subnav">${[["board","🗺️","לוח משלוחים",open.length],["time","📅","ציר הגעות",""],["table","☰","טבלה",all.length],["calc","🧮","מחשבון יבוא",""]].map(([k,ic,l,n])=>tileBtn(k,ic,l,n,shipsMode===k,"data-shm")).join("")}</div>`;
+  const tiles=`<div class="subnav">${[["board","🗺️","לוח משלוחים",open.length],["time","📅","ציר הגעות",""],["table","▦","כל המכולות",all.length],["calc","🧮","מחשבון יבוא",""]].map(([k,ic,l,n])=>tileBtn(k,ic,l,n,shipsMode===k,"data-shm")).join("")}</div>`;
   let body="";
   if(shipsMode==="board"){const COL=STATUSES;body=`<p class="muted" style="margin:0 0 8px;font-size:13px">✋ גוררים כרטיס לעמודה אחרת כדי לעדכן את המצב. לחיצה פותחת את המכולה.</p><div class="sh-board">${COL.map(([k,l])=>{const L=all.filter(x=>x.status===k&&(k!=="wh"||daysTo(x.eta||"2000-01-01")>-60));return `<div class="sh-col" data-col="${k}"><div class="sh-ch"><b>${esc(l)}</b><span>${L.length}</span></div>
       ${L.map(x=>{const c=shipCalc(x),sups=shipSuppliers(x).filter(n=>n!=="מספר ספקים");return `<div class="sh-card click ${shipLate(x)?"late":""}" data-id="${esc(x.id)}" data-drag="1"><b>${esc(x.name)}</b>
@@ -1511,11 +1513,12 @@ function renderValue(){
     <div class="card"><div class="k">🚢 בדרך ${ships.length===1?"במכולה אחת":`ב-${ships.length} מכולות`}</div><div class="v">${M(W)}</div></div>
     <div class="card pf-ok"><div class="k">💎 אחרי שהכול יגיע</div><div class="v" style="font-size:28px">${M(N+W)}</div></div></div>
   ${eqN+eqW?`<div class="panel" style="padding:10px 14px">🏢 מתוך זה <b>ציוד לעסק</b> (ריהוט, מכונות – לא למכירה): ${M(eqN+eqW)}. <b>סחורה למכירה בלבד אחרי שהכול יגיע: ${M(N+W-eqN-eqW)}</b> (עכשיו ${M(N-eqN)} + בדרך ${M(W-eqW)})</div>`:""}
-  <h2>🚢 מכולות בדרך</h2><div class="tablewrap"><table><thead><tr><th>מכולה</th><th>מצב</th><th>מגיעה</th><th class="num">שווי</th></tr></thead><tbody>
-    ${ships.map(s=>{const c=shipCalc(s);return `<tr class="click" data-vs="${esc(s.id)}"><td><b>${esc(s.name)}</b></td><td>${esc(stName(s.status))}</td><td>${s.eta?esc(fmtDate(s.eta)):"—"}</td><td class="num">${c.ok?M(c.total):'<span class="warn">חסר שער</span>'}</td></tr>`;}).join("")||'<tr><td colspan="4" class="muted">אין מכולות בדרך</td></tr>'}</tbody></table></div>
-  <h2>🗂️ לפי קטגוריה</h2><div class="tablewrap"><table><thead><tr><th>קטגוריה</th><th class="num">במחסן</th><th class="num">בדרך</th><th class="num">אחרי שהכול יגיע</th></tr></thead><tbody>
-    ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.c.code]||"📦")} ${esc(r.c.name)}</td><td class="num">${M(r.n)}</td><td class="num">${r.w?M(r.w):""}</td><td class="num"><b>${M(r.n+r.w)}</b></td></tr>`).join("")}
-    <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(N)}</td><td class="num">${M(W)}</td><td class="num">${M(N+W)}</td></tr></tbody></table></div>`;
+  <h2>🚢 מכולות בדרך <span class="muted" style="font-size:15px">(${ships.length} · ${M(W)})</span></h2>
+  <div class="rtiles">${ships.map(s=>{const c=shipCalc(s);return `<div class="rtile click${shipLate(s)?" bad":""}" data-vs="${esc(s.id)}" title="לחיצה פותחת את המכולה"><div class="rt-h"><b>🚢 ${esc(s.name)}</b><span class="pill st-${esc(s.status)}">${esc(stName(s.status))}</span></div>
+    <div class="rt-v">${c.ok?M(c.total):'<span class="warn" style="font-size:16px">חסר שער</span>'}</div><div class="rt-m">${s.eta?`מגיעה ${esc(fmtDate(s.eta))} · ${esc(shipEtaTxt(s))}`:"בלי תאריך הגעה"}</div></div>`;}).join("")||'<p class="muted">אין מכולות בדרך</p>'}</div>
+  <h2>🗂️ לפי קטגוריה</h2>
+  <div class="rtiles">${byCat.map(r=>`<div class="rtile"><div class="rt-h"><b>${esc(CAT_IC[r.c.code]||"📦")} ${esc(r.c.name)}</b>${N+W?`<span class="pill st-cleared">${Math.round((r.n+r.w)/(N+W)*100)}%</span>`:""}</div>
+    <div class="rt-v">${M(r.n+r.w)}</div><div class="rt-m">📦 במחסן ${M(r.n)}${r.w?` · 🚢 בדרך ${M(r.w)}`:""}</div></div>`).join("")}</div>`;
   document.querySelectorAll("[data-vs]").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.vs;view="ships";render();});
 }
 // ---------- "💰 שווי במכירה": what the stock is worth if all of it sells at the price-list price ----------
@@ -1531,9 +1534,9 @@ function renderSaleValue(){
     <div class="card"><div class="k">🚢 מה שבדרך במכולות</div><div class="v">${M(sW)}</div><div class="k">רווח צפוי ${M(sW-cW)} · ${pct(sW,cW)}</div></div>
     <div class="card pf-ok"><div class="k">💰 הכול ביחד</div><div class="v" style="font-size:28px">${M(sN+sW)}</div><div class="k"><b>רווח צפוי ${M(sN+sW-cN-cW)} · ${pct(sN+sW,cN+cW)}</b> (עלות ${M(cN+cW)})</div></div></div>
   <div class="panel" style="padding:10px 14px;font-size:14px">ℹ️ לא כולל ציוד לעסק${skip.length?`, ו-${skip.length} מוצרים בלי מחיר משלהם (חלקי סטים ואריזות חינם)`:""}. ${clr.length?`כולל ${clr.length} מוצרים בחיסול במחיר החיסול (${M(clrV)}).`:""} המחיר בפועל יכול להיות נמוך יותר בגלל הנחות שנסגרות מול לקוחות.</div>
-  <h2>🗂️ לפי קטגוריה</h2><div class="tablewrap"><table><thead><tr><th>קטגוריה</th><th class="num">במחסן עכשיו</th><th class="num">הכול ביחד</th><th class="num">רווח צפוי</th></tr></thead><tbody>
-    ${byCat.map(r=>`<tr><td>${esc(CAT_IC[r.k.code]||"📦")} ${esc(r.k.name)}</td><td class="num">${M(r.n)}</td><td class="num"><b>${M(r.s)}</b></td><td class="num">${M(r.s-r.c)} · ${pct(r.s,r.c)}</td></tr>`).join("")}
-    <tr style="font-weight:700;background:#faf3e6"><td>סה״כ</td><td class="num">${M(sN)}</td><td class="num">${M(sN+sW)}</td><td class="num">${M(sN+sW-cN-cW)} · ${pct(sN+sW,cN+cW)}</td></tr></tbody></table></div>`;
+  <h2>🗂️ לפי קטגוריה</h2>
+  <div class="rtiles">${byCat.map(r=>`<div class="rtile"><div class="rt-h"><b>${esc(CAT_IC[r.k.code]||"📦")} ${esc(r.k.name)}</b><span class="pill st-cleared">רווח ${pct(r.s,r.c)}</span></div>
+    <div class="rt-v">${M(r.s)}<small> במכירה</small></div><div class="rt-m">רווח צפוי ${M(r.s-r.c)} · במחסן עכשיו ${M(r.n)}</div></div>`).join("")}</div>`;
 }
 // ---------- stock: picture cards (or table), smart tiles, "enough for how long", phone-friendly count, movement history ----------
 let stView=(()=>{try{return localStorage.getItem("noya_stview")||"cards";}catch(e){return "cards";}})(),stChip="",stCat="",stCount={};
