@@ -2000,7 +2000,7 @@ document.getElementById("sortSel").onchange=e=>{sortBy=e.target.value;renderGrid
 gridEl.onclick=e=>{if(e.target.closest("[data-custom]")){openCustom();return;}const card=e.target.closest(".card");if(!card)return;const id=card.dataset.id,b=e.target.closest("button[data-a]");
   if(b){if(b.dataset.a==="inc"){if(!cart.has(id))flyToBox(card.querySelector(".ph img"));add(id);}else dec(id);return;}
   if(e.target.closest("[data-qv]"))openQv(id);};
-gridEl.addEventListener("change",e=>{const c=e.target.closest("[data-brand]");if(!c)return;const id=c.dataset.brand;
+gridEl.addEventListener("change",e=>{const c=e.target.closest("[data-brand]");if(!c)return;setTimeout(brandBadge,0);const id=c.dataset.brand;
   c.checked?engSel.add(id):engSel.delete(id);
   if(c.checked)showToast(`נוסף מיתוג לוגו${brandLbl(byId[id])}. את הלוגו מעלים בשלב הסיכום ✨`);
   update(true);try{renderEng();renderSumLines();renderQty();}catch(err){}});
@@ -3331,7 +3331,7 @@ function shareText(){const t=totals();
   // (WhatsApp on a computer shows the link's picture only for short messages, like the one-box message)
   if(BTYPES&&btFilled().length>1){btSnap();const f=btFilled();return `מארזי מתנה לאישורך ✨ (נויה במתנה)\n${f.map(i=>withBT(i,()=>`🎁 ${BTYPES[i].name}: ${boxes} מארזים${unpriced()?"":` × ${ils(orderPer())}`}`)).join("\n")}\nסה״כ: ${totalBoxes()} מארזים${unpriced()?"":` · ${ils(orderGoods())} לפני מע״מ`}\nהפירוט המלא של כל מארז בתמונה ובקישור 👇`;}
   const per=orderPer(),many=boxes>1;
-  return `מארז מתנה לאישורך ✨ (נויה במתנה)\n${[...cart].map(([id,q])=>"• "+byId[id].name+(q>1?" × "+q:"")).join("\n")}\nאריזה: ${packLabel()}\nמחיר למארז: ${unpriced()?"בהצעת מחיר":ils(per)+" (לפני מע״מ)"}${many?`\nכמות: ${boxes} מארזים${unpriced()?"":` · סה״כ: ${ils(r2(per*boxes))} (לפני מע״מ)`}`:""}`;}
+  return `מארז מתנה לאישורך ✨ (נויה במתנה)\n${[...cart].map(([id,q])=>"• "+byId[id].name+(q>1?" × "+q:"")).join("\n")}${brandLine()?"\n"+brandLine():""}\nאריזה: ${packLabel()}\nמחיר למארז: ${unpriced()?"בהצעת מחיר":ils(per)+" (לפני מע״מ)"}${many?`\nכמות: ${boxes} מארזים${unpriced()?"":` · סה״כ: ${ils(r2(per*boxes))} (לפני מע״מ)`}`:""}`;}
 let sharing=false, shareReady=null; // shareReady: a prepared phone share, so a second tap can share instantly
 const ctaLine=()=>shareMode==="spread"?"עצבו את המארז שלכם ✨":"לצפייה במארז ולאישור:";
 // the box "recipe" saved next to a shared picture (all box types in multi mode, so the approver gets the whole order)
@@ -3419,9 +3419,15 @@ async function shareStory(btn){if(btn.disabled)return;btn.disabled=true;const wa
       showToast("תמונת הסטורי ירדה למכשיר ✓ אפשר להעלות אותה לאינסטגרם או לסטטוס בוואטסאפ");}}
   catch(e){showToast("לא הצלחנו להכין את תמונת הסטורי. אפשר לנסות שוב.");}
   finally{btn.disabled=false;btn.textContent=was;}}
+// the customer's logo (first picture file they uploaded, or the client page's logo) – shown on the box and on the shared card when something is branded
+function brandLogoSrc(){if(!engSel.size)return "";const f=engFiles.find(x=>x.local||(x.url&&/\.(png|jpe?g|webp|svg)(\?|$)/i.test(x.url+"")));return f?(f.local||f.url):(typeof CLIENT!=="undefined"&&CLIENT&&CLIENT.logo)||"";}
+function brandBadge(){const u=brandLogoSrc();[document.getElementById("scene"),document.querySelector(".sum-img")].forEach(el=>{if(!el)return;let b=el.querySelector(".brand-badge");
+  if(!u){b&&b.remove();return;}if(!b){el.insertAdjacentHTML("beforeend",`<div class="client-logo brand-badge"><img alt=""><span>✨ ממותג</span></div>`);b=el.querySelector(".brand-badge");}
+  const im=b.querySelector("img");if(im.getAttribute("src")!==u)im.src=u;});}
+const brandLine=()=>engSel.size?`✨ מיתוג לוגו: ${engNames()}`:"";
 function loadImg(src){return new Promise((ok,no)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>ok(im);im.onerror=no;im.src=src;});}
 async function boxCard(src,order){
-  const snap={items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean),pack,total:totals().total};   // taken now: the box may change while images load
+  const snap={items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean).concat(brandLine()?[brandLine()]:[]),pack,total:orderPer(),bl:brandLogoSrc()};   // taken now: the box may change while images load
   await (document.fonts&&document.fonts.ready);
   const [im,logo,qr]=await Promise.all([loadImg(src),loadImg("img/icon-192.png").catch(()=>null),loadQR().catch(()=>null)]);
   const W=1200,P=64,iw=W,ih=Math.round(im.naturalHeight*W/im.naturalWidth);
@@ -3437,6 +3443,9 @@ async function boxCard(src,order){
   c.width=W;c.height=H;x.direction="rtl";
   x.fillStyle="#f7efe4";x.fillRect(0,0,W,H);
   x.drawImage(im,0,0,iw,ih);
+  if(snap.bl){const lg=await loadImg(snap.bl).catch(()=>null);if(lg){const s=Math.min(150/lg.naturalWidth,110/lg.naturalHeight),lw=lg.naturalWidth*s,lh=lg.naturalHeight*s,bx=28,by=ih-lh-70;
+    x.fillStyle="rgba(255,255,255,.93)";x.beginPath();x.roundRect?x.roundRect(bx-14,by-14,Math.max(lw,170)+28,lh+62,18):x.rect(bx-14,by-14,Math.max(lw,170)+28,lh+62);x.fill();
+    x.drawImage(lg,bx+(Math.max(lw,170)-lw)/2,by,lw,lh);x.fillStyle="#6e4d3b";x.font='600 22px "Assistant","Segoe UI",Arial,sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText("✨ הלוגו שלכם",bx+Math.max(lw,170)/2,by+lh+26);}}
   // gold rule under the picture
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#ead6a6");g.addColorStop(.5,"#cfab6c");g.addColorStop(1,"#b08a4f");x.fillStyle=g;x.fillRect(0,ih,W,8);
   let y=ih+P;
@@ -3479,7 +3488,7 @@ function typeImg(i){if(i===btCur)return revealed&&!aiImg.hidden&&aiImg.src?aiImg
   return t.revealed&&t.revealedKey===withBT(i,contentKey)&&t.aiCurrent&&aiCache.get(t.aiCurrent)||"";}
 async function multiCard(){
   btSnap();const f=btFilled();
-  const data=f.map(i=>withBT(i,()=>({name:BTYPES[i].name,src:typeImg(i),photos:[...cart.keys()].map(id=>byId[id]&&(byId[id].photo||byId[id].img)).filter(Boolean).slice(0,4),items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean),
+  const data=f.map(i=>withBT(i,()=>({name:BTYPES[i].name,src:typeImg(i),photos:[...cart.keys()].map(id=>byId[id]&&(byId[id].photo||byId[id].img)).filter(Boolean).slice(0,4),items:[...cart].map(([id,q])=>byId[id]?(byId[id].name+(q>1?` × ${q}`:"")):null).filter(Boolean).concat(brandLine()?[brandLine()]:[]),
     pack:pack.none?"":pack.name,boxes,per:unpriced()?0:r2(orderPer())})));
   const tot=unpriced()?0:orderGoods(),nb=totalBoxes();
   await (document.fonts&&document.fonts.ready);
@@ -3714,7 +3723,7 @@ const orderPer=()=>agOn()&&agreed>0?agreed:listPer();
 const needLogo=()=>engSel.size>0||(cardOn&&!cardSelf);
 const engKind=id=>brandKindOf(bOf(id));
 const engNames=()=>[...engSel].filter(id=>engQ(id)>0).map(id=>bOf(id).name+((cart.get(id)||1)>1?` × ${cart.get(id)}`:"")+brandLbl(bOf(id))).join(", ");
-function renderSumLines(){const t=totals();
+function renderSumLines(){setTimeout(brandBadge,0);const t=totals();
   $("sumLines").innerHTML=[...cart].map(([id,q])=>{const p=byId[id];return `<div class="ln"><img src="${p.img}" alt=""><span>${esc(p.name)}${q>1?` × ${q}`:""}${p.custom&&p.desc?`<small class="cu-sub">${esc(p.desc)}</small>`:""}</span><span>${p.custom?"בהצעה":pi(p.price*q)}</span></div>`}).join("")
     +(pack.none?`<div class="ln"><span></span><span>אריזה: ללא</span><span></span></div>`:`<div class="ln"><img src="${pack.img}" alt=""><span>אריזה: ${pack.name}</span><span>${packIsFree(pack)?"ללא חיוב ✓":packHalf(pack)?ils(packCharge())+" (50% הנחה)":pi(pack.price)}</span></div>`)
     +(engSel.size?`<div class="ln"><span>✨</span><span>מיתוג לוגו: ${esc(engNames())}</span><span>${ils(engCost())}</span></div>`:"")
@@ -3730,8 +3739,8 @@ function renderEng(){
   $("engCard").hidden=!items.length;if(!items.length)return;
   $("engList").innerHTML=items.map(id=>{const p=bOf(id),q=engQ(id);return `<label class="eng-item"><input type="checkbox" data-eng="${id}"${engSel.has(id)?" checked":""}><img src="${p.img}" alt=""><span>${esc(p.name)}${q>1?` × ${q}`:""} <small class="eng-k">· ${engKind(id)}</small></span><b>${brandPrice(p)?`+${ils(brandPrice(p))} ליחידה`:"ללא תוספת"}</b></label>`;}).join("");
   $("engUp").hidden=!engSel.size;renderEngFiles();}
-function renderEngFiles(){$("engFiles").innerHTML=engFiles.map((f,i)=>`<div class="eng-f"><span>📎 ${esc(f.name)}</span><span class="st ${f.url?"ok":f.err?"bad":""}">${f.url?"✓ הועלה":f.err?f.err:"מעלה…"}</span><button type="button" data-rmf="${i}" aria-label="הסרת הקובץ">×</button></div>`).join("");}
-$("engList").addEventListener("change",e=>{const c=e.target.closest("[data-eng]");if(!c)return;c.checked?engSel.add(c.dataset.eng):engSel.delete(c.dataset.eng);
+function renderEngFiles(){setTimeout(brandBadge,0);$("engFiles").innerHTML=engFiles.map((f,i)=>`<div class="eng-f"><span>📎 ${esc(f.name)}</span><span class="st ${f.url?"ok":f.err?"bad":""}">${f.url?"✓ הועלה":f.err?f.err:"מעלה…"}</span><button type="button" data-rmf="${i}" aria-label="הסרת הקובץ">×</button></div>`).join("");}
+$("engList").addEventListener("change",e=>{const c=e.target.closest("[data-eng]");if(!c)return;c.checked?engSel.add(c.dataset.eng):engSel.delete(c.dataset.eng);setTimeout(brandBadge,0);
   $("engUp").hidden=!engSel.size;renderLogoCard();renderSumLines();renderQty();});
 function renderLogoCard(){$("logoCard").hidden=!anyNeedLogo();
   const eng=BTYPES?btFilled().some(i=>withBT(i,()=>engSel.size>0)):engSel.size>0,crd=BTYPES?btFilled().some(i=>withBT(i,()=>cardOn&&!cardSelf)):cardOn&&!cardSelf;
@@ -3741,7 +3750,7 @@ document.querySelectorAll('input[name="cardWho"]').forEach(r=>r.addEventListener
 $("cardOn").addEventListener("change",e=>{cardOn=e.target.checked;$("cardUp").hidden=!cardOn;renderLogoCard();renderSumLines();renderQty();});
 $("engFiles").addEventListener("click",e=>{const b=e.target.closest("[data-rmf]");if(!b)return;engFiles.splice(+b.dataset.rmf,1);renderEngFiles();});
 $("engFile").addEventListener("change",e=>{
-  for(const file of [...e.target.files]){const f={name:file.name,url:"",err:""};engFiles.push(f);
+  for(const file of [...e.target.files]){const f={name:file.name,url:"",err:""};engFiles.push(f);if(/\.(png|jpe?g|webp|svg)$/i.test(file.name))try{f.local=URL.createObjectURL(file);}catch(x){}
     if(!/\.(png|jpe?g|webp|svg|pdf|ai|eps)$/i.test(file.name))f.err="סוג קובץ לא נתמך";
     else if(file.size>4*1024*1024)f.err="גדול מ-4MB, אפשר לשלוח אחרי ההזמנה";
     else if(!shareAvailable)f.err="העלאה זמינה באתר";
