@@ -2068,10 +2068,11 @@ function renderQv(){const p=byId[qvId];if(!p)return;const q=cart.get(qvId)||0;
 
 function add(id){const had=cart.has(id);cart.set(id,(cart.get(id)||0)+1);if(!had)fresh.add(id);update(true);}
 function dec(id){const q=cart.get(id);if(!q)return;if(q===1)remove(id);else{cart.set(id,q-1);update(true);}}
-function remove(id){undoSet=null;lastRemoved=[id,cart.get(id)];cart.delete(id);update(true);showToast(`${byId[id].name} הוסר מהמארז`,true);}
+function remove(id){undoSet=null;lastRemoved=[id,cart.get(id),engSel.has(id)];cart.delete(id);engSel.delete(id);setTimeout(brandBadge,0);   // branding goes with the item (re-adding it later starts unbranded)
+  update(true);showToast(`${byId[id].name} הוסר מהמארז`,true);}
 function showToast(m,undo){const t=document.getElementById("toast");document.getElementById("toastMsg").textContent=m;document.getElementById("undo").hidden=!undo;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),5000);}
 let aiSilent=false;
-document.getElementById("undo").onclick=()=>{if(aiBusy&&aiCtrl){aiSilent=true;try{aiCtrl.abort();}catch(e){}}if(undoSet){cart=undoSet[0];pack=undoSet[1];undoSet=null;renderPacks();update(true);}else if(lastRemoved){cart.set(...lastRemoved);fresh.add(lastRemoved[0]);lastRemoved=null;update(true);}document.getElementById("toast").classList.remove("show");};
+document.getElementById("undo").onclick=()=>{if(aiBusy&&aiCtrl){aiSilent=true;try{aiCtrl.abort();}catch(e){}}if(undoSet){cart=undoSet[0];pack=undoSet[1];undoSet=null;renderPacks();update(true);}else if(lastRemoved){cart.set(lastRemoved[0],lastRemoved[1]);if(lastRemoved[2])engSel.add(lastRemoved[0]);fresh.add(lastRemoved[0]);lastRemoved=null;update(true);}document.getElementById("toast").classList.remove("show");};
 document.getElementById("clear").onclick=()=>{if(!cart.size&&pack.none)return;cart.clear();pack=NO_PACK;packAsked=false;renderPacks();update(true);};   // empties products and packaging
 
 // ---- Packaging & backgrounds ----
@@ -2436,7 +2437,8 @@ function renderPackFree(){const el=document.getElementById("packFreeHint");if(!e
     :hg<=0?`🎁 <b>כל הקופסאות ב-50% הנחה ✓</b> עוד <b>${ils(Math.ceil(gap))}</b> למארז, והקופסה או תיק היוטה עלינו`
     :`🎁 שקית עם חלון – תמיד ללא חיוב. עוד <b>${ils(Math.ceil(hg))}</b> למארז – קופסאות ב-50% הנחה, ומעל ₪${FREE_PACK_AT} – עלינו`;el.classList.toggle("ok",gap<=0);}
 let packFreeWas=null;
-function update(flash){
+function update(flash){[...engSel].forEach(id=>{if(!cart.has(id)&&!(!pack.none&&pack.id===id))engSel.delete(id);});   // branding only for what is in the box
+  
   renderPackBuy();
   {const f=packFree()+"|"+boxHalf();if(f!==packFreeWas){packFreeWas=f;renderPacks();}}renderPackFree();
   const t=totals();
