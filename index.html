@@ -1070,6 +1070,15 @@ h1.brand{margin:0;line-height:1.2}
 .stk{font-size:12.5px;color:var(--gold-deep);margin-top:3px;font-weight:600}
 .stk.stk-in{margin-top:1px;color:#5f7a5a}
 .qv-in .stk{font-size:14px;margin:4px 0 8px}
+.qv-act{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+/* phone (Dec 2026): everything on one screen — smaller photo, price + add button always pinned at the bottom */
+@media (max-width:640px){
+  .qv-card{max-height:92vh;max-height:92dvh}
+  .qv-ph{aspect-ratio:auto;height:min(40vh,100vw);height:min(40dvh,100vw)}
+  .qv-in{padding:14px 16px 0;gap:6px}.qv-in h3{font-size:19px}
+  .qv-act{position:sticky;bottom:0;z-index:2;margin:6px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -8px 18px rgba(40,24,14,.06);flex-direction:row;align-items:center;gap:12px}
+  .qv-act .qv-pr{margin:0;flex:0 0 auto}.qv-act .qv-add,.qv-act .qv-q{flex:1;margin:0}
+}
 /* ===== 3D, level 1 (Nov 2026): unboxing on reveal, tilt on photos, quick view flips in ===== */
 .unbox{position:absolute;inset:0;z-index:7;display:grid;place-items:center;perspective:1100px;pointer-events:none;
   background:radial-gradient(ellipse at 50% 55%,rgba(255,250,243,.96),rgba(243,230,214,.94) 70%);animation:ubVeil 2.9s ease forwards}
@@ -2068,9 +2077,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&qvId)closeQv();});
 function renderQv(){const p=byId[qvId];if(!p)return;const q=cart.get(qvId)||0;
   document.getElementById("qvBody").innerHTML=`<div class="qv-ph"><img src="${p.photo||p.img}" alt="${esc(p.name)}" loading="lazy" decoding="async"></div>
     <div class="qv-in"><span class="qv-cat">${esc(CATS[p.cat]||"")}</span><h3>${esc(p.name)}</h3>${canBrand(p)?`<div class="brand-tag">✨ ניתן למיתוג לוגו${brandLbl(p)} +${ils(brandPrice(p))} ליחידה</div>`:""}${p.desc?`<p class="qv-ds">${esc(p.desc)}</p>`:""}${stockLine(p)}
-    <p class="qv-meta">${/מידות/.test(p.desc||"")?esc(p.desc):`גובה כ-${(+p.h).toLocaleString("he-IL")} ס"מ`}</p>${p.price?`<div class="qv-pr">${ils(p.price)}</div>`:""}
+    ${/מידות/.test(p.desc||"")?"":`<p class="qv-meta">גובה כ-${(+p.h).toLocaleString("he-IL")} ס"מ</p>`}<div class="qv-act">${p.price?`<div class="qv-pr">${ils(p.price)}</div>`:""}
     ${q?`<div class="qv-q"><div class="stepper"><button data-qa="inc" aria-label="הוספת יחידה">+</button><output>${q}</output><button data-qa="dec" aria-label="הסרת יחידה">−</button></div><span class="qv-ok">✓ במארז</span></div>`
-       :`<button class="add qv-add" data-qa="inc">+ הוספה למארז</button>`}</div>`;}
+       :`<button class="add qv-add" data-qa="inc">+ הוספה למארז</button>`}</div></div>`;}
 
 function add(id){const had=cart.has(id);cart.set(id,(cart.get(id)||0)+1);if(!had)fresh.add(id);update(true);}
 function dec(id){const q=cart.get(id);if(!q)return;if(q===1)remove(id);else{cart.set(id,q-1);update(true);}}
