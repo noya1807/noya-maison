@@ -163,6 +163,13 @@ header{display:flex;align-items:baseline;gap:14px;padding:14px 24px;border-botto
 .show-dots{position:absolute;z-index:2;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(40,24,14,.25);padding:5px 8px;border-radius:99px}
 .show-dots button{all:unset;cursor:pointer;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6);position:relative}.show-dots button::before{content:"";position:absolute;inset:-9px -3px}
 .show-dots button.on{background:#fff;width:18px;border-radius:99px}
+.show-nav{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:rgba(255,250,243,.88);color:var(--cocoa);font-size:22px;line-height:1;direction:ltr;cursor:pointer;box-shadow:0 4px 14px rgba(40,24,14,.18);transition:opacity .25s,background .2s,transform .2s}
+.show-nav:hover{background:#fff;transform:translateY(-50%) scale(1.07)}.show-nav:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.show-nav.prv{right:10px}.show-nav.nxt{left:10px}
+.show-media.one .show-nav{display:none}
+@media (hover:hover) and (pointer:fine){.show-nav{opacity:.55}.show-media:hover .show-nav,.show-nav:focus-visible{opacity:1}}
+@media (max-width:560px){.show-nav{width:36px;height:36px;font-size:19px}}
+.show-media{touch-action:pan-y}
 .show-adm{position:absolute;z-index:3;top:10px;inset-inline-end:10px;display:flex;gap:6px}
 .show-adm button{border:0;border-radius:8px;background:rgba(74,47,34,.85);color:#fff;font-size:12px;padding:5px 9px;cursor:pointer}
 @media (max-width:560px){.show-bar{padding:8px 12px}.show-go{font-size:13px;padding:8px 12px}}
@@ -1521,7 +1528,7 @@ body.lux-onhero .wa-fab{opacity:0;pointer-events:none;transition:opacity .3s}
       <canvas id="cv" aria-hidden="true"></canvas><div class="empty" id="emptyMsg" hidden>בחרו מוצרים והם יסתדרו כאן</div>
       <img id="aiImg" class="ai-img" alt="עיצוב המארז שנוצר על ידי מעצב ה-AI" hidden>
       <div class="show" id="show" hidden aria-label="מארזים שנבנו לאחרונה אצלנו">
-        <div class="show-media"><img class="show-img" id="showA" alt="" width="1400" height="933" fetchpriority="high"><img class="show-img" id="showB" alt="" width="1400" height="933" fetchpriority="low"><div class="show-dots" id="showDots"></div></div>
+        <div class="show-media"><img class="show-img" id="showA" alt="" width="1400" height="933" fetchpriority="high"><img class="show-img" id="showB" alt="" width="1400" height="933" fetchpriority="low"><div class="show-dots" id="showDots"></div><button type="button" class="show-nav prv" id="showPrv" aria-label="המארז הקודם">›</button><button type="button" class="show-nav nxt" id="showNxt" aria-label="המארז הבא">‹</button></div>
                 <div class="show-bar"><div class="show-cap" hidden><b id="showT"></b></div>
         <button class="show-go" id="showGo">בנו את המארז שלכם ←</button></div>
         <div class="show-adm" id="showAdm" hidden><button data-sa="prev" title="הזזה קדימה בתור">→</button><button data-sa="next" title="הזזה אחורה בתור">←</button><button data-sa="del" title="הסרה מחלון הראווה">✕ הסרה</button></div>
@@ -2957,6 +2964,7 @@ function showSlide(i,instant){
   const go=()=>{nxt.classList.add("on");cur.classList.remove("on");};
   if(nxt.complete&&nxt.naturalWidth)go();else nxt.onload=go;
   document.getElementById("showT").textContent=b.title||showTitle(b);
+  showEl.querySelector(".show-media").classList.toggle("one",L.length<2);
   document.getElementById("showDots").innerHTML=L.length>1?L.map((_,k)=>`<button class="${k===showI?"on":""}" data-k="${k}" aria-label="מארז ${k+1}"></button>`).join(""):"";
   L.forEach((x,k)=>{if(k!==showI){const im=new Image();im.src=x.img;}});
 }
@@ -2969,6 +2977,18 @@ function renderShow(){
   if(on){if(!showA.classList.contains("on")&&!showB.classList.contains("on"))showSlide(showI,true);
     if(showBoxes().length>1)showTimer=setInterval(()=>showSlide(showI+1),5000);}
 }
+// manual browsing: side arrows, finger swipe, keyboard arrows (RTL: next is on the left)
+function showStep(d){if(showBoxes().length<2)return;showSlide(showI+d);renderShow();}
+document.getElementById("showNxt").onclick=()=>showStep(1);
+document.getElementById("showPrv").onclick=()=>showStep(-1);
+(()=>{const m=showEl.querySelector(".show-media");let x0=null,y0=0,t0=0;
+  m.addEventListener("touchstart",e=>{if(e.touches.length!==1){x0=null;return;}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();},{passive:true});
+  m.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-t0<900)showStep(dx>0?1:-1);},{passive:true});
+  let px=null;m.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&!e.target.closest("button"))px=e.clientX;});
+  m.addEventListener("pointerup",e=>{if(px==null)return;const dx=e.clientX-px;px=null;if(Math.abs(dx)>50)showStep(dx>0?1:-1);});
+  showEl.tabIndex=-1;showEl.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){showStep(1);e.preventDefault();}else if(e.key==="ArrowRight"){showStep(-1);e.preventDefault();}});
+  m.addEventListener("dragstart",e=>e.preventDefault());})();
 document.getElementById("showDots").onclick=e=>{const b=e.target.closest("button[data-k]");if(b){showSlide(+b.dataset.k);renderShow();}};
 // "בנו את המארז שלכם": takes the customer straight to the products to start their own box
 document.getElementById("showGo").onclick=()=>{const h=document.getElementById("cat-h");
