@@ -7,9 +7,17 @@
     "api/office.js": {
       "maxDuration": 300,
       "includeFiles": "{agents/**,js/biz.mjs,index.html}"
+    },
+    "api/gift.js": {
+      "maxDuration": 60,
+      "includeFiles": "gift/catalog.json"
     }
   },
   "rewrites": [
+    {
+      "source": "/g/:slug",
+      "destination": "/gift/index.html"
+    },
     {
       "source": "/s/:id",
       "destination": "/api/s?id=:id"
@@ -24,6 +32,19 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(g|gift)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
     {
       "source": "/admin(.html)?",
       "headers": [
@@ -98,6 +119,10 @@
     {
       "path": "/api/office?a=aiboard",
       "schedule": "0 5 * * 0"
+    },
+    {
+      "path": "/api/gift?a=recount",
+      "schedule": "30 1 * * *"
     }
   ],
   "redirects": [

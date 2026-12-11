@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>נויה במתנה – אתר בחירת מתנות</title>
+<meta name="claude:search" content="אתר בחירת מתנות לעובדים בסגנון נקי של חנות אפל. העובד נכנס עם מספר העובד מהתלוש, רואה את התקציב שלו כולל מע״מ, בוחר מארז או מתנות, מוסיף חריטה, משווה, בוחר משלוח ומאשר. יש גם מצב צפייה למשפחה עם סימון לב. דומה לאתרי בחירת מתנות לחגים בחברות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--tile:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#38383a);--gold:light-dark(#8a6a2a,#d8b56e);--onGold:light-dark(#fff,#1d1d1f);--warn:light-dark(#b64400,#ff9f5a);--ok:light-dark(#1f7a3a,#5fd38a);--glass:light-dark(rgba(255,255,255,.78),rgba(22,22,23,.78))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Heebo,"Assistant",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+img{display:block;max-width:100%}
+.hide{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 26px;border-radius:999px;border:0;background:var(--gold);color:var(--onGold);font-weight:500;font-size:17px}
+.btn.sec{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.btn.ghost{background:var(--tile);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--gold);font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.small{font-size:14px;color:var(--sub)}
+.sample{font-size:13px;color:var(--sub)}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.08}
+
+/* login */
+#login{min-height:100svh;background:#0b0b0c;color:#f5f5f7;display:grid;grid-template-rows:auto 1fr auto;position:relative;overflow:hidden}
+#login .waves{position:absolute;inset:auto 0 0 0;height:60%;width:100%;opacity:.9;pointer-events:none}
+.lhead{display:flex;justify-content:space-between;align-items:center;padding:22px 24px;position:relative}
+.brand{font-weight:800;letter-spacing:.01em;font-size:20px}
+.brand span{color:#d8b56e}
+.clientlogo{border:1px dashed rgba(255,255,255,.35);border-radius:12px;padding:8px 14px;font-size:13px;color:#c7c7cc}
+.lmain{position:relative;display:grid;place-items:center;padding:20px 20px 40px}
+.lcard{width:min(440px,100%);text-align:center}
+.lcard .eyebrow{color:#d8b56e;font-weight:500;font-size:17px;margin-bottom:10px}
+.lcard h1{font-size:clamp(36px,7vw,52px);font-weight:800}
+.lcard .lead{color:#c7c7cc;margin:14px 0 30px;font-size:18px}
+.field{display:block;text-align:start;margin-bottom:14px}
+.field span{display:block;font-size:14px;margin-bottom:6px;color:inherit;opacity:.85}
+.field input,.field select,.field textarea{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:12px 16px;font-size:17px}
+#login .field input{background:#1c1c1e;border-color:#3a3a3c;color:#fff;text-align:center;letter-spacing:.12em;font-size:20px}
+#login .btn{width:100%;margin-top:6px;background:#d8b56e;color:#111}
+.err{color:#ff8a7a;min-height:24px;font-size:15px;margin-top:8px}
+.slip{margin:4px 0 14px;background:#f5f5f7;border-radius:14px;padding:12px;color:#1d1d1f}
+.lfoot{position:relative;padding:18px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#8e8e93;font-size:13px}
+
+/* welcome */
+#welcome{min-height:100svh;background:#0b0b0c;color:#f5f5f7;display:grid;place-items:center;text-align:center;padding:30px 20px}
+#welcome h1{font-size:clamp(40px,9vw,76px);font-weight:800}
+#welcome .amt{font-size:clamp(48px,12vw,104px);font-weight:800;color:#d8b56e;margin:8px 0 4px;letter-spacing:-.03em}
+#welcome p{color:#c7c7cc;max-width:520px;margin:14px auto 30px;font-size:19px}
+#welcome .btn{background:#d8b56e;color:#111;min-width:220px}
+.rise{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.rise.d2{animation-delay:.35s}.rise.d3{animation-delay:.7s}.rise.d4{animation-delay:1.05s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}*{scroll-behavior:auto!important;transition:none!important}}
+
+/* store bar */
+.bar{position:sticky;top:0;z-index:30;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
+.bar .brand{font-size:18px}
+.bar .brand span{color:var(--gold)}
+.bar .x{color:var(--sub);font-size:14px}
+.sp{flex:1}
+@media(max-width:480px){.bar .x{display:none}.bar .wrap{gap:6px;padding:0 12px}}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--tile);border:0;font-size:15px}
+.pill b{font-weight:700}
+.iconbtn{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:0;background:transparent}
+.iconbtn svg{width:24px;height:24px}
+.count{position:absolute;top:2px;inset-inline-end:0;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:var(--onGold);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.famband{background:var(--gold);color:var(--onGold);text-align:center;padding:10px 16px;font-size:15px}
+.famband button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:500}
+
+/* hero */
+.hero{padding:56px 0 22px;text-align:center}
+.hero h1{font-size:clamp(40px,7vw,64px);font-weight:800}
+.hero p{color:var(--sub);font-size:clamp(18px,2.4vw,22px);max-width:640px;margin:14px auto 0}
+.hero .amt{color:var(--gold)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:18px 20px 6px;justify-content:center;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.within{display:flex;justify-content:center;align-items:center;gap:10px;margin:6px 0 0;font-size:15px;color:var(--sub)}
+.within input{width:20px;height:20px;accent-color:var(--gold)}
+
+/* sections */
+.sec{padding:44px 0 12px}
+.sechead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.sechead h2{font-size:clamp(28px,4vw,40px);font-weight:700}
+.sechead p{margin:6px 0 0;color:var(--sub)}
+.navbtns{display:flex;gap:8px}
+.navbtns button{width:44px;height:44px;border-radius:999px;border:0;background:var(--tile);font-size:20px}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:min(82%,400px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 20px 20px;scrollbar-width:none;max-width:1240px;margin:0 auto}
+.shelf::-webkit-scrollbar{display:none}
+.shelf>*{scroll-snap-align:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
+.card{background:var(--tile);border-radius:22px;padding:20px;display:flex;flex-direction:column;position:relative;transition:transform .25s}
+.card:hover{transform:scale(1.012)}
+.card .ph{aspect-ratio:4/3;display:grid;place-items:center;margin:4px 0 14px;border:0;background:none;padding:0;width:100%}
+.card .ph img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.08))}
+.shelf .card .ph{aspect-ratio:5/4}
+.card .ph.photo img,.pd .pimg.photo img{object-fit:cover;border-radius:14px;filter:none}
+.pd .pimg.photo{padding:0}.pd .pimg.photo img{max-height:none;width:100%;height:100%;border-radius:0}
+.don{font-size:13px;color:var(--sub);margin-top:6px}
+.mine{font-size:13px;color:var(--gold);font-weight:500;margin-bottom:2px}
+.card h3{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.grid .card h3{font-size:17px;font-weight:500}
+.card .ln{color:var(--sub);font-size:15px;margin-top:4px}
+.card .foot{margin-top:auto;padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.price{font-size:19px;font-weight:700}
+.tag{font-size:13px;color:var(--warn)}
+.tag.in{color:var(--sub)}
+.fam{font-size:13px;color:var(--gold);display:flex;align-items:center;gap:4px}
+.heart{position:absolute;top:12px;inset-inline-start:12px;width:44px;height:44px;border-radius:999px;border:0;background:var(--glass);display:grid;place-items:center}
+.heart svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8}
+.heart[aria-pressed=true] svg{fill:#e0245e;stroke:#e0245e}
+.card .btn{min-height:40px;padding:0 18px;font-size:15px}
+.card.out{opacity:.55}
+.big{background:var(--tile);border-radius:22px;padding:28px;display:grid;gap:10px;align-content:center;min-height:220px}
+.big h3{font-size:26px;font-weight:700}
+.big p{margin:0;color:var(--sub)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.soon{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--sub);width:max-content}
+footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center}
+
+/* overlay sheet */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.42);display:grid;align-items:end;justify-items:center;padding-top:30px}
+@media(min-width:760px){.ov{align-items:center;padding:30px}}
+.sheet{background:var(--bg);width:min(980px,100%);max-height:100%;overflow:auto;border-radius:26px 26px 0 0;position:relative;animation:up .35s cubic-bezier(.2,.7,.2,1)}
+@media(min-width:760px){.sheet{border-radius:26px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.close{position:sticky;top:12px;float:left;margin:12px;width:40px;height:40px;border-radius:999px;border:0;background:var(--tile);font-size:20px;z-index:2}
+.pd{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:760px){.pd{grid-template-columns:minmax(0,1fr)}}
+.pd .pimg{background:var(--tile);display:grid;place-items:center;padding:36px;min-height:320px}
+.pd .pimg img{max-height:460px;object-fit:contain}
+.pd .pinfo{padding:34px 30px 30px}
+.pd h2{font-size:32px;font-weight:800}
+.pd .price{font-size:26px;margin:10px 0 4px}
+.parts{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.parts li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.parts li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-top:9px}
+.desc{color:var(--sub);font-size:15px;margin:14px 0}
+.opt{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0}
+.opt label.chk{display:flex;align-items:center;gap:10px;min-height:32px}
+.opt input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.opt .field{margin:12px 0 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acts .btn{flex:1 1 180px}
+
+/* compare */
+.cmpbar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;max-width:calc(100% - 24px)}
+.cmpbar .btn{min-height:40px;background:var(--bg);color:var(--ink)}
+.cmpbar button.x{background:none;border:0;color:inherit;width:36px;height:36px}
+.cmp{padding:30px 22px 26px}
+.cmp h2{font-size:30px;margin-bottom:20px}
+.cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px}
+.col{text-align:center}
+.col .im{background:var(--tile);border-radius:18px;aspect-ratio:1;display:grid;place-items:center;padding:12px}
+.col .im img{max-height:100%;object-fit:contain}
+.col h3{font-size:16px;font-weight:500;margin:10px 0 6px;line-height:1.3}
+.row{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
+.row small{display:block;color:var(--sub);font-size:13px}
+
+/* bag */
+.drawer{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.42);display:flex;justify-content:flex-start}
+.panel{background:var(--bg);width:min(440px,100%);height:100%;overflow:auto;padding:22px;animation:slide .3s cubic-bezier(.2,.7,.2,1)}
+@keyframes slide{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.panel h2{font-size:28px;margin:6px 0 18px}
+.li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.li .im{background:var(--tile);border-radius:12px;aspect-ratio:1;display:grid;place-items:center;padding:6px}
+.li .im img{max-height:100%;object-fit:contain}
+.li b{font-weight:500;font-size:15px;display:block;line-height:1.3}
+.li .rm{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;min-height:44px}
+.sum{margin:18px 0;display:grid;gap:8px;font-size:16px}
+.sum div{display:flex;justify-content:space-between}
+.sum .tot{font-weight:700;font-size:19px}
+.meter{height:8px;border-radius:4px;background:var(--tile);overflow:hidden;margin:6px 0 2px}
+.meter i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.meter.over i{background:var(--warn)}
+.note{background:var(--tile);border-radius:14px;padding:12px 14px;font-size:15px;margin:10px 0}
+.empty{color:var(--sub);text-align:center;padding:40px 0}
+
+/* checkout */
+.co{padding:40px 0 100px}
+.co h1{font-size:clamp(34px,6vw,52px);font-weight:800;margin-bottom:8px}
+.cogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:34px;margin-top:26px;align-items:start}
+@media(max-width:860px){.cogrid{grid-template-columns:minmax(0,1fr)}}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:22px}
+.choice label{border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:4px;cursor:pointer}
+.choice label:has(input:checked){border:2px solid var(--gold);padding:17px}
+.choice input{position:absolute;opacity:0}
+.choice b{font-size:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.box{background:var(--tile);border-radius:22px;padding:22px}
+.ferr{color:var(--warn);font-size:14px;min-height:20px}
+
+/* done */
+.done{padding:70px 0 120px;text-align:center}
+.done .ok{width:72px;height:72px;border-radius:50%;background:var(--gold);display:grid;place-items:center;margin:0 auto 22px}
+.done .ok svg{width:36px;height:36px;stroke:var(--onGold);fill:none;stroke-width:3}
+.done h1{font-size:clamp(36px,7vw,58px);font-weight:800}
+.done p{color:var(--sub);font-size:19px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px;margin:36px auto;position:relative}
+.steps::before{content:"";position:absolute;top:13px;left:12%;right:12%;height:2px;background:var(--line)}
+.st{position:relative;display:grid;justify-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.st i{width:28px;height:28px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.st.on{color:var(--ink);font-weight:500}.st.on i{background:var(--gold);border-color:var(--gold)}
+
+/* share */
+.share{padding:34px 28px 28px;max-width:560px;margin:0 auto}
+.share h2{font-size:30px;margin-bottom:10px}
+.copyrow{display:flex;gap:8px;margin:18px 0 6px}
+.copyrow input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--tile);padding:0 14px;direction:ltr;text-align:left;font-size:15px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:60;font-size:15px}
+.ptabs{display:flex;gap:4px;background:var(--tile);border-radius:999px;padding:3px}
+.ptabs button{border:0;background:transparent;border-radius:999px;min-height:38px;padding:0 16px;font-size:15px}
+.ptabs button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:500}
+@media(max-width:560px){#portal .bar .x{display:none}#pOut{display:none}}
+.pw{padding-top:34px;padding-bottom:90px}
+.phead{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.phead h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--tile);border-radius:20px;padding:18px 20px}
+.kpi b{display:block;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.02em}
+.kpi span{color:var(--sub);font-size:14px}
+.kpi.acc b{color:var(--gold)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box h3{font-size:18px;margin-bottom:12px}
+.gbar{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;margin:9px 0}
+.gbar .meter{margin:0}
+.top{margin:0;padding-inline-start:20px;display:grid;gap:8px;font-size:15px}
+.top li span{color:var(--sub)}
+.rowh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.rowh h3{margin:0}
+.nyt{width:100%;border-collapse:collapse;font-size:15px}
+.nyt td,.nyt th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:start}
+.nyt th{font-weight:500;color:var(--sub);font-size:13px}
+.wsteps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 26px;overflow-x:auto;scrollbar-width:none}
+.wsteps li{flex:none;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--tile);color:var(--sub)}
+.wsteps li.on{background:var(--ink);color:var(--bg)}
+.wsteps li.dn{color:var(--gold)}
+.wpane{max-width:760px}
+.wpane h2{font-size:clamp(28px,4.5vw,40px);font-weight:800;margin-bottom:18px}
+.wpane h3.sub{font-size:17px;margin:6px 0 10px;color:var(--sub);font-weight:500}
+.wnav{display:flex;gap:10px;max-width:760px;margin-top:10px}
+.wnav .btn{flex:1}
+.logoprev{background:var(--tile);border-radius:14px;padding:14px;margin:-4px 0 14px;display:grid;place-items:center}
+.logoprev img{max-height:80px}
+.bg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em) minmax(0,7em);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bg input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;width:100%;font-size:16px}
+.checks{display:grid;gap:10px}
+.checks label{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:56px}
+.checks input{width:22px;height:22px;accent-color:var(--gold)}
+.phone{background:#1d1d1f;border-radius:34px;padding:22px 14px;min-height:340px;display:flex;align-items:flex-start;justify-content:flex-end}
+.bubble{background:#e9e9eb;color:#1d1d1f;border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.45;white-space:pre-wrap;max-width:92%;overflow-wrap:anywhere}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start}
+.tbl th{color:var(--sub);font-weight:500}
+.bad{color:var(--warn)}
+.sumgrid{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px 14px;font-size:16px}
+.sumgrid dt{color:var(--sub)}.sumgrid dd{margin:0}
+</style>
+</head>
+<body>
+
+<!-- 1. login -->
+<section id="login">
+  <svg class="waves" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="none" stroke="#d8b56e" stroke-width="1.2">
+      <path d="M0 330 C200 250 400 420 600 330 S1000 250 1200 320" opacity=".55"/>
+      <path d="M0 360 C220 280 420 450 620 360 S1010 280 1200 350" opacity=".4"/>
+      <path d="M0 390 C240 310 440 480 640 390 S1020 310 1200 380" opacity=".28"/>
+      <path d="M0 420 C260 340 460 500 660 420 S1030 340 1200 410" opacity=".18"/>
+    </g>
+  </svg>
+  <div class="lhead"><div class="clientlogo">הלוגו של הארגון</div><div class="brand">נויה <span>במתנה</span></div></div>
+  <div class="lmain">
+    <form class="lcard" id="lform" novalidate>
+      <div class="eyebrow">מתנה לפסח מהחברה</div>
+      <h1>המתנה שלך מחכה.</h1>
+      <p class="lead">בחרו עכשיו, עד 15 במרץ 2027.</p>
+      <label class="field"><span>מספר עובד</span><input id="emp" inputmode="numeric" autocomplete="off" maxlength="9" required></label>
+      <div class="small" style="text-align:start;margin:-6px 0 12px"><button type="button" class="link" id="slipBtn" style="color:#d8b56e">איפה זה בתלוש?</button></div>
+      <div class="slip hide" id="slip">
+        <svg viewBox="0 0 360 150" width="100%" role="img" aria-label="תלוש שכר לדוגמה, מספר העובד מסומן בפינה העליונה">
+          <rect x="1" y="1" width="358" height="148" rx="10" fill="#fff" stroke="#d2d2d7"/>
+          <text x="340" y="28" text-anchor="end" font-size="15" font-weight="700" fill="#1d1d1f" font-family="Heebo">תלוש שכר</text>
+          <rect x="14" y="12" width="128" height="28" rx="7" fill="none" stroke="#d8b56e" stroke-width="3"/>
+          <text x="134" y="31" text-anchor="end" font-size="13" fill="#1d1d1f" font-family="Heebo">מספר עובד: 1001</text>
+          <g fill="#e5e5ea"><rect x="200" y="56" width="140" height="9" rx="4"/><rect x="200" y="74" width="110" height="9" rx="4"/><rect x="20" y="56" width="150" height="9" rx="4"/><rect x="20" y="74" width="120" height="9" rx="4"/><rect x="20" y="104" width="320" height="9" rx="4"/><rect x="20" y="122" width="250" height="9" rx="4"/></g>
+        </svg>
+      </div>
+      <label class="field"><span>4 הספרות האחרונות של תעודת הזהות</span><input id="pin" inputmode="numeric" autocomplete="off" maxlength="4" required></label>
+      <button class="btn" type="submit">כניסה</button>
+      <div class="err" id="lerr" role="alert"></div>
+      <div class="sample" style="color:#8e8e93">לניסיון: מספר עובד 1001 וספרות 1234, או 1002 ו־5678</div>
+    </form>
+  </div>
+  <div class="lfoot"><span>צריכים עזרה? אפשר לכתוב לנו בוואטסאפ</span><button class="link" id="toPortal" style="color:#d8b56e;font-size:13px">לחברות ולוועדים: כניסה לפורטל</button><span>תמונות המוצרים אמיתיות</span></div>
+</section>
+
+<!-- 2. welcome -->
+<section id="welcome" class="hide"><div>
+  <h1 class="rise" id="wname"></h1>
+  <div class="amt rise d2" id="wamt"></div>
+  <p class="rise d3">לבחירתך, כולל משלוח עד הבית. תודה על שנה של עשייה, וחג שמח.<br><span class="small" style="color:#8e8e93">הנהלת החברה (נוסח לדוגמה)</span></p>
+  <button class="btn rise d4" id="go">לבחירת המתנה</button>
+</div></section>
+
+<!-- 3. store -->
+<div id="store" class="hide">
+  <div class="famband hide" id="famband">מצב צפייה למשפחה. אפשר לסמן לב על מה שאהבתם, והבחירה נשארת אצל <span id="fname"></span>. <button id="famExit">חזרה למצב שלי</button></div>
+  <header class="bar"><div class="wrap">
+    <div class="brand">נויה <span>במתנה</span></div><span class="x">× הלוגו של הארגון</span>
+    <div class="sp"></div>
+    <button class="pill" id="budgetPill" title="התקציב שלך">נשארו <b id="left"></b></button>
+    <button class="iconbtn" id="shareBtn" aria-label="להראות למשפחה" title="להראות למשפחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8l7.2-4.4M8.4 13.2l7.2 4.4"/></svg></button>
+    <button class="iconbtn" id="bagBtn" aria-label="המתנה שלי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="count hide" id="bagCount"></span></button>
+  </div></header>
+
+  <div class="hero wrap">
+    <h1 id="hTitle">המתנה שלך לפסח.</h1>
+    <p id="hSub"></p>
+  </div>
+  <nav class="filters" id="filters" aria-label="סינון"></nav>
+  <label class="within" id="withinRow"><input type="checkbox" id="within"> להציג רק מה שנכנס בתקציב</label>
+
+  <section class="sec" id="s-box">
+    <div class="wrap sechead"><div><h2>מארזי נויה.</h2><p>מעוצבים ונארזים ביד, כל אחד מוכן לתת.</p></div>
+      <div class="navbtns"><button aria-label="הקודם" data-sh="-1">›</button><button aria-label="הבא" data-sh="1">‹</button></div></div>
+    <div class="shelf" id="shelf" tabindex="0" aria-label="מארזים"></div>
+    <div class="wrap sample">המארזים שמסומנים "המארז של נויה" הם שלך. האחרים לדוגמה, מתוך המוצרים של הבונה, עד שיגיעו כל המארזים.</div>
+  </section>
+  <section class="sec wrap" id="s-gift"><div class="sechead"><div><h2>מתנות מוכנות.</h2><p>מארזים ממותגים שמגיעים באריזת מתנה.</p></div></div><div class="grid" id="g-gift"></div></section>
+  <section class="sec wrap" id="s-home"><div class="sechead"><div><h2>לבית ולמטבח.</h2><p>אפשר לשלב כמה יחד עד גובה התקציב.</p></div></div><div class="grid" id="g-home"></div></section>
+  <section class="sec wrap" id="s-more"><div class="duo">
+    <div class="big" id="s-card"><span class="soon">בקרוב</span><h3>תו שי.</h3><p>תו קנייה לרשתות מובילות, לבחירה במקום מוצר.</p></div>
+    <div class="big" id="s-donate"><h3>לתרום את המתנה.</h3><p>שווי המתנה עובר לעמותה שהחברה בחרה, ונשלח אליך אישור.</p><button class="btn sec" id="donateBtn" style="width:max-content">לבחור בתרומה</button></div>
+  </div></section>
+  <footer class="sf wrap">נויה במתנה · המחירים כוללים מע״מ · תמונות המוצרים אמיתיות<br><span id="stockSrc"></span><br><button class="link" id="logout">יציאה</button></footer>
+</div>
+
+<!-- 4. checkout -->
+<section id="checkout" class="hide"><div class="wrap co">
+  <button class="link" id="coBack">חזרה לחנות</button>
+  <h1>לאן לשלוח?</h1>
+  <div class="cogrid">
+    <form id="coForm" novalidate>
+      <div class="choice" role="radiogroup" aria-label="אופן המשלוח">
+        <label><input type="radio" name="ship" value="home" checked><b>משלוח עד הבית</b><span class="small">שליח מתאם איתך בטלפון</span></label>
+        <label><input type="radio" name="ship" value="office"><b>איסוף מהמשרד</b><span class="small" id="officeAddr">משרדי החברה, כתובת לדוגמה</span></label>
+      </div>
+      <div id="homeFields">
+        <div class="two">
+          <label class="field"><span>עיר</span><input id="fCity" autocomplete="address-level2"></label>
+          <label class="field"><span>רחוב ומספר</span><input id="fStreet" autocomplete="street-address"></label>
+          <label class="field"><span>דירה וקומה</span><input id="fApt"></label>
+          <label class="field"><span>טלפון לשליח</span><input id="fPhone" inputmode="tel" autocomplete="tel"></label>
+        </div>
+        <label class="field"><span>הערה לשליח (לא חובה)</span><input id="fNote"></label>
+      </div>
+      <div class="ferr" id="ferr" role="alert"></div>
+      <button class="btn" type="submit" id="confirmBtn">לאשר את הבחירה</button>
+      <p class="small">אפשר לשנות את הבחירה עד 15 במרץ 2027.</p>
+    </form>
+    <aside class="box"><h3 style="font-size:20px;margin-bottom:8px">המתנה שלך</h3><div id="coSum"></div></aside>
+  </div>
+</div></section>
+
+<!-- 5. done -->
+<section id="done" class="hide"><div class="wrap done">
+  <div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1>הבחירה נשמרה.</h1>
+  <p id="doneTxt"></p>
+  <div class="steps"><div class="st on"><i></i>נבחרה</div><div class="st"><i></i>נארזת</div><div class="st"><i></i>יצאה למשלוח</div><div class="st"><i></i>נמסרה</div></div>
+  <button class="btn sec" id="changeBtn">לשנות את הבחירה</button>
+  <p class="sample" style="margin-top:22px">בגרסה המלאה יישלח גם אישור ב־SMS. בגרסה הזו לא נשלח דבר ולא מתבצע תשלום.</p>
+</div></section>
+
+<!-- 6. company / committee portal -->
+<section id="portal" class="hide">
+  <header class="bar"><div class="wrap">
+    <div class="brand">נויה <span>במתנה</span></div><span class="x">פורטל לחברות ולוועדים</span>
+    <div class="sp"></div>
+    <nav class="ptabs" id="ptabs"><button data-pt="dash" aria-pressed="true">מעקב</button><button data-pt="new" aria-pressed="false">קמפיין חדש</button></nav>
+    <button class="link" id="pOut" style="font-size:15px">לאתר העובד</button>
+  </div></header>
+
+  <div id="pt-dash" class="wrap pw">
+    <div class="phead"><div><div class="small" id="dOrg">ועד העובדים, ארגון לדוגמה</div><h1 id="dTitle">מתנה לפסח 2027.</h1></div><span class="soon">נתונים לדוגמה</span></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="pgrid">
+      <div class="box"><h3>מי כבר בחר, לפי קבוצה</h3><div id="byGroup"></div></div>
+      <div class="box"><h3>הכי נבחרו</h3><ol class="top" id="topList"></ol></div>
+    </div>
+    <div class="box" style="margin-top:18px"><div class="rowh"><h3>עוד לא בחרו</h3><button class="btn sec" id="remind">תזכורת למי שלא בחר</button></div><div id="notYet"></div></div>
+  </div>
+
+  <div id="pt-new" class="wrap pw hide">
+    <ol class="wsteps" id="wsteps"></ol>
+    <form id="wform" novalidate>
+      <div class="wpane" data-w="0">
+        <h2>מי מזמין את המתנה?</h2>
+        <div class="choice"><label><input type="radio" name="who" value="hr" checked><b>החברה</b><span class="small">משאבי אנוש או ההנהלה</span></label>
+          <label><input type="radio" name="who" value="vaad"><b>ועד העובדים</b><span class="small">ההודעות יוצאות בשם הוועד ובחתימתו</span></label></div>
+        <label class="field"><span>שם הארגון כפי שיופיע לעובדים</span><input id="wOrg" placeholder="למשל: ועד העובדים של החברה"></label>
+        <label class="field"><span>שם קצר לקישור, באנגלית (לא חובה)</span><input id="wSlug" dir="ltr" placeholder="discount-pesach" pattern="[a-zA-Z0-9-]*" maxlength="30"></label>
+        <label class="field"><span>לוגו (תמונה)</span><input type="file" id="wLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+        <div id="logoPrev" class="logoprev hide"></div>
+        <label class="field"><span>חתימה בסוף ההודעות</span><input id="wSig" placeholder="למשל: חג שמח, ועד העובדים"></label>
+      </div>
+      <div class="wpane hide" data-w="1">
+        <h2>האירוע והתאריכים.</h2>
+        <label class="field"><span>שם האירוע</span><input id="wEvent" value="מתנה לפסח 2027"></label>
+        <div class="two"><label class="field"><span>האתר נפתח</span><input type="date" id="wOpen" value="2027-02-15"></label>
+          <label class="field"><span>הבחירה נסגרת</span><input type="date" id="wClose" value="2027-03-15"></label></div>
+        <label class="field"><span>ברכה לעובד במסך הפתיחה</span><textarea id="wGreet" rows="3">תודה על שנה של עשייה, וחג שמח.</textarea></label>
+      </div>
+      <div class="wpane hide" data-w="2">
+        <h2>רשימת העובדים.</h2>
+        <p class="small" style="font-size:16px">קובץ Excel או CSV עם העמודות: מספר עובד, שם, נייד, קבוצה. הנייד צריך רק אם שולחים קישור אישי ב־SMS.</p>
+        <div class="acts" style="margin:0 0 14px"><label class="btn ghost" style="flex:none"><input type="file" id="wFile" accept=".xlsx,.xls,.csv" class="hide">לבחור קובץ</label><button type="button" class="btn ghost" id="wSampleList" style="flex:none">להשתמש ברשימה לדוגמה</button><button type="button" class="link" id="wCopyHead">להעתיק את שורת הכותרות</button></div>
+        <div id="wListInfo"></div>
+      </div>
+      <div class="wpane hide" data-w="3">
+        <h2>תקציב לכל קבוצה.</h2>
+        <p class="small" style="font-size:16px">העובד רואה את הסכום כולל מע״מ. בצד שלכם מוצג גם לפני מע״מ.</p>
+        <div id="wBudgets"></div>
+        <div class="note" id="wCost"></div>
+      </div>
+      <div class="wpane hide" data-w="4">
+        <h2>מה העובדים יוכלו לבחור.</h2>
+        <div class="checks" id="wSects"></div>
+      </div>
+      <div class="wpane hide" data-w="5">
+        <h2>כניסה ומשלוח.</h2>
+        <h3 class="sub">איך העובד נכנס</h3>
+        <div class="choice"><label><input type="radio" name="login" value="slip" checked><b>מספר עובד מהתלוש</b><span class="small">ועוד 4 ספרות של תעודת הזהות</span></label></div>
+        <h3 class="sub">משלוח</h3>
+        <div class="choice"><label><input type="radio" name="ship2" value="choose" checked><b>העובד בוחר</b><span class="small">עד הבית או איסוף מהמשרד</span></label>
+          <label><input type="radio" name="ship2" value="home"><b>רק עד הבית</b></label><label><input type="radio" name="ship2" value="office"><b>רק למשרד</b></label></div>
+        <label class="field"><span>כתובת המשרד לאיסוף</span><input id="wOffice" placeholder="רחוב, מספר ועיר"></label>
+      </div>
+      <div class="wpane hide" data-w="6">
+        <h2>ההודעה לעובדים.</h2>
+        <div class="pgrid">
+          <div><label class="field"><span>נוסח ההודעה</span><textarea id="wSms" rows="7"></textarea></label><div class="small" id="wSmsCount"></div>
+            <div class="note">את ההודעה שולחים בעצמכם, ב־SMS או בוואטסאפ, מהמערכת שאתם כבר עובדים איתה. האתר לא שולח הודעות.</div></div>
+          <div class="phone"><div class="bubble" id="wSmsPrev"></div></div>
+        </div>
+      </div>
+      <div class="wpane hide" data-w="7">
+        <h2>הכול מוכן לבדיקה.</h2>
+        <div class="box" id="wSum"></div>
+        <p class="sample">בגרסה הזו הקמפיין נשמר רק בדפדפן הזה, כטיוטה. שום דבר לא נשלח לעובדים.</p>
+      </div>
+      <div class="ferr" id="wErr" role="alert"></div>
+      <div class="wnav"><button type="button" class="btn ghost" id="wBack">הקודם</button><button type="submit" class="btn" id="wNext">הבא</button></div>
+    </form>
+  </div>
+</section>
+
+<div id="layer"></div>
+
+<script>
+{
+let CAT=[{"id": "m1", "g": "box", "mine": true, "photo": true, "name": "ריח הבית ועיצוב שולחן", "line": "דיפיוזר, נר גדול, פמוטים, מפה ומגבות", "price": 350, "don": true, "img": "/gift/i/m1.webp", "stock": 730, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – Shangri-La", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי בועות נורדיים", "מפת שולחן אלגנטית גדולה במיוחד – לבן", "2 מגבות וופל לבנות עם עין כחולה 35×75", "פלייסמנט בד מגולגלת – לבן 300 ס\"מ", "מגש קרמי חלוק נחל – שמנת", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p105", "p112", "p115", "p117", "p126", "p129", "p130", "p46", "p66", "p78"], "u": {"p105": 1, "p129": 1, "p130": 1, "p112": 1, "p117": 1, "p126": 1, "p46": 2, "p66": 1, "p115": 1, "p78": 1}, "engrave": false}, {"id": "m2", "g": "box", "mine": true, "photo": true, "name": "ניחוח חופשה יוונית", "line": "מפה ומגבות יווניות, קערה, מגש, נר ודיפיוזר", "price": 350, "don": true, "img": "/gift/i/m2.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר יין אדום 200 מ\"ל עם מקלות ראטן טבעיים – אריזה שמנת", "נר סויה ריחני בצנצנת ענבר 200 מ\"ל", "מגבת חוף בסגנון יווני עם קמע עין כחולה", "מפת שולחן יוונית 150×300", "2 מגבות וופל לבנות עם עין כחולה 35×75", "מגש הגשה אובלי יווני", "קערת סלט יווני", "זוג כפות הגשה לסלט מעץ שיטה 26 ס\"מ", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p108", "p123", "p124", "p13", "p45", "p46", "p55", "p57", "p78"], "u": {"p108": 1, "p13": 1, "p45": 1, "p57": 1, "p46": 2, "p124": 1, "p123": 1, "p55": 1, "p78": 1}, "engrave": false}, {"id": "m3", "g": "box", "mine": true, "photo": true, "name": "עיצוב בסגנון נורדי", "line": "דיפיוזר, נר גדול, פמוטים, קערה ואגרטל", "price": 300, "don": true, "img": "/gift/i/m3.webp", "stock": 1500, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – White musk", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "קערה נורדית גלית", "אגרטל נורדי", "בתיק יוטה עם חלון ועין כחולה"], "ids": ["p106", "p112", "p114", "p118", "p129", "p130", "p72", "p79"], "u": {"p106": 1, "p112": 1, "p72": 1, "p129": 1, "p130": 1, "p118": 1, "p114": 1, "p79": 1}, "engrave": false}, {"id": "m4", "g": "box", "mine": true, "photo": true, "name": "להפצת האור של אורי", "line": "דיפיוזר ונר של אורי, פמוטים, נרות, מגש ואגרטל", "price": 300, "don": true, "img": "/gift/i/m4.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר סגול אורי ג'רבי 200 מ\"ל עם מקלות ראטן טבעיים – אריזה סגולה", "נר ריחני 500 מ\"ל אורי ג'רבי גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "2 מארזי זוג נרות ארוכים NOYA HOME – רימון וניל", "מגש קרמי אובלי נורדי – מלבנית", "אגרטל נורדי", "כרטיס מגנטי על פועלו של אורי ג'רבי הי״ד", "בקופסת קרם עם חלון וסגירה מגנטית + שקית קרם"], "ids": ["p111", "p113", "p114", "p130", "p72", "p82", "p96"], "u": {"p111": 1, "p113": 1, "p72": 1, "p130": 2, "p82": 1, "p114": 1, "p96": 1}, "engrave": false}, {"id": "b1", "g": "box", "name": "מתנה קטנה ומרגשת", "line": "אגרטל נורדי, פמוטים ונרות פודרה", "price": 130, "don": true, "img": "/gift/i/b1.webp", "stock": 2016, "parts": ["אגרטל נורדי", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "שקית FOR YOU עם חלון – גדולה"], "ids": ["p114", "p72", "p129", "p86"], "u": {"p114": 1, "p72": 1, "p129": 1, "p86": 1}, "engrave": false}, {"id": "b2", "g": "box", "name": "נורדי רך", "line": "קרמיקה לבנה, נר סויה ודיפיוזר", "price": 190, "don": true, "img": "/gift/i/b2.webp", "stock": 1944, "parts": ["אגרטל כדורי קרמי", "זוג פמוטי בועות נורדיים", "נר סויה ריחני בצנצנת ענבר 200 מ\"ל", "דיפיוזר דקנטר יין אדום 200 מ\"ל עם מקלות ראטן טבעיים – אריזה שמנת", "תיק יוטה עם חלון ועין כחולה – גדול"], "ids": ["p89", "p117", "p13", "p108", "p79"], "u": {"p89": 1, "p117": 1, "p13": 1, "p108": 1, "p79": 1}, "engrave": false}, {"id": "b3", "g": "box", "name": "שולחן מעוצב", "line": "פמוטים, דיפיוזר ומפה חגיגית", "price": 260, "don": true, "img": "/gift/i/b3.webp", "stock": 1400, "parts": ["זוג פמוטים קרמיים מודרנים גובה 24 ו 19 לבנים לנר טי-לייט – גבוה ונמוך", "דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – Shangri-La", "מפת שולחן אלגנטית גדולה במיוחד – לבן", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "קופסה קרם עם חלון וסגירה מגנטית + שקית קרם"], "ids": ["p2", "p105", "p126", "p130", "p96"], "u": {"p2": 1, "p105": 1, "p126": 1, "p130": 1, "p96": 1}, "engrave": false}, {"id": "b4", "g": "box", "name": "בית ואווירה", "line": "קערה נורדית, נר גדול ודיפיוזר", "price": 320, "don": true, "img": "/gift/i/b4.webp", "stock": 1500, "parts": ["קערה נורדית גלית", "אגרטל נורדי", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "דיפיוזר דקנטר יין אדום 200 מ\"ל עם מקלות ראטן טבעיים – אריזה שחורה", "זוג פמוטי בועות נורדיים", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "תיק יוטה אופקי עם חלון שקוף"], "ids": ["p118", "p114", "p112", "p109", "p117", "p129", "p130", "p80"], "u": {"p118": 1, "p114": 1, "p112": 1, "p109": 1, "p117": 1, "p129": 1, "p130": 1, "p80": 1}, "engrave": false}, {"id": "b5", "g": "box", "name": "בוקר של קפה", "line": "מקינטה איטלקית, דיפיוזר, נר ומפה", "price": 350, "don": true, "img": "/gift/i/b5.webp", "stock": 376, "parts": ["מארז קפה מקינטה איטלקי ELEGANZA ITALIANA", "דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – White musk", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "מפת שולחן עדינה בסגנון תחרה", "קופסה לבנה עם חלון וסגירה מגנטית + שקית לבנה"], "ids": ["p62", "p106", "p112", "p84", "p95"], "u": {"p62": 1, "p106": 1, "p112": 1, "p84": 1, "p95": 1}, "engrave": false}, {"id": "b6", "g": "box", "name": "שבת מעוצבת", "line": "פמוטים עם מגש, קערה ומפה", "price": 300, "don": true, "img": "/gift/i/b6.webp", "stock": 900, "parts": ["סט פמוטים לנרות שבת עם מגש קרמי {אהבת השם}", "קערה נורדית גלית", "מפת שולחן אלגנטית גדולה במיוחד – לבן", "מארז זוג נרות ארוכים ריחניים 25 ס\"מ NOYA HOME", "קופסה קרם עם חלון וסגירה מגנטית + שקית קרם"], "ids": ["p8", "p118", "p126", "p53", "p96"], "u": {"p8": 1, "p118": 1, "p126": 1, "p53": 1, "p96": 1}, "engrave": false}, {"id": "b7", "g": "box", "name": "ערב רגוע", "line": "מארז ספא, נר גדול ודיפיוזר", "price": 340, "don": true, "img": "/gift/i/b7.webp", "stock": 180, "parts": ["מארז ספא – חלוק, נעלי בית ואביזרים", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – White musk", "קופסה לבנה עם חלון וסגירה מגנטית + שקית לבנה"], "ids": ["p74", "p112", "p106", "p95"], "u": {"p74": 1, "p112": 1, "p106": 1, "p95": 1}, "engrave": false}, {"id": "p62", "g": "gift", "name": "מארז קפה מקינטה איטלקי ELEGANZA ITALIANA", "line": "", "desc": "מקינטה + כוסות + קופסה", "price": 124, "img": "/gift/i/p62.webp", "stock": 376, "engrave": true, "ids": ["p62"]}, {"id": "p70", "g": "gift", "name": "מארז תה – קומקום זכוכית זוג כוסות דבש ו 20 שקיקי תה על מגש עץ", "line": "", "desc": "קומקום + כוסות + תה ותבלינים + מגש עץ", "price": 159, "img": "/gift/i/p70.webp", "stock": 372, "engrave": false, "ids": ["p70"]}, {"id": "p74", "g": "gift", "name": "מארז ספא – חלוק, נעלי בית ואביזרים", "line": "", "desc": "חלוק + נעלי בית + אביזרים + קופסה", "price": 156, "img": "/gift/i/p74.webp", "stock": 180, "engrave": false, "ids": ["p74"]}, {"id": "p73", "g": "gift", "name": "סט מארז כלי מנגל", "line": "", "desc": "", "price": 142, "img": "/gift/i/p73.webp", "stock": 132, "engrave": false, "ids": ["p73"]}, {"id": "p71", "g": "gift", "name": "מארז יין מעור עם אביזרי יין", "line": "", "desc": "מארז + אביזרי יין (בלי בקבוקים)", "price": 78, "img": "/gift/i/p71.webp", "stock": 600, "engrave": true, "ids": ["p71"]}, {"id": "p7", "g": "gift", "name": "סט מפיץ ריח קרמי ונר ריחני מגיעה באריזת מתנה", "line": "", "desc": "מפיץ ריח + נרות + מגש", "price": 88, "img": "/gift/i/p7.webp", "stock": 230, "engrave": false, "ids": ["p7"]}, {"id": "p8", "g": "gift", "name": "סט פמוטים לנרות שבת עם מגש קרמי {אהבת השם}", "line": "", "desc": "", "price": 88, "img": "/gift/i/p8.webp", "stock": 900, "engrave": false, "ids": ["p8"]}, {"id": "p19", "g": "gift", "name": "סט מבער שמנים קרמי עם 2 סוגי שמנים ארומטיים בבקבוק טפטפת, באריזה מתנה", "line": "", "desc": "מבער + 2 בקבוקוני שמן + קופסה", "price": 57, "img": "/gift/i/p19.webp", "stock": 1835, "engrave": false, "ids": ["p19"]}, {"id": "p61", "g": "gift", "name": "מארז קרש חיתוך עם סכיני גבינה – עיצוב מגדלור", "line": "", "desc": "קרש + סכינים + קופסה", "price": 46, "img": "/gift/i/p61.webp", "stock": 300, "engrave": true, "ids": ["p61"]}, {"id": "p131", "g": "gift", "name": "מארז פירות יבשים ואגוזים לט״ו בשבט – 800 גרם", "line": "", "desc": "משמשים מיובשים · שזיפים מיובשים · בננה צ'יפס · תמר מג'הול · צימוקים בהירים · אגוזי מלך קלופים · אננס", "price": 83, "img": "/gift/i/p131.webp", "stock": 1000, "engrave": false, "ids": ["p131"]}, {"id": "p1", "g": "home", "name": "סט מזיגה לשמן זית וחומץ בלסמי עם מעמד עץ שיטה", "line": "", "desc": "2 בקבוקי זכוכית + מעמד עץ", "price": 49, "img": "/gift/i/p1.webp", "stock": 2657, "incoming": 2650, "eta": "2027-01-31", "engrave": true, "ids": ["p1"]}, {"id": "p54", "g": "home", "name": "סט מלחייה ופלפלייה מעץ על מגש עץ שיטה", "line": "", "desc": "מלחייה + פלפלייה + מגש עץ · מידות: 15.7×8.8 ס״מ, גובה 9 ס״מ", "price": 39, "img": "/gift/i/p54.webp", "stock": 2260, "incoming": 2016, "eta": "2027-02-01", "engrave": true, "ids": ["p54"]}, {"id": "p36", "g": "home", "name": "קרש חיתוך עץ שיטה – גדול 34×24", "line": "", "desc": "מידות: 34×24 ס״מ, עובי 2 ס״מ", "price": 42, "img": "/gift/i/p36.webp", "stock": 4158, "incoming": 4000, "eta": "2027-01-31", "engrave": true, "ids": ["p36"]}, {"id": "p119", "g": "home", "name": "מעמד הגשה עם שלישיית צנצנות זכוכית 220 מ\"ל ומכסי עץ", "line": "", "desc": "מידות: 31×11 ס״מ, גובה 11 ס״מ · 3 צנצנות 220 מ״ל", "price": 55, "img": "/gift/i/p119.webp", "stock": 1500, "incoming": 1500, "eta": "2027-01-31", "engrave": true, "ids": ["p119"]}, {"id": "p112", "g": "home", "name": "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "line": "", "desc": "ניחוחות לבחירה: Mixed berries · Pomegranate vanilla", "price": 48, "img": "/gift/i/p112.webp", "stock": 2016, "incoming": 2016, "eta": "2027-01-20", "engrave": true, "ids": ["p112"]}, {"id": "p118", "g": "home", "name": "קערה נורדית גלית", "line": "", "desc": "מידות: 25.5×25.5 ס״מ", "price": 75, "img": "/gift/i/p118.webp", "stock": 1500, "incoming": 1500, "eta": "2026-12-15", "engrave": false, "ids": ["p118"]}, {"id": "p126", "g": "home", "name": "מפת שולחן אלגנטית גדולה במיוחד – לבן", "line": "", "desc": "מידות: 170×330 ס״מ · ארוזה כמתנה עם סרט ותגית NOYA MAISON", "price": 45, "img": "/gift/i/p126.webp", "stock": 6993, "incoming": 6993, "eta": "2027-02-01", "engrave": true, "ids": ["p126"]}, {"id": "p63", "g": "home", "name": "סכין שף, באריזת מתנה", "line": "", "desc": "מידות: 36 ס״מ אורך (באריזה 36×6 ס״מ)", "price": 43, "img": "/gift/i/p63.webp", "stock": 1029, "incoming": 700, "eta": "2027-02-01", "engrave": true, "ids": ["p63"]}, {"id": "p122", "g": "home", "name": "סט מטבח מרופד 2 חלקים בגוון שמנת – כפפת תנור ותופסן סירים משולב תחתית חמה", "line": "", "desc": "מידות: כפפה 30×15 ס״מ · תופסן 18×23 ס״מ", "price": 27, "img": "/gift/i/p122.webp", "stock": 2016, "incoming": 2016, "eta": "2027-02-01", "engrave": true, "ids": ["p122"]}, {"id": "p83", "g": "home", "name": "צלחת הגשה קרמי נורדי – עגולה 27*27", "line": "", "desc": "מידות: קוטר 27 ס״מ", "price": 59, "img": "/gift/i/p83.webp", "stock": 1669, "incoming": 1504, "eta": "2026-12-09", "engrave": false, "ids": ["p83"]}, {"id": "p34", "g": "home", "name": "קרש הגשה מעץ עם ידית 15*48", "line": "", "desc": "", "price": 35, "img": "/gift/i/p34.webp", "stock": 1857, "engrave": true, "ids": ["p34"]}, {"id": "p105", "g": "home", "name": "דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – Shangri-La", "line": "", "desc": "", "price": 62, "img": "/gift/i/p105.webp", "stock": 1500, "incoming": 1500, "eta": "2027-01-20", "engrave": false, "ids": ["p105"]}];
+const API="/api/gift",QS=new URLSearchParams(location.search),LIVE_SLUG=((location.pathname.match(/^\/g\/([a-z0-9-]+)/i)||[])[1]||QS.get("c")||"").toLowerCase();
+var LIVE=false,ADMIN=false,MGR=null,FAMTOK=QS.get("f")||"",SECTIONS=null,CAMP=null;
+const EMP={"1001":{pin:"1234",name:"דנה",budget:400},"1002":{pin:"5678",name:"יוסי",budget:600}};
+let ENGRAVE=8, DEADLINE="15 במרץ 2027";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ils=n=>"₪"+Math.round(n).toLocaleString("he-IL");
+let by=Object.fromEntries(CAT.map(p=>[p.id,p]));
+const st={emp:null,bag:[],cmp:[],hearts:new Set(),fam:false,filter:"all",within:false,donateRest:false};
+const views=["login","welcome","store","checkout","done"];
+function show(v){views.forEach(x=>$("#"+x).classList.toggle("hide",x!==v));window.scrollTo(0,0)}
+function store(){if(FAMTOK&&LIVE)saveHearts();try{localStorage.setItem("noyaGift",JSON.stringify({emp:st.emp&&st.emp.id,bag:st.bag,hearts:[...st.hearts]}))}catch(e){}}
+
+/* login */
+$("#slipBtn").onclick=()=>$("#slip").classList.toggle("hide");
+$("#lform").addEventListener("submit",e=>{e.preventDefault();
+  const id=$("#emp").value.trim(),pin=$("#pin").value.trim(),u=EMP[id];
+  if(!id||!pin){$("#lerr").textContent="צריך למלא את שני השדות.";return}
+  if(LIVE){liveLogin(id,pin);return}
+  if(!u||u.pin!==pin){$("#lerr").textContent="לא מצאנו את הפרטים. כדאי לבדוק את מספר העובד בתלוש.";return}
+  $("#lerr").textContent="";login(id,true)});
+function login(id,greet){const u=EMP[id];st.emp={id,...u};
+  try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(s.emp===id){st.bag=(s.bag||[]).filter(b=>by[b.id]);st.hearts=new Set(s.hearts||[])}}catch(e){}
+  $("#wname").textContent="שלום "+u.name+".";$("#wamt").textContent=ils(u.budget);$("#fname").textContent=u.name;
+  if(greet){show("welcome")}else{enterStore()}}
+$("#go").onclick=enterStore;
+function enterStore(){show("store");render()}
+
+/* totals */
+const lineCost=b=>b.id==="donate"?st.emp.budget:by[b.id].price+(b.eng?ENGRAVE:0);
+const spent=()=>st.bag.reduce((s,b)=>s+lineCost(b),0);
+const left=()=>st.emp.budget-spent();
+
+/* store */
+const FILTERS=[["all","הכול"],["box","מארזי נויה"],["gift","מתנות מוכנות"],["home","לבית ולמטבח"],["card","תו שי"],["donate","תרומה"]];
+function stockTag(p){if(p.stock<=0)return`<span class="tag">אזל במלאי</span>`;if(p.stock<200)return`<span class="tag">נשארו מעט</span>`;return`<span class="tag in">במלאי</span>`}
+const heartSvg=`<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
+function card(p,big){const out=p.stock<=0;
+  const famLiked=!st.fam&&st.hearts.has(p.id);
+  return`<article class="card${out?" out":""}" data-id="${p.id}">
+   <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
+   ${p.mine?`<div class="mine">המארז של נויה</div>`:""}<button class="ph${p.photo?" photo":""}" data-open="${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"></button>
+   <h3>${esc(p.name)}</h3>${p.line?`<div class="ln">${esc(p.line)}</div>`:""}${p.don?`<div class="don">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}
+   ${famLiked?`<div class="fam">${heartSvg.replace('<svg','<svg width="14" height="14" style="fill:#e0245e"')} המשפחה אהבה</div>`:""}
+   <div class="foot"><div><div class="price">${ils(p.price)}</div>${stockTag(p)}</div>
+   <button class="btn${inBag(p.id)?" ghost":""}" data-open="${p.id}">${inBag(p.id)?"נבחר":"לפרטים"}</button></div></article>`}
+const inBag=id=>st.bag.some(b=>b.id===id);
+function render(){
+  const L=left(),f=st.filter;
+  $("#left").textContent=ils(Math.max(0,L));
+  $("#budgetPill").classList.toggle("hide",st.fam);$("#bagBtn").classList.toggle("hide",st.fam);$("#shareBtn").classList.toggle("hide",st.fam);
+  $("#famband").classList.toggle("hide",!st.fam);$("#withinRow").classList.toggle("hide",st.fam);
+  $("#hSub").innerHTML=st.fam?`אלה המתנות ש${esc(st.emp.name)} יכולים לבחור מהן. סמנו לב על מה שאהבתם.`:`<span class="amt">${ils(st.emp.budget)}</span> לבחירה חופשית. מארז אחד או כמה מתנות יחד, והמשלוח עד הבית עלינו.`;
+  $("#filters").innerHTML=FILTERS.filter(([k])=>!SECTIONS||k==="all"||SECTIONS.includes(k)).map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join("");
+  const ok=p=>!st.within||st.fam||inBag(p.id)||p.price<=left();
+  $("#shelf").innerHTML=CAT.filter(p=>p.g==="box"&&ok(p)).map(p=>card(p,1)).join("")||`<div class="small">אין מארז שנכנס ביתרה.</div>`;
+  $("#g-gift").innerHTML=CAT.filter(p=>p.g==="gift"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
+  $("#g-home").innerHTML=CAT.filter(p=>p.g==="home"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
+  const vis={box:["s-box"],gift:["s-gift"],home:["s-home"],card:["s-more"],donate:["s-more"]};
+  ["s-box","s-gift","s-home","s-more"].forEach(s=>$("#"+s).classList.toggle("hide",f!=="all"&&!vis[f].includes(s)));
+  $("#s-card").classList.toggle("hide",f==="donate");$("#s-donate").classList.toggle("hide",f==="card"||st.fam);
+  if(SECTIONS){$("#s-card").classList.add("hide");if(!SECTIONS.includes("donate"))$("#s-donate").classList.add("hide");[["box","s-box"],["gift","s-gift"],["home","s-home"]].forEach(([k,s])=>{if(!SECTIONS.includes(k))$("#"+s).classList.add("hide")})}
+  const n=st.bag.length;$("#bagCount").textContent=n;$("#bagCount").classList.toggle("hide",!n);
+  renderCmp();store()}
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;st.filter=b.dataset.f;render();
+  const t={box:"#s-box",gift:"#s-gift",home:"#s-home",card:"#s-more",donate:"#s-more"}[st.filter];if(t)$(t).scrollIntoView({behavior:"smooth"})});
+$("#within").onchange=e=>{st.within=e.target.checked;render()};
+document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const sh=$("#shelf");sh.scrollBy({left:-b.dataset.sh*sh.clientWidth*.8,behavior:"smooth"})});
+$("#shelf").addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();$("#shelf").scrollBy({left:(e.key==="ArrowLeft"?-1:1)*$("#shelf").clientWidth*.8,behavior:"smooth"})}});
+$("#store").addEventListener("click",e=>{
+  const h=e.target.closest("[data-heart]");if(h){const id=h.dataset.heart;st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);h.setAttribute("aria-pressed",st.hearts.has(id));store();return}
+  const o=e.target.closest("[data-open]");if(o)openSheet(o.dataset.open)});
+
+/* product sheet */
+const layer=$("#layer");
+function closeLayer(){layer.innerHTML="";document.body.style.overflow=""}
+function openLayer(html,cls){layer.innerHTML=`<div class="${cls||"ov"}" id="ovl">${html}</div>`;document.body.style.overflow="hidden";
+  $("#ovl").addEventListener("click",e=>{if(e.target.id==="ovl"||e.target.closest("[data-close]"))closeLayer()});
+  const f=layer.querySelector("button,input");f&&f.focus({preventScroll:true})}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&layer.innerHTML)closeLayer()});
+function openSheet(id){const p=by[id];const b=st.bag.find(x=>x.id===id);const out=p.stock<=0;
+  const inCmp=st.cmp.includes(id);
+  openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><button class="close" data-close aria-label="סגירה">×</button>
+   <div class="pd"><div class="pimg${p.photo?" photo":""}"><img src="${p.img}" alt="${esc(p.name)}"></div>
+   <div class="pinfo"><h2>${esc(p.name)}</h2><div class="price">${ils(p.price)}</div>${stockTag(p)}
+   ${p.parts?`<ul class="parts">${p.parts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+   ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${p.don?`<div class="note">כל מארז כולל תרומה של ₪18 לארוחה חמה במיזם האור של אורי הי״ד. המשלוח עד הבית כלול במחיר.</div>`:""}
+   ${p.engrave&&!st.fam?`<div class="opt"><label class="chk"><input type="checkbox" id="eng" ${b&&b.eng?"checked":""}> להוסיף חריטה אישית, עוד ${ils(ENGRAVE)}</label>
+     <label class="field ${b&&b.eng?"":"hide"}" id="engF"><span>מה לחרוט (עד 18 תווים)</span><input id="engT" maxlength="18" value="${esc(b&&b.eng||"")}"></label></div>`:""}
+   ${st.fam?`<div class="acts"><button class="btn" id="famHeart">${st.hearts.has(id)?"הסרת הלב":"לסמן לב"}</button></div>`:
+   `<div class="acts"><button class="btn" id="addB" ${out?"disabled":""}>${b?"לעדכן במתנה שלי":"להוסיף למתנה שלי"}</button>
+    <button class="btn sec" id="cmpB">${inCmp?"להוציא מההשוואה":"להשוואה"}</button></div>
+    <div class="small" id="fit" style="margin-top:12px"></div>`}
+   </div></div></div>`);
+  const fit=()=>{const f=$("#fit");if(!f)return;const eng=$("#eng")&&$("#eng").checked?ENGRAVE:0;const L=left()+(b?lineCost(b):0)-p.price-eng;
+    f.textContent=L>=0?`נכנס בתקציב. יישארו ${ils(L)}.`:`מעל היתרה ב־${ils(-L)}. את ההפרש אפשר להשלים בכרטיס אשראי בסוף.`};fit();
+  if($("#eng")){$("#eng").onchange=e=>{$("#engF").classList.toggle("hide",!e.target.checked);fit()}}
+  if($("#famHeart"))$("#famHeart").onclick=()=>{st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);closeLayer();render()};
+  if($("#cmpB"))$("#cmpB").onclick=()=>{if(inCmp)st.cmp=st.cmp.filter(x=>x!==id);else{if(st.cmp.length>=3)st.cmp.shift();st.cmp.push(id)}closeLayer();render();if(st.cmp.length>1&&!inCmp)toast("נוסף להשוואה")};
+  if($("#addB"))$("#addB").onclick=()=>{const eng=$("#eng")&&$("#eng").checked?($("#engT").value.trim()||null):null;
+    if($("#eng")&&$("#eng").checked&&!eng){$("#engT").focus();$("#fit").textContent="צריך לכתוב מה לחרוט, או להוריד את הסימון.";return}
+    st.bag=st.bag.filter(x=>x.id!==id&&x.id!=="donate");st.bag.push({id,eng});closeLayer();render();toast("נוסף למתנה שלך")}}
+
+/* compare */
+function renderCmp(){const old=$("#cmpbar");old&&old.remove();if(st.fam||st.cmp.length<1||$("#store").classList.contains("hide"))return;
+  const d=document.createElement("div");d.className="cmpbar";d.id="cmpbar";
+  d.innerHTML=`<span>${st.cmp.length===1?"נבחר מוצר אחד להשוואה":`${st.cmp.length} מוצרים להשוואה`}</span><button class="btn" id="cmpGo" ${st.cmp.length<2?"disabled":""}>להשוות</button><button class="x" id="cmpX" aria-label="ניקוי ההשוואה">×</button>`;
+  document.body.appendChild(d);$("#cmpGo").onclick=openCmp;$("#cmpX").onclick=()=>{st.cmp=[];render()}}
+function openCmp(){const ps=st.cmp.map(i=>by[i]);
+  openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="השוואה"><button class="close" data-close aria-label="סגירה">×</button><div class="cmp"><h2>השוואה.</h2>
+   <div class="cols" style="--n:${ps.length}">${ps.map(p=>`<div class="col"><div class="im"><img src="${p.img}" alt=""></div><h3>${esc(p.name)}</h3>
+   <div class="row"><small>מחיר</small><b>${ils(p.price)}</b></div>
+   <div class="row"><small>מה בפנים</small>${p.parts?`${p.parts.length} פריטים`:"מוצר אחד"}</div>
+   <div class="row"><small>חריטה אישית</small>${p.engrave?"אפשר":"לא"}</div>
+   <div class="row"><small>מלאי</small>${p.stock<=0?"אזל":p.stock<200?"נשארו מעט":"במלאי"}</div>
+   <div class="row"><small>ביחס ליתרה</small>${p.price<=left()?"נכנס":"מעל ב־"+ils(p.price-left())}</div>
+   <button class="btn" style="margin-top:8px;width:100%" data-pick="${p.id}">לפרטים</button></div>`).join("")}</div></div></div>`);
+  layer.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>openSheet(b.dataset.pick))}
+
+/* bag */
+$("#bagBtn").onclick=openBag;$("#budgetPill").onclick=openBag;
+function bagLines(){return st.bag.filter(b=>b.id!=="donate")}
+function openBag(){const ls=bagLines(),S=spent(),B=st.emp.budget,L=B-S,pct=Math.min(100,S/B*100);
+  layer.innerHTML=`<div class="drawer" id="ovl"><div class="panel" role="dialog" aria-modal="true" aria-label="המתנה שלי">
+   <button class="close" data-close aria-label="סגירה" style="position:static;float:left;margin:0">×</button><h2>המתנה שלי.</h2>
+   ${ls.length?ls.map(b=>{const p=by[b.id];return`<div class="li"><div class="im"><img src="${p.img}" alt=""></div><div><b>${esc(p.name)}</b>${b.eng?`<span class="small">חריטה: ${esc(b.eng)}</span>`:""}<div class="small">${ils(lineCost(b))}</div></div><button class="rm" data-rm="${b.id}">להסיר</button></div>`}).join(""):`<div class="empty">עוד לא נבחרה מתנה.</div>`}
+   ${st.bag.some(b=>b.id==="donate")?`<div class="note">בחרת לתרום את כל שווי המתנה, ${ils(B)}, לעמותה שהחברה בחרה. <button class="link" data-rm="donate">לבטל</button></div>`:""}
+   <div class="sum"><div><span>התקציב שלך</span><span>${ils(B)}</span></div><div class="meter${L<0?" over":""}"><i style="width:${pct}%"></i></div>
+    <div class="tot"><span>סך הכול</span><span>${ils(S)}</span></div>
+    ${L>0&&ls.length?`<div><span>נשארו</span><span>${ils(L)}</span></div>`:""}${L<0?`<div style="color:var(--warn)"><span>מעל התקציב</span><span>${ils(-L)}</span></div>`:""}</div>
+   ${L>0&&ls.length?`<div class="note"><label class="chk" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="rest" style="width:22px;height:22px;accent-color:var(--gold)" ${st.donateRest?"checked":""}> לתרום את היתרה, ${ils(L)}, לעמותה שהחברה בחרה</label><div class="small" style="margin-top:6px">אחרת היתרה לא נשמרת.</div></div>`:""}
+   ${L<0?`<div class="note">את ההפרש, ${ils(-L)}, משלמים בכרטיס אשראי בסיום. בגרסה הזו לא מתבצע תשלום.</div>`:""}
+   <button class="btn" style="width:100%" id="toShip" ${st.bag.length?"":"disabled"}>להמשיך למשלוח</button>
+   </div></div>`;document.body.style.overflow="hidden";
+  $("#ovl").addEventListener("click",e=>{if(e.target.id==="ovl"||e.target.closest("[data-close]"))closeLayer();const r=e.target.closest("[data-rm]");if(r){st.bag=st.bag.filter(b=>b.id!==r.dataset.rm);render();openBag()}});
+  const rest=$("#rest");if(rest)rest.onchange=e=>st.donateRest=e.target.checked;
+  $("#toShip").onclick=()=>{closeLayer();openCheckout()};
+  $("#ovl .close").focus()}
+$("#donateBtn").onclick=()=>{st.bag=[{id:"donate"}];render();openBag()};
+
+/* checkout */
+function sumHtml(){const ls=bagLines(),S=spent(),L=st.emp.budget-S;
+  return (ls.map(b=>`<div class="li" style="grid-template-columns:56px minmax(0,1fr) auto"><div class="im"><img src="${by[b.id].img}" alt=""></div><b>${esc(by[b.id].name)}${b.eng?`<span class="small" style="display:block">חריטה: ${esc(b.eng)}</span>`:""}</b><span>${ils(lineCost(b))}</span></div>`).join("")||(st.bag.length?`<p>תרומה בשווי ${ils(st.emp.budget)} לעמותה שהחברה בחרה.</p>`:""))+
+   `<div class="sum">${ls.length?`<div class="tot"><span>סך הכול</span><span>${ils(S)}</span></div>`:""}${L<0&&ls.length?`<div><span>תשלום בכרטיס</span><span>${ils(-L)}</span></div>`:""}${L>0&&ls.length&&st.donateRest?`<div><span>תרומה מהיתרה</span><span>${ils(L)}</span></div>`:""}</div>`}
+function openCheckout(){show("checkout");$("#cmpbar")&&$("#cmpbar").remove();$("#coSum").innerHTML=sumHtml();
+  const onlyDonate=!bagLines().length;$("#coForm .choice").classList.toggle("hide",onlyDonate);$("#homeFields").classList.toggle("hide",onlyDonate||ship()!=="home");
+  $("#coBack").focus()}
+const ship=()=>document.querySelector('input[name=ship]:checked').value;
+document.querySelectorAll('input[name=ship]').forEach(r=>r.onchange=()=>$("#homeFields").classList.toggle("hide",ship()!=="home"));
+$("#coBack").onclick=()=>{show("store");render()};
+$("#coForm").addEventListener("submit",e=>{e.preventDefault();const onlyDonate=!bagLines().length;
+  if(!onlyDonate&&ship()==="home"){const miss=[["#fCity","עיר"],["#fStreet","רחוב ומספר"],["#fPhone","טלפון לשליח"]].filter(([s])=>!$(s).value.trim());
+    if(miss.length){$("#ferr").textContent="חסר: "+miss.map(m=>m[1]).join(", ")+".";$(miss[0][0]).focus();return}
+    if(!/^0\d{8,9}$/.test($("#fPhone").value.replace(/[\s-]/g,""))){$("#ferr").textContent="מספר הטלפון לא נראה תקין.";$("#fPhone").focus();return}}
+  $("#ferr").textContent="";
+  if(LIVE){liveOrder(onlyDonate);return}
+  const no="NG-"+String(Math.floor(10000+Math.random()*89999));
+  $("#doneTxt").textContent=onlyDonate?`התרומה רשומה, מספר ${no}. תודה ${st.emp.name}.`:
+    `מספר הבחירה ${no}. ${ship()==="home"?"השליח יתקשר לפני שהוא מגיע.":"המתנה תחכה לך במשרד."}${bagLines().some(b=>by[b.id].don)?" עם הבחירה שלך עוברת גם ארוחה חמה למיזם האור של אורי הי״ד.":""} אפשר לשנות עד ${DEADLINE}.`;
+  show("done")});
+$("#changeBtn").onclick=()=>{show("store");render()};
+
+/* family view */
+$("#shareBtn").onclick=()=>LIVE?liveShare():openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="להראות למשפחה"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
+  <h2>להראות למשפחה.</h2><p class="small" style="font-size:16px">שולחים קישור לצפייה בלבד. מי שמקבל אותו רואה את המתנות ויכול לסמן לב על מה שאהב, אבל לא יכול לבחור ולא רואה את הפרטים שלך.</p>
+  <div class="copyrow"><input readonly id="shl" value="noya-gift.co.il/v/7KQ2"><button class="btn ghost" id="cp">להעתיק</button></div>
+  <div class="sample">כתובת לדוגמה. בגרסה המלאה לכל עובד נוצר קישור משלו.</div>
+  <div class="acts"><button class="btn" id="asFam">לראות כמו שהמשפחה רואה</button></div></div></div>`);
+document.addEventListener("click",e=>{
+  if(e.target.id==="cp"){navigator.clipboard&&navigator.clipboard.writeText($("#shl").value).then(()=>toast("הקישור הועתק"),()=>toast("לא הצלחתי להעתיק. אפשר לסמן ולהעתיק ידנית."))}
+  if(e.target.id==="asFam"){closeLayer();st.fam=true;st.cmp=[];render();window.scrollTo(0,0)}});
+$("#famExit").onclick=()=>{st.fam=false;render();window.scrollTo(0,0);if(st.hearts.size)toast(`המשפחה סימנה לב על ${st.hearts.size===1?"מתנה אחת":st.hearts.size+" מתנות"}`)};
+
+$("#logout").onclick=()=>{if(LIVE)fetch(API+"?a=logout",{method:"POST",credentials:"same-origin"}).catch(()=>{});try{localStorage.removeItem("noyaGift")}catch(e){}st.emp=null;st.bag=[];st.cmp=[];st.hearts=new Set();st.fam=false;$("#emp").value="";$("#pin").value="";$("#cmpbar")&&$("#cmpbar").remove();show("login")};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;d.setAttribute("role","status");document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+
+/* live stock from the builder, when the site runs on the builder's own domain */
+(async()=>{if(LIVE_SLUG)return;try{const c=new AbortController();setTimeout(()=>c.abort(),3500);
+  const r=await fetch("/api/catalog",{signal:c.signal});if(!r.ok)throw 0;const j=await r.json();const cat=j&&j.catalog;if(!cat||!Array.isArray(cat.products))throw 0;
+  const s={};[...cat.products,...(cat.packs||[])].forEach(p=>{if(p&&p.id)s[p.id]=Number(p.stock)||0});
+  CAT.forEach(p=>{const v=p.ids.filter(i=>i in s).map(i=>s[i]);if(v.length)p.stock=Math.min(...v)});
+  $("#stockSrc").textContent="המלאי מעודכן מהבונה";if(!$("#store").classList.contains("hide"))render()
+ }catch(e){$("#stockSrc").textContent="המלאי לפי הבונה, נכון ל־10 בדצמבר 2026"}})();
+
+/* ===== company / committee portal ===== */
+const P$=s=>document.querySelector(s);
+function openPortal(){views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#cmpbar")&&P$("#cmpbar").remove();closeLayer();
+  try{if(location.hash!=="#portal")history.replaceState(null,"","#portal")}catch(e){}renderDash();window.scrollTo(0,0)}
+function leavePortal(){P$("#portal").classList.add("hide");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(st.emp){show("store");render()}else show("login")}
+P$("#toPortal").onclick=openPortal;P$("#pOut").onclick=leavePortal;
+window.addEventListener("hashchange",()=>{location.hash==="#portal"?openPortal():P$("#portal").classList.contains("hide")||leavePortal()});
+P$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-pt]");if(!b)return;
+  P$("#ptabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  P$("#pt-dash").classList.toggle("hide",b.dataset.pt!=="dash");P$("#pt-new").classList.toggle("hide",b.dataset.pt!=="new");if(b.dataset.pt==="new")wGo(W.step);window.scrollTo(0,0)});
+
+/* dashboard, sample numbers */
+const DGROUPS=[["עובדים",880,612,400],["מנהלים",210,171,600],["גמלאים",150,64,250]];
+function renderDash(){if(ADMIN||MGR)return liveDash();const tot=DGROUPS.reduce((s,g)=>s+g[1],0),ch=DGROUPS.reduce((s,g)=>s+g[2],0);
+  const cost=DGROUPS.reduce((s,g)=>s+g[1]*g[3],0)/1.18;
+  P$("#kpis").innerHTML=[["acc",Math.round(ch/tot*100)+"%","כבר בחרו ("+ch.toLocaleString("he-IL")+" מתוך "+tot.toLocaleString("he-IL")+")"],["",(tot-ch).toLocaleString("he-IL"),"עוד לא בחרו"],["","94","ימים עד הסגירה"],["",ils(cost),"עלות מקסימלית לפני מע״מ"]]
+    .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
+  P$("#byGroup").innerHTML=DGROUPS.map(g=>`<div class="gbar"><span>${g[0]}</span><div class="meter"><i style="width:${g[2]/g[1]*100}%"></i></div><span>${Math.round(g[2]/g[1]*100)}%</span></div>`).join("")+`<p class="small">תקציב: ${DGROUPS.map(g=>g[0]+" "+ils(g[3])).join(" · ")}</p>`;
+  const top=[["m1",214],["b5",161],["p70",122],["b7",98],["p74",77]];
+  P$("#topList").innerHTML=top.map(([id,n])=>`<li>${esc(by[id].name)} <span>· ${n}</span></li>`).join("");
+  const ny=[["1047","רונית א.","עובדים"],["1102","אבי ש.","עובדים"],["2013","מיכל ד.","מנהלים"],["3009","שמעון ב.","גמלאים"]];
+  P$("#notYet").innerHTML=`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small">ועוד ${(tot-ch-ny.length).toLocaleString("he-IL")}. שמות לדוגמה.</p>`}
+P$("#remind").onclick=()=>openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="תזכורת"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
+  <h2>תזכורת למי שלא בחר.</h2><p class="small" style="font-size:16px">כך תיראה ההודעה. היא תצא רק למי שעוד לא בחר, בשם הארגון.</p>
+  <div class="phone" style="min-height:0;margin:14px 0"><div class="bubble">${esc(`תזכורת: עוד לא בחרת את המתנה לפסח.\nהבחירה נסגרת ב־15 במרץ. נכנסים עם מספר העובד מהתלוש.\n[הקישור לאתר]\n${W.sig||"חג שמח, ועד העובדים"}`)}</div></div>
+  <div class="note">את התזכורת שולחים בעצמכם. את רשימת מי שעוד לא בחר אפשר להוריד ב־Excel.</div></div></div>`);
+
+/* new campaign wizard */
+const WSTEPS=["מי מזמין","אירוע","עובדים","תקציב","מבחר","כניסה ומשלוח","הודעה","סיכום"];
+const SECTS=[["box","מארזי נויה"],["gift","מתנות מוכנות"],["home","לבית ולמטבח"],["card","תו שי (בקרוב)"],["donate","תרומה לעמותה"]];
+const W={step:0,rows:[],budgets:{},sects:new Set(["box","gift","home","donate"]),logo:"",sig:""};
+P$("#wSects").innerHTML=SECTS.map(([k,t])=>`<label><input type="checkbox" value="${k}" ${W.sects.has(k)?"checked":""}> ${t}</label>`).join("");
+P$("#wSects").addEventListener("change",e=>{e.target.checked?W.sects.add(e.target.value):W.sects.delete(e.target.value)});
+function wGo(n){W.step=n;
+  P$("#wsteps").innerHTML=WSTEPS.map((t,i)=>`<li class="${i===n?"on":i<n?"dn":""}">${i+1}. ${t}</li>`).join("");
+  document.querySelectorAll(".wpane").forEach(p=>p.classList.toggle("hide",+p.dataset.w!==n));
+  P$("#wBack").style.visibility=n?"visible":"hidden";P$("#wNext").textContent=n===WSTEPS.length-1?"לשמור כטיוטה":"הבא";P$("#wErr").textContent="";
+  if(n===3)renderBudgets();if(n===6)initSms();if(n===7)renderWSum()}
+P$("#wBack").onclick=()=>wGo(Math.max(0,W.step-1));
+P$("#wform").addEventListener("submit",e=>{e.preventDefault();const err=wCheck();if(err){P$("#wErr").textContent=err;return}
+  if(W.step<WSTEPS.length-1){wGo(W.step+1);window.scrollTo(0,0)}
+  else if(ADMIN){liveCreate()}
+  else{try{localStorage.setItem("noyaCampaign",JSON.stringify({org:P$("#wOrg").value,event:P$("#wEvent").value,rows:W.rows.length,budgets:W.budgets}))}catch(x){}
+    toast("הקמפיין נשמר כטיוטה");P$("#ptabs [data-pt=dash]").click()}});
+function wCheck(){const s=W.step;
+  if(s===0&&!P$("#wOrg").value.trim())return"צריך לכתוב את שם הארגון.";
+  if(s===1){if(!P$("#wEvent").value.trim())return"צריך לכתוב את שם האירוע.";if(P$("#wClose").value<=P$("#wOpen").value)return"תאריך הסגירה צריך להיות אחרי תאריך הפתיחה."}
+  if(s===2&&!W.rows.length)return"צריך להעלות רשימת עובדים, או להשתמש ברשימה לדוגמה.";
+  if(s===3&&Object.values(W.budgets).some(v=>!(v>0)))return"צריך תקציב לכל קבוצה.";
+  if(s===4&&!W.sects.size)return"צריך לבחור לפחות סוג מתנה אחד.";
+  if(s===5&&document.querySelector('input[name=ship2]:checked').value!=="home"&&!P$("#wOffice").value.trim())return"צריך כתובת משרד לאיסוף.";
+  return""}
+P$("#wSig").oninput=e=>W.sig=e.target.value;
+P$("#wLogo").onchange=e=>{const f=e.target.files[0];if(!f)return;if(W.logo)URL.revokeObjectURL(W.logo);W.logo=URL.createObjectURL(f);
+  const pv=P$("#logoPrev");pv.innerHTML="";const im=new Image();im.src=W.logo;im.alt="הלוגו שהועלה";pv.appendChild(im);pv.classList.remove("hide")};
+
+/* employee list */
+const HEAD=["מספר עובד","שם","נייד","קבוצה","קוד כניסה"];
+P$("#wCopyHead").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(HEAD.join("\t")).then(()=>toast("שורת הכותרות הועתקה. אפשר להדביק ב־Excel."),()=>toast("לא הצלחתי להעתיק"))};
+P$("#wSampleList").onclick=()=>{const g=["עובדים","עובדים","עובדים","מנהלים","גמלאים"],n=["דנה כהן","יוסי לוי","רונית אברהם","אבי שלום","מיכל דוד","שמעון ברק","נועה פרץ","עומר גל"];
+  const rows=n.map((nm,i)=>[String(1001+i),nm,"05"+(2+i%7)+"-"+String(1000000+i*137).slice(0,7),g[i%5]]);rows.forEach((r,i)=>r.push(String(1234+i*111)));rows.push(["1003","כפילות לדוגמה","","",""]);takeRows(rows,"רשימה לדוגמה")};
+P$("#wFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;P$("#wListInfo").innerHTML=`<p class="small">קורא את ${esc(f.name)}…</p>`;
+  try{let rows;
+    if(/\.csv$/i.test(f.name)){rows=parseCsv(await f.text())}
+    else{await needXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""})}
+    if(rows.length&&HEAD.some(h=>String(rows[0].join(" ")).includes(h)))rows=rows.slice(1);takeRows(rows,f.name)}
+  catch(x){P$("#wListInfo").innerHTML=`<p class="bad">לא הצלחתי לקרוא את הקובץ. אפשר לשמור אותו כ־CSV ולנסות שוב.</p>`}};
+function parseCsv(t){return t.replace(/^﻿/,"").split(/\r?\n/).filter(l=>l.trim()).map(l=>{const out=[];let cur="",q=false;
+  for(const ch of l){if(ch==='"'){q=!q}else if((ch===","||ch===";"||ch==="\t")&&!q){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out.map(x=>x.trim())})}
+function needXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function takeRows(rows,src){const seen=new Set(),good=[],bad=[];
+  rows.forEach((r,i)=>{const [id,name,phone,grp,code]=r.map(x=>String(x??"").trim());
+    if(!id&&!name)return;
+    const prob=!id?"חסר מספר עובד":seen.has(id)?"מספר עובד כפול":!grp?"חסרה קבוצה":!code?"חסר קוד כניסה":"";
+    if(prob)bad.push({line:i+2,id,name,prob});else{seen.add(id);good.push({id,name,phone,grp,code})}});
+  W.rows=good;const groups=[...new Set(good.map(r=>r.grp))];
+  groups.forEach(g=>{if(!(g in W.budgets))W.budgets[g]=g.includes("מנהל")?600:400});Object.keys(W.budgets).forEach(g=>{if(!groups.includes(g))delete W.budgets[g]});
+  P$("#wListInfo").innerHTML=`<div class="box"><b>${good.length.toLocaleString("he-IL")} עובדים</b> מתוך ${esc(src)}, ב־${groups.length} קבוצות: ${groups.map(esc).join(", ")}.
+   ${bad.length?`<p class="bad" style="margin:10px 0 0">${bad.length} שורות לא נכנסו:</p><table class="tbl"><thead><tr><th>שורה</th><th>מספר עובד</th><th>שם</th><th>הבעיה</th></tr></thead><tbody>${bad.slice(0,8).map(b=>`<tr><td>${b.line}</td><td>${esc(b.id)}</td><td>${esc(b.name)}</td><td class="bad">${b.prob}</td></tr>`).join("")}</tbody></table>`:""}
+   <table class="tbl"><thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${good.slice(0,5).map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.grp)}</td><td>••••</td></tr>`).join("")}</tbody></table>
+   ${good.length>5?`<p class="small">ועוד ${(good.length-5).toLocaleString("he-IL")}.</p>`:""}</div>`}
+
+/* budgets */
+function renderBudgets(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);
+  P$("#wBudgets").innerHTML=`<div class="bg small"><span>קבוצה</span><span>לעובד, כולל מע״מ</span><span>לפני מע״מ</span></div>`+
+   Object.keys(W.budgets).map(g=>`<div class="bg"><span><b>${esc(g)}</b> <span class="small">· ${cnt[g]||0}</span></span><input type="number" min="1" step="10" inputmode="numeric" data-bg="${esc(g)}" value="${W.budgets[g]}" aria-label="תקציב ל${esc(g)}"><span class="small" data-net="${esc(g)}">${ils(W.budgets[g]/1.18)}</span></div>`).join("");
+  wCost();
+  P$("#wBudgets").oninput=e=>{const g=e.target.dataset.bg;if(g==null)return;W.budgets[g]=+e.target.value;P$(`[data-net="${CSS.escape(g)}"]`).textContent=ils(W.budgets[g]/1.18);wCost()}}
+function wCost(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);const gross=Object.entries(W.budgets).reduce((s,[g,v])=>s+(cnt[g]||0)*(v||0),0);
+  P$("#wCost").innerHTML=`עלות מקסימלית, אם כולם בוחרים עד הסוף: <b>${ils(gross/1.18)}</b> לפני מע״מ, ${ils(gross)} כולל מע״מ. המשלוח כלול במחירים.`}
+
+/* invitation message */
+function initSms(){const t=P$("#wSms");if(!t.value){const org=P$("#wOrg").value.trim()||"הארגון",ev=P$("#wEvent").value.trim(),d=new Date(P$("#wClose").value+"T12:00");
+  const dd=isNaN(d)?"":d.toLocaleDateString("he-IL",{day:"numeric",month:"long"});
+  t.value=`${ev} מחכה לך.\nלבחירת המתנה נכנסים עם מספר העובד שמופיע בתלוש השכר.\nהבחירה פתוחה עד ${dd}.\n[הקישור לאתר]\n${W.sig||P$("#wSig").value.trim()||org}`}
+  t.oninput=smsPrev;smsPrev()}
+function smsPrev(){const v=P$("#wSms").value;P$("#wSmsPrev").textContent=v;const n=[...v].length,parts=n<=70?1:Math.ceil(n/67);
+  P$("#wSmsCount").textContent=`${n} תווים · ${parts} ${parts===1?"הודעה":"הודעות"} לכל עובד${W.rows.length?` · ${(parts*W.rows.length).toLocaleString("he-IL")} הודעות בסך הכול`:""}`}
+
+function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);const gross=Object.entries(W.budgets).reduce((s,[g,v])=>s+(cnt[g]||0)*v,0);
+  const who=document.querySelector('input[name=who]:checked').value==="vaad"?"ועד העובדים":"החברה";
+  const lg=document.querySelector('input[name=login]:checked').value==="slip"?"מספר עובד מהתלוש ו־4 ספרות של תעודת הזהות":"קישור אישי ב־SMS עם קוד חד־פעמי";
+  const sh={choose:"העובד בוחר: בית או משרד",home:"עד הבית",office:"איסוף מהמשרד"}[document.querySelector('input[name=ship2]:checked').value];
+  const rows=[["מזמין",who+", "+P$("#wOrg").value],["אירוע",P$("#wEvent").value],["פתוח",P$("#wOpen").value.split("-").reverse().join(".")+" עד "+P$("#wClose").value.split("-").reverse().join(".")],
+    ["עובדים",W.rows.length.toLocaleString("he-IL")],["תקציב",Object.entries(W.budgets).map(([g,v])=>g+" "+ils(v)).join(" · ")],["עלות מקסימלית",ils(gross/1.18)+" לפני מע״מ"],
+    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["כניסה",lg],["משלוח",sh]];
+  P$("#wSum").innerHTML=`<dl class="sumgrid">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`}
+wGo(0);
+if(location.hash==="#portal")openPortal();
+
+/* resume */
+try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&s.emp&&EMP[s.emp]&&location.hash!=="#portal")login(s.emp,false)}catch(e){}
+/* ===== live mode: the real site on the builder's server (/g/<event>) ===== */
+async function api(a,opt){opt=opt||{};const r=await fetch(API+"?a="+a+(opt.q||""),opt.body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(opt.body),credentials:"same-origin"}:{credentials:"same-origin"});
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||"משהו השתבש. אפשר לנסות שוב בעוד רגע.");er.status=r.status;throw er}return j}
+const fmtDate=d=>{const x=new Date(d+"T12:00");return isNaN(x)?"":x.toLocaleDateString("he-IL",{day:"numeric",month:"long",year:"numeric"})};
+function fromOrder(o){if(!o)return;st.bag=o.onlyDonate?[{id:"donate"}]:(o.items||[]).filter(l=>by[l.id]).map(l=>l.eng?{id:l.id,eng:l.eng}:{id:l.id});st.donateRest=!!o.donateRest;
+  const S=o.ship||{};if(S.type){const r=document.querySelector(`input[name=ship][value=${S.type}]`);if(r)r.checked=true}
+  [["#fCity","city"],["#fStreet","street"],["#fApt","apt"],["#fPhone","phone"],["#fNotes","notes"]].forEach(([q,k])=>{if($(q)&&S[k])$(q).value=S[k]})}
+function setEmp(j,greet){st.emp={id:"me",name:j.name,budget:j.budget};st.hearts=new Set(j.hearts||[]);st.bag=[];fromOrder(j.order);
+  $("#wname").textContent="שלום "+j.name+".";$("#wamt").textContent=ils(j.budget);$("#fname").textContent=j.name;
+  if(greet)show("welcome");else enterStore();
+  if(j.order)toast(CAMP.open?`הבחירה שלך שמורה. אפשר לשנות עד ${DEADLINE}.`:"הבחירה שלך שמורה.")}
+async function liveLogin(id,pin){const b=$("#lform button[type=submit]");b.disabled=true;$("#lerr").textContent="";
+  try{const j=await api("login",{body:{c:LIVE_SLUG,emp:id,pin}});$("#pin").value="";setEmp(j,true)}
+  catch(e){$("#lerr").textContent=e.message}finally{b.disabled=false}}
+async function liveOrder(onlyDonate){const b=$("#coForm button[type=submit]");if(b)b.disabled=true;
+  const val=q=>$(q)?$(q).value.trim():"";
+  const body={c:LIVE_SLUG,onlyDonate,donateRest:st.donateRest,items:bagLines().map(l=>({id:l.id,eng:l.eng||""})),
+    ship:onlyDonate?null:{type:ship(),city:val("#fCity"),street:val("#fStreet"),apt:val("#fApt"),phone:val("#fPhone"),notes:val("#fNotes"),office:val("#fOffice")||(CAMP.offices||[])[0]||""}};
+  try{const j=await api("order",{body});
+    $("#doneTxt").textContent=onlyDonate?`התרומה רשומה, מספר ${j.no}. תודה ${st.emp.name}.`:
+      `מספר הבחירה ${j.no}. ${ship()==="home"?"השליח יתקשר לפני שהוא מגיע.":"המתנה תחכה לך במשרד."}${bagLines().some(l=>by[l.id].don)?" עם הבחירה שלך עוברת גם ארוחה חמה למיזם האור של אורי הי״ד.":""} אפשר לשנות עד ${DEADLINE}.`;
+    const smp=document.querySelector("#done .sample");if(smp)smp.remove();show("done")}
+  catch(e){$("#ferr").textContent=e.message;if(e.status===401){toast("צריך להיכנס מחדש");show("login")}}finally{if(b)b.disabled=false}}
+async function liveShare(){try{const j=await api("famlink",{body:{c:LIVE_SLUG}});const url=location.origin+"/g/"+LIVE_SLUG+"?f="+encodeURIComponent(j.f);
+  openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="להראות למשפחה"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
+  <h2>להראות למשפחה.</h2><p class="small" style="font-size:16px">מי שמקבל את הקישור רואה את המתנות ויכול לסמן לב על מה שאהב. הוא לא יכול לבחור ולא רואה את התקציב או את הפרטים שלך.</p>
+  <div class="copyrow"><input readonly id="shl" value="${esc(url)}"><button class="btn ghost" id="cp">להעתיק</button></div>
+  <div class="acts"><a class="btn" href="https://wa.me/?text=${encodeURIComponent("עזרו לי לבחור מתנה: "+url)}" target="_blank" rel="noopener">לשלוח בוואטסאפ</a></div></div></div>`)}
+  catch(e){toast(e.message)}}
+let heartT=0;function saveHearts(){clearTimeout(heartT);heartT=setTimeout(()=>api("heart",{body:{c:LIVE_SLUG,f:FAMTOK,ids:[...st.hearts]}}).catch(()=>toast("הלב לא נשמר, אפשר לנסות שוב")),600)}
+function brand(c){
+  const lg=$(".clientlogo");if(lg){lg.textContent="";if(c.logo){const im=new Image();im.src=c.logo;im.alt=c.org;im.style.maxHeight="44px";lg.appendChild(im)}else lg.textContent=c.org}
+  const eb=$("#lform .eyebrow");if(eb)eb.textContent=c.event+" · "+c.org;
+  const ld=$("#lform .lead");if(ld)ld.textContent=c.open?`בחרו עכשיו, עד ${DEADLINE}.`:c.status==="closed"?"הבחירה באירוע הזה נסגרה.":"הבחירה עוד לא נפתחה.";
+  const smp=$("#lform .sample");if(smp)smp.remove();$("#toPortal")&&$("#toPortal").remove();
+  const wp=$("#welcome p.rise");if(wp)wp.innerHTML=`לבחירתך, כולל משלוח עד הבית.<br><span class="small" style="color:#8e8e93">${esc(c.sig||c.org)}</span>`;
+  document.title=c.event+" · "+c.org;
+  if(c.offices&&c.offices[0]&&$("#officeAddr"))$("#officeAddr").textContent=c.offices[0];
+  if(!c.delivery.office){const o=document.querySelector('input[name=ship][value=office]');o&&o.closest("label")&&o.closest("label").classList.add("hide")}
+  if(!c.delivery.home){const h=document.querySelector('input[name=ship][value=office]');if(h)h.checked=true;const o=document.querySelector('input[name=ship][value=home]');o&&o.closest("label")&&o.closest("label").classList.add("hide")}}
+(async()=>{
+  if(LIVE_SLUG){
+    if(QS.get("m")){MGR={slug:LIVE_SLUG,m:QS.get("m")};openPortal();P$("#ptabs").classList.add("hide");return}
+    document.body.classList.add("live");$("#lerr").textContent="";
+    try{const j=await api("pub",{q:"&c="+encodeURIComponent(LIVE_SLUG)});LIVE=true;CAMP=j.camp;SECTIONS=j.camp.sections;ENGRAVE=j.engrave||ENGRAVE;
+      CAT=j.catalog;by=Object.fromEntries(CAT.map(p=>[p.id,p]));DEADLINE=fmtDate(j.camp.close)||DEADLINE;brand(j.camp);
+      $("#stockSrc").textContent="המלאי מתעדכן אוטומטית";
+      if(FAMTOK){const f=await api("fam",{q:"&c="+encodeURIComponent(LIVE_SLUG)+"&f="+encodeURIComponent(FAMTOK)});
+        st.emp={id:"",name:f.name,budget:0};st.hearts=new Set(f.hearts||[]);st.fam=true;$("#fname").textContent=f.name;$("#famExit").classList.add("hide");enterStore();return}
+      const me=await api("me",{q:"&c="+encodeURIComponent(LIVE_SLUG)});if(me.ok)setEmp(me,false)}
+    catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`}
+    return}
+  try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove()}catch(e){}
+})();
+async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
+  let logo="";const f=P$("#wLogo")&&P$("#wLogo").files[0];if(f&&f.size<300000)logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok("");r.readAsDataURL(f)});
+  const s2=pick("ship2");
+  const campaign={slug:v("#wSlug"),org:v("#wOrg"),orgType:pick("who")==="vaad"?"committee":"company",logo,sig:v("#wSig"),event:v("#wEvent"),open:v("#wOpen"),close:v("#wClose"),
+    sections:[...W.sects].filter(x=>x!=="card"),delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
+  const rows=W.rows.map(r=>({emp:r.id,name:r.name,phone:r.phone,grp:r.grp,code:r.code}));
+  P$("#wErr").textContent="שומר…";
+  try{const j=await api("create",{body:{campaign,rows,budgets:W.budgets}});P$("#wErr").textContent="";
+    const link=location.origin+"/g/"+j.slug,mlink=link+"?m="+encodeURIComponent(j.mgr);
+    openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="האירוע נשמר"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
+      <h2>האירוע נשמר כטיוטה.</h2><p class="small" style="font-size:16px">${j.count.toLocaleString("he-IL")} עובדים נכנסו${j.dup?`, ${j.dup} כפולים דולגו`:""}${j.bad?`, ${j.bad} שורות חסרות דולגו`:""}. העובדים לא יכולים להיכנס עד שתפתח את האירוע.</p>
+      <p class="small">הקישור לעובדים</p><div class="copyrow"><input readonly value="${esc(link)}"></div>
+      <p class="small">הקישור לוועד או לחברה, לצפייה בהתקדמות</p><div class="copyrow"><input readonly value="${esc(mlink)}"></div></div></div>`);
+    P$("#ptabs [data-pt=dash]").click()}
+  catch(e){P$("#wErr").textContent=e.message}}
+let DCAMP="";
+async function liveDash(){
+  const hd=P$("#pt-dash .phead");
+  try{let slug=MGR?MGR.slug:DCAMP,list=[];
+    if(ADMIN){list=(await api("list")).list;if(!slug&&list.length)slug=DCAMP=list[list.length-1].slug}
+    if(!slug){P$("#kpis").innerHTML="";P$("#byGroup").innerHTML=`<p class="small">עוד אין אירועים. אפשר להקים אירוע בלשונית "אירוע חדש".</p>`;P$("#topList").innerHTML="";P$("#notYet").innerHTML="";return}
+    const s=await api("stats",{q:"&c="+encodeURIComponent(slug)+(MGR?"&m="+encodeURIComponent(MGR.m):"")});
+    const c=s.camp;P$("#dOrg").textContent=c.org;P$("#dTitle").textContent=c.event+".";
+    let tools=P$("#dTools");if(!tools){tools=document.createElement("div");tools.id="dTools";tools.className="rowh";tools.style.margin="0 0 16px";hd.after(tools)}
+    const stTxt={draft:"טיוטה, העובדים עוד לא רואים",open:"פתוח לעובדים",closed:"נסגר"}[c.status];
+    tools.innerHTML=`${ADMIN&&list.length>1?`<select id="dPick" aria-label="אירוע">${list.map(x=>`<option value="${esc(x.slug)}" ${x.slug===slug?"selected":""}>${esc(x.org+" · "+x.event)}</option>`).join("")}</select>`:""}
+      <span class="small">${stTxt}</span>
+      <a class="btn sec" href="${API}?a=export&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את כל הבחירות (Excel)</a>
+      ${ADMIN&&c.status!=="open"?`<button class="btn" id="dOpen">לפתוח לעובדים</button>`:""}${ADMIN&&c.status==="open"?`<button class="btn sec" id="dClose">לסגור את הבחירה</button>`:""}`;
+    if(P$("#dPick"))P$("#dPick").onchange=e=>{DCAMP=e.target.value;liveDash()};
+    P$("#remind").onclick=()=>openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="תזכורת"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
+      <h2>תזכורת למי שלא בחר.</h2><p class="small" style="font-size:16px">מורידים את הרשימה ושולחים את התזכורת מהמערכת שלכם, ב־SMS או בוואטסאפ.</p>
+      <div class="phone" style="min-height:0;margin:14px 0"><div class="bubble">${esc(`תזכורת: עוד לא בחרת את המתנה.\nהבחירה נסגרת ב־${fmtDate(c.close)}. נכנסים עם מספר העובד מהתלוש.\n${location.origin}/g/${slug}\n${c.sig||c.org}`)}</div></div>
+      <div class="acts"><a class="btn" href="${API}?a=export&w=not&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את מי שלא בחר (Excel)</a></div></div></div>`);
+    const setSt=async x=>{if(!confirm(x==="open"?"לפתוח את האירוע לעובדים? מרגע זה הם יכולים להיכנס ולבחור.":"לסגור את הבחירה? העובדים לא יוכלו לשנות יותר."))return;
+      try{await api("status",{body:{c:slug,status:x}});toast(x==="open"?"האירוע פתוח לעובדים":"הבחירה נסגרה");liveDash()}catch(e){toast(e.message)}};
+    if(P$("#dOpen"))P$("#dOpen").onclick=()=>setSt("open");if(P$("#dClose"))P$("#dClose").onclick=()=>setSt("closed");
+    const tot=s.total||0,ch=s.chosen||0,days=Math.max(0,Math.ceil((new Date(c.close+"T23:59")-Date.now())/864e5));
+    const cost=s.groups.reduce((a,g)=>a+g.total*g.budget,0)/1.18;
+    P$("#kpis").innerHTML=[["acc",(tot?Math.round(ch/tot*100):0)+"%","כבר בחרו ("+ch.toLocaleString("he-IL")+" מתוך "+tot.toLocaleString("he-IL")+")"],["",(tot-ch).toLocaleString("he-IL"),"עוד לא בחרו"],["",String(days),"ימים עד הסגירה"],["",ils(cost),"עלות מקסימלית לפני מע״מ"]]
+      .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
+    P$("#byGroup").innerHTML=s.groups.map(g=>`<div class="gbar"><span>${esc(g.name)}</span><div class="meter"><i style="width:${g.total?g.chosen/g.total*100:0}%"></i></div><span>${g.total?Math.round(g.chosen/g.total*100):0}%</span></div>`).join("")+`<p class="small">תקציב: ${s.groups.map(g=>esc(g.name)+" "+ils(g.budget)).join(" · ")}</p>`;
+    P$("#topList").innerHTML=s.top.length?s.top.map(t=>`<li>${esc(t.name)} <span>· ${t.n}</span></li>`).join(""):`<li class="small">עוד אין בחירות.</li>`;
+    const ny=s.notChosen.slice(0,30);
+    P$("#notYet").innerHTML=ny.length?`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr><td>${esc(r.emp)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td></tr>`).join("")}</tbody></table>${s.notChosen.length>30?`<p class="small">ועוד ${(s.notChosen.length-30).toLocaleString("he-IL")}.</p>`:""}`:`<p class="small">כולם כבר בחרו.</p>`}
+  catch(e){P$("#byGroup").innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
+
+}
+</script>
+</body>
+</html>
