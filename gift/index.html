@@ -400,6 +400,14 @@ header.bar .x img{max-height:22px}
 #intro .isub span{color:#f5f5f7;font-weight:600;font-size:18px}
 #login.branded .lhead{justify-content:center;padding-top:30px}
 #login.branded .clientlogo img{max-height:46px!important}
+body.live:not(.ready) #login .lhead,body.live:not(.ready) #login .lmain,body.live:not(.ready) #login .lfoot{visibility:hidden}
+.clientlogo.pill{background:#fff;border-radius:14px;padding:8px 16px}#login.branded .clientlogo.pill img{max-height:34px!important;max-width:min(58vw,240px);object-fit:contain}
+.cobar .cbo{max-height:38px;max-width:44%;object-fit:contain}.cobar .brand{white-space:nowrap}
+.clientlogo.otxtw{color:#f5f5f7;font-size:22px;font-weight:600}
+#intro .otile{font-size:clamp(26px,6vw,40px);font-weight:700;color:#1d1d1f;padding:0 20px;text-align:center;line-height:1.2}
+.cobar .otxt{font-size:20px;font-weight:700}
+body.office #pOut{display:none}body.office #login{visibility:hidden}
+.dlinks{display:grid;gap:10px;margin:0 0 18px}.dlinks .copyrow{margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -446,7 +454,7 @@ header.bar .x img{max-height:22px}
       <div class="sample" style="color:#8e8e93">לניסיון: מספר עובד 1001 וספרות 1234, או 1002 ו־5678</div>
     </form>
   </div>
-  <div class="lfoot"><span>צריכים עזרה? אפשר לכתוב לנו בוואטסאפ</span><button class="link" id="toPortal" style="color:#d8b56e;font-size:13px">לחברות ולוועדים: כניסה לפורטל</button><span>תמונות המוצרים אמיתיות</span></div>
+  <div class="lfoot"><span>צריכים עזרה? אפשר לכתוב לנו בוואטסאפ</span><span>תמונות המוצרים אמיתיות</span></div>
 </section>
 
 <!-- 2. welcome -->
@@ -534,7 +542,7 @@ header.bar .x img{max-height:22px}
   <header class="bar"><div class="wrap">
     <div class="brand">נויה <span>במתנה</span></div><span class="x">פורטל לחברות ולוועדים</span>
     <div class="sp"></div>
-    <nav class="ptabs" id="ptabs"><button data-pt="dash" aria-pressed="true">מעקב</button><button data-pt="new" aria-pressed="false">קמפיין חדש</button></nav>
+    <nav class="ptabs" id="ptabs"><button data-pt="dash" aria-pressed="true">מעקב</button><button data-pt="new" aria-pressed="false">אתר חדש לחברה</button></nav>
     <button class="link" id="pOut" style="font-size:15px">לאתר העובד</button>
   </div></header>
 
@@ -557,7 +565,7 @@ header.bar .x img{max-height:22px}
           <label><input type="radio" name="who" value="vaad"><b>ועד העובדים</b><span class="small">ההודעות יוצאות בשם הוועד ובחתימתו</span></label></div>
         <label class="field"><span>שם הארגון כפי שיופיע לעובדים</span><input id="wOrg" placeholder="למשל: ועד העובדים של החברה"></label>
         <label class="field"><span>שם קצר לקישור, באנגלית (לא חובה)</span><input id="wSlug" dir="ltr" placeholder="discount-pesach" pattern="[a-zA-Z0-9-]*" maxlength="30"></label>
-        <label class="field"><span>לוגו (תמונה)</span><input type="file" id="wLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+        <label class="field"><span>לוגו (תמונה, הכי טוב PNG על רקע שקוף)</span><input type="file" id="wLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
         <div id="logoPrev" class="logoprev hide"></div>
         <label class="field"><span>חתימה בסוף ההודעות</span><input id="wSig" placeholder="למשל: חג שמח, ועד העובדים"></label>
       </div>
@@ -567,6 +575,9 @@ header.bar .x img{max-height:22px}
         <div class="two"><label class="field"><span>האתר נפתח</span><input type="date" id="wOpen" value="2027-02-15"></label>
           <label class="field"><span>הבחירה נסגרת</span><input type="date" id="wClose" value="2027-03-15"></label></div>
         <label class="field"><span>ברכה לעובד במסך הפתיחה</span><textarea id="wGreet" rows="3">תודה על שנה של עשייה, וחג שמח.</textarea></label>
+        <h3 class="sub">פתיחה מונפשת</h3>
+        <div class="choice"><label><input type="checkbox" id="wIntro" checked><b>פתיחה מונפשת בכניסה לאתר</b><span class="small">הלוגו של הארגון, ברכת חג ושיבולים. בכניסה רואים רק את הארגון, ובפנים את הארגון יחד איתנו.</span></label></div>
+        <label class="field"><span>ברכת החג בפתיחה</span><input id="wIntroTxt" value="חג פסח שמח." maxlength="40"></label>
       </div>
       <div class="wpane hide" data-w="2">
         <h2>רשימת העובדים.</h2>
@@ -604,7 +615,7 @@ header.bar .x img{max-height:22px}
       <div class="wpane hide" data-w="7">
         <h2>הכול מוכן לבדיקה.</h2>
         <div class="box" id="wSum"></div>
-        <p class="sample">בגרסה הזו הקמפיין נשמר רק בדפדפן הזה, כטיוטה. שום דבר לא נשלח לעובדים.</p>
+        <p class="sample" id="wDraftNote">האתר נשמר כטיוטה. העובדים לא יכולים להיכנס עד שתלחץ "לפתוח לעובדים". שום דבר לא נשלח לעובדים.</p>
       </div>
       <div class="ferr" id="wErr" role="alert"></div>
       <div class="wnav"><button type="button" class="btn ghost" id="wBack">הקודם</button><button type="submit" class="btn" id="wNext">הבא</button></div>
@@ -617,7 +628,8 @@ header.bar .x img{max-height:22px}
 <script>
 {
 let CAT=[{"id": "m1", "g": "box", "mine": true, "photo": true, "name": "ריח הבית ועיצוב שולחן", "line": "דיפיוזר, נר גדול, פמוטים, מפה ומגבות", "price": 350, "don": true, "img": "/gift/i/m1.webp", "stock": 730, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – Shangri-La", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי בועות נורדיים", "מפת שולחן אלגנטית גדולה במיוחד – לבן", "2 מגבות וופל לבנות עם עין כחולה 35×75", "פלייסמנט בד מגולגלת – לבן 300 ס\"מ", "מגש קרמי חלוק נחל – שמנת", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p105", "p112", "p115", "p117", "p126", "p129", "p130", "p46", "p66", "p78"], "u": {"p105": 1, "p129": 1, "p130": 1, "p112": 1, "p117": 1, "p126": 1, "p46": 2, "p66": 1, "p115": 1, "p78": 1}, "engrave": false}, {"id": "m2", "g": "box", "mine": true, "photo": true, "name": "ניחוח חופשה יוונית", "line": "מפה ומגבות יווניות, קערה, מגש, נר ודיפיוזר", "price": 350, "don": true, "img": "/gift/i/m2.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר יין אדום 200 מ\"ל עם מקלות ראטן טבעיים – אריזה שמנת", "נר סויה ריחני בצנצנת ענבר 200 מ\"ל", "מגבת חוף בסגנון יווני עם קמע עין כחולה", "מפת שולחן יוונית 150×300", "2 מגבות וופל לבנות עם עין כחולה 35×75", "מגש הגשה אובלי יווני", "קערת סלט יווני", "זוג כפות הגשה לסלט מעץ שיטה 26 ס\"מ", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p108", "p123", "p124", "p13", "p45", "p46", "p55", "p57", "p78"], "u": {"p108": 1, "p13": 1, "p45": 1, "p57": 1, "p46": 2, "p124": 1, "p123": 1, "p55": 1, "p78": 1}, "engrave": false}, {"id": "m3", "g": "box", "mine": true, "photo": true, "name": "עיצוב בסגנון נורדי", "line": "דיפיוזר, נר גדול, פמוטים, קערה ואגרטל", "price": 300, "don": true, "img": "/gift/i/m3.webp", "stock": 1500, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – White musk", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "קערה נורדית גלית", "אגרטל נורדי", "בתיק יוטה עם חלון ועין כחולה"], "ids": ["p106", "p112", "p114", "p118", "p129", "p130", "p72", "p79"], "u": {"p106": 1, "p112": 1, "p72": 1, "p129": 1, "p130": 1, "p118": 1, "p114": 1, "p79": 1}, "engrave": false}, {"id": "m4", "g": "box", "mine": true, "photo": true, "name": "להפצת האור של אורי", "line": "דיפיוזר ונר של אורי, פמוטים, נרות, מגש ואגרטל", "price": 300, "don": true, "img": "/gift/i/m4.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר סגול אורי ג'רבי 200 מ\"ל עם מקלות ראטן טבעיים – אריזה סגולה", "נר ריחני 500 מ\"ל אורי ג'רבי גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "2 מארזי זוג נרות ארוכים NOYA HOME – רימון וניל", "מגש קרמי אובלי נורדי – מלבנית", "אגרטל נורדי", "כרטיס מגנטי על פועלו של אורי ג'רבי הי״ד", "בקופסת קרם עם חלון וסגירה מגנטית + שקית קרם"], "ids": ["p111", "p113", "p114", "p130", "p72", "p82", "p96"], "u": {"p111": 1, "p113": 1, "p72": 1, "p130": 2, "p82": 1, "p114": 1, "p96": 1}, "engrave": false}];
-const API="/api/gift",QS=new URLSearchParams(location.search),LIVE_SLUG=((location.pathname.match(/^\/g\/([a-z0-9-]+)/i)||[])[1]||QS.get("c")||"").toLowerCase();
+const API="/api/gift",QS=new URLSearchParams(location.search),OFFICE=QS.get("office")==="1",LIVE_SLUG=((location.pathname.match(/^\/g\/([a-z0-9-]+)/i)||[])[1]||QS.get("c")||"").toLowerCase();
+if(OFFICE){document.body.classList.add("office");const px=document.querySelector("#portal .bar .x");if(px)px.textContent="אתרי מתנות לעובדים"}
 var LIVE=false,ADMIN=false,MGR=null,FAMTOK=QS.get("f")||"",SECTIONS=null,CAMP=null;
 const EMP={"1001":{pin:"1234",name:"דנה",budget:400},"1002":{pin:"5678",name:"יוסי",budget:600}};
 let ENGRAVE=8, DEADLINE="15 במרץ 2027";
@@ -826,10 +838,9 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.te
 const P$=s=>document.querySelector(s);
 function openPortal(){views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#cmpbar")&&P$("#cmpbar").remove();closeLayer();
   try{if(location.hash!=="#portal")history.replaceState(null,"","#portal")}catch(e){}renderDash();window.scrollTo(0,0)}
-function leavePortal(){P$("#portal").classList.add("hide");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+function leavePortal(){if(OFFICE)return;P$("#portal").classList.add("hide");try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
   if(st.emp){show("store");render()}else show("login")}
-P$("#toPortal").onclick=openPortal;P$("#pOut").onclick=leavePortal;
-window.addEventListener("hashchange",()=>{location.hash==="#portal"?openPortal():P$("#portal").classList.contains("hide")||leavePortal()});
+P$("#pOut").onclick=leavePortal;
 P$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-pt]");if(!b)return;
   P$("#ptabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   P$("#pt-dash").classList.toggle("hide",b.dataset.pt!=="dash");P$("#pt-new").classList.toggle("hide",b.dataset.pt!=="new");if(b.dataset.pt==="new")wGo(W.step);window.scrollTo(0,0)});
@@ -928,13 +939,12 @@ function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+
   const sh={choose:"העובד בוחר: בית או משרד",home:"עד הבית",office:"איסוף מהמשרד"}[document.querySelector('input[name=ship2]:checked').value];
   const rows=[["מזמין",who+", "+P$("#wOrg").value],["אירוע",P$("#wEvent").value],["פתוח",P$("#wOpen").value.split("-").reverse().join(".")+" עד "+P$("#wClose").value.split("-").reverse().join(".")],
     ["עובדים",W.rows.length.toLocaleString("he-IL")],["תקציב",Object.entries(W.budgets).map(([g,v])=>g+" "+ils(v)).join(" · ")],["עלות מקסימלית",ils(gross/1.18)+" לפני מע״מ"],
-    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["כניסה",lg],["משלוח",sh]];
+    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
   P$("#wSum").innerHTML=`<dl class="sumgrid">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`}
 wGo(0);
-if(location.hash==="#portal")openPortal();
 
 /* resume */
-try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&!QS.get("b")&&s.emp&&EMP[s.emp]&&location.hash!=="#portal")login(s.emp,false)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&!QS.get("b")&&s.emp&&EMP[s.emp]&&!OFFICE)login(s.emp,false)}catch(e){}
 /* ===== live mode: the real site on the builder's server (/g/<event>) ===== */
 async function api(a,opt){opt=opt||{};const r=await fetch(API+"?a="+a+(opt.q||""),opt.body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(opt.body),credentials:"same-origin"}:{credentials:"same-origin"});
   let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||"משהו השתבש. אפשר לנסות שוב בעוד רגע.");er.status=r.status;throw er}return j}
@@ -975,11 +985,12 @@ function brand(c){
   document.title=c.event+" · "+c.org;
   if(c.offices&&c.offices[0]&&$("#officeAddr"))$("#officeAddr").textContent=c.offices[0];
   if(!c.delivery.office){const o=document.querySelector('input[name=ship][value=office]');o&&o.closest("label")&&o.closest("label").classList.add("hide")}
-  if(!c.delivery.home){const h=document.querySelector('input[name=ship][value=office]');if(h)h.checked=true;const o=document.querySelector('input[name=ship][value=home]');o&&o.closest("label")&&o.closest("label").classList.add("hide")}}
+  if(!c.delivery.home){const h=document.querySelector('input[name=ship][value=office]');if(h)h.checked=true;const o=document.querySelector('input[name=ship][value=home]');o&&o.closest("label")&&o.closest("label").classList.add("hide")}
+  if(c.intro&&c.intro.on)REAL_INTRO=c}
 
 /* ===== demo brand for a pitch: /gift/?b=<key> ===== */
 const DEMO_BRANDS={discount:{org:"בנק דיסקונט",event:"מתנה לפסח",mark:"/gift/i/brands/discount-mark.png",markW:"/gift/i/brands/discount-mark-white.png",full:"/gift/i/brands/discount-logo.png"}};
-const DB=!LIVE_SLUG&&DEMO_BRANDS[(QS.get("b")||"").toLowerCase()];
+const DB=!LIVE_SLUG&&DEMO_BRANDS[(QS.get("b")||"").toLowerCase()];let REAL_INTRO=null;
 function stalksSVG(svg,n,hf,anim){const W=Math.max(320,svg.clientWidth||innerWidth),H=Math.max(160,svg.clientHeight||innerHeight*.4);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("preserveAspectRatio","none");
   const band=Math.min(W*.32,380),k2=Math.ceil(n/2),sc=Math.min(1.2,Math.max(.75,W/900));let g="";
   for(let k=0;k<n;k++){const side=k%2,i=k>>1,x=side?W-14-i*(band/k2)-Math.random()*10:14+i*(band/k2)+Math.random()*10,h=H*hf*(.55+Math.random()*.45),bend=(side?-1:1)*(8+Math.random()*14),d=anim?(.2+k*.07):0,
@@ -989,21 +1000,23 @@ function stalksSVG(svg,n,hf,anim){const W=Math.max(320,svg.clientWidth||innerWid
     g+=`<g class="stalk" style="animation-delay:${(Math.random()*-4).toFixed(2)}s"><path class="stem" d="${ctrl}" style="animation-delay:${d.toFixed(2)}s"/>${grains}</g>`}
   svg.innerHTML=g}
 function demoBrand(b){
+  const logoImg=(src,cls,h)=>src?`<img class="${cls}" src="${esc(src)}" alt="${esc(b.org)}"${h?` style="max-height:${h}px"`:""}>`:`<span class="${cls} otxt">${esc(b.org)}</span>`;
   document.body.classList.add("demo-brand");$("#login").classList.add("branded");
-  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="& ";const im=new Image();im.src=b.mark;im.alt=b.org;im.style.cssText="max-height:22px;display:inline-block;vertical-align:middle";bx.appendChild(im)}
-  const lg=$(".clientlogo");if(lg){lg.textContent="";lg.classList.add("has");const im=new Image();im.src=b.markW;im.alt=b.org;im.style.maxHeight="34px";lg.appendChild(im)}
+  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="& ";if(b.mark){const im=new Image();im.src=b.mark;im.alt=b.org;im.style.cssText="max-height:22px;display:inline-block;vertical-align:middle";bx.appendChild(im)}else bx.append(b.org)}
+  const lg=$(".clientlogo");if(lg){lg.textContent="";lg.classList.add("has");if(b.real&&b.markW)lg.classList.add("pill");if(b.markW){const im=new Image();im.src=b.markW;im.alt=b.org;im.style.maxHeight="34px";lg.appendChild(im)}else{lg.classList.add("otxtw");lg.textContent=b.org}}
   const eb=$("#lform .eyebrow");if(eb)eb.textContent=b.event+" · "+b.org;
-  $("#toPortal")&&$("#toPortal").remove();
-  const wp=$("#welcome p.rise");if(wp)wp.innerHTML=`לבחירתך, כולל משלוח עד הבית. חג פסח שמח.<br><span class="small" style="color:#8e8e93">הנהלת ${esc(b.org)} (נוסח לדוגמה)</span>`;
+  const wp=$("#welcome p.rise");if(wp)wp.innerHTML=b.real?`לבחירתך, כולל משלוח עד הבית.<br><span class="small" style="color:#8e8e93">${esc(b.sig||b.org)}</span>`:`לבחירתך, כולל משלוח עד הבית. חג פסח שמח.<br><span class="small" style="color:#8e8e93">הנהלת ${esc(b.org)} (נוסח לדוגמה)</span>`;
   document.title=b.event+" · "+b.org+" · נויה במתנה";
   const NOYA_ICON="/img/icon-180.png";
-  const cb=document.createElement("div");cb.className="cobar wrap";cb.innerHTML=`<img class="cbo" src="${b.mark}" alt="${esc(b.org)}"><span class="cbx">&amp;</span><span class="cbn"><img src="${NOYA_ICON}" alt=""><span class="brand">נויה <span>במתנה</span></span></span>`;
-  const sh=$(".shead");sh&&sh.before(cb);
+  if(!$(".cobar")){const cb=document.createElement("div");cb.className="cobar wrap";cb.innerHTML=`${logoImg(b.mark,"cbo")}<span class="cbx">&amp;</span><span class="cbn"><img src="${NOYA_ICON}" alt=""><span class="brand">נויה <span>במתנה</span></span></span>`;
+    const sh=$(".shead");sh&&sh.before(cb)}
   const lb=$("#login .lhead .brand");if(lb)lb.remove();
-  $("#introSub").remove();
+  $("#introSub")&&$("#introSub").remove();
   const ls=document.createElementNS("http://www.w3.org/2000/svg","svg");ls.setAttribute("class","lstalks");ls.setAttribute("viewBox","0 0 1200 400");ls.setAttribute("preserveAspectRatio","xMidYMax slice");ls.setAttribute("aria-hidden","true");
   const wv=$("#login .waves");wv&&wv.after(ls);stalksSVG(ls,12,.8,false);
-  const it=$("#intro");$("#introLogo").src=b.full;$("#introLogo").alt=b.org;
+  const it=$("#intro");if(b.full){$("#introLogo").src=b.full;$("#introLogo").alt=b.org}else{const t=document.createElement("span");t.className="otile";t.textContent=b.org;$("#introLogo").replaceWith(t)}
+  if(b.hag)$("#intro .ihag").textContent=b.hag;
+  if($("#login").classList.contains("hide"))return;   // already signed in: straight to the store, no intro
   stalksSVG($("#introStalks"),18,.55,true);
   for(let k=0;k<14;k++){const p=document.createElement("span");p.className="petal";p.style.left=(Math.random()*100)+"%";p.style.animationDuration=(5+Math.random()*4)+"s";p.style.animationDelay=(Math.random()*3)+"s";p.style.transform="scale("+(.6+Math.random()*.8)+")";it.appendChild(p)}
   it.classList.remove("hide");const go=()=>{if(it.classList.contains("out"))return;it.classList.add("out");setTimeout(()=>{it.classList.add("hide");$("#emp")&&$("#emp").focus()},750)};
@@ -1015,19 +1028,27 @@ if(DB)demoBrand(DB);
     document.body.classList.add("live");$("#lerr").textContent="";
     try{const j=await api("pub",{q:"&c="+encodeURIComponent(LIVE_SLUG)});LIVE=true;CAMP=j.camp;SECTIONS=j.camp.sections;ENGRAVE=j.engrave||ENGRAVE;
       CAT=j.catalog;by=Object.fromEntries(CAT.map(p=>[p.id,p]));DEADLINE=fmtDate(j.camp.close)||DEADLINE;brand(j.camp);
+      const lgo=j.camp.logo||"";if(REAL_INTRO)demoBrand({org:j.camp.org,event:j.camp.event,mark:lgo,markW:lgo,full:lgo,hag:j.camp.intro.text,sig:j.camp.sig,real:true});
+      document.body.classList.add("ready");
       $("#stockSrc").textContent="המלאי מתעדכן אוטומטית";
       if(FAMTOK){const f=await api("fam",{q:"&c="+encodeURIComponent(LIVE_SLUG)+"&f="+encodeURIComponent(FAMTOK)});
         st.emp={id:"",name:f.name,budget:0};st.hearts=new Set(f.hearts||[]);st.fam=true;$("#fname").textContent=f.name;$("#famExit").classList.add("hide");enterStore();return}
       const me=await api("me",{q:"&c="+encodeURIComponent(LIVE_SLUG)});if(me.ok)setEmp(me,false)}
-    catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`}
+    catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`;document.body.classList.add("ready")}
     return}
   try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove()}catch(e){}
+  if(OFFICE){if(ADMIN)openPortal();else{views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#portal").innerHTML=`<div class="wrap pw"><h1>צריך להיכנס לבונה.</h1><p class="lead">את אתרי המתנות מנהלים מהניהול בבונה, אחרי כניסה עם סיסמת המשרד.</p><p><a class="btn" href="/admin.html" target="_top">לכניסה לבונה</a></p></div>`}}
 })();
+/* the logo is stored inside the event: shrink it so any size of file fits */
+function shrinkLogo(f){if(!f)return Promise.resolve("");return new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{try{const w0=im.naturalWidth||600,h0=im.naturalHeight||300,k=Math.min(1,900/w0,360/h0),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/png");if(d.length>390000)d=c.toDataURL("image/webp",.9);if(d.length>390000)d=c.toDataURL("image/jpeg",.85);ok(d.length<390000?d:"")}catch(e){ok("")}URL.revokeObjectURL(u)};
+  im.onerror=()=>{URL.revokeObjectURL(u);ok("")};im.src=u})}
 async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
-  let logo="";const f=P$("#wLogo")&&P$("#wLogo").files[0];if(f&&f.size<300000)logo=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok("");r.readAsDataURL(f)});
+  const logo=await shrinkLogo(P$("#wLogo")&&P$("#wLogo").files[0]);
   const s2=pick("ship2");
   const campaign={slug:v("#wSlug"),org:v("#wOrg"),orgType:pick("who")==="vaad"?"committee":"company",logo,sig:v("#wSig"),event:v("#wEvent"),open:v("#wOpen"),close:v("#wClose"),
-    sections:[...W.sects].filter(x=>x!=="card"),delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
+    sections:[...W.sects].filter(x=>x!=="card"),intro:{on:!!(P$("#wIntro")&&P$("#wIntro").checked),text:v("#wIntroTxt")},delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
   const rows=W.rows.map(r=>({emp:r.id,name:r.name,phone:r.phone,grp:r.grp,code:r.code}));
   P$("#wErr").textContent="שומר…";
   try{const j=await api("create",{body:{campaign,rows,budgets:W.budgets}});P$("#wErr").textContent="";
@@ -1036,7 +1057,7 @@ async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=
       <h2>האירוע נשמר כטיוטה.</h2><p class="small" style="font-size:16px">${j.count.toLocaleString("he-IL")} עובדים נכנסו${j.dup?`, ${j.dup} כפולים דולגו`:""}${j.bad?`, ${j.bad} שורות חסרות דולגו`:""}. העובדים לא יכולים להיכנס עד שתפתח את האירוע.</p>
       <p class="small">הקישור לעובדים</p><div class="copyrow"><input readonly value="${esc(link)}"></div>
       <p class="small">הקישור לוועד או לחברה, לצפייה בהתקדמות</p><div class="copyrow"><input readonly value="${esc(mlink)}"></div></div></div>`);
-    P$("#ptabs [data-pt=dash]").click()}
+    DCAMP=j.slug;P$("#ptabs [data-pt=dash]").click();liveDash()}
   catch(e){P$("#wErr").textContent=e.message}}
 let DCAMP="";
 async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove());
@@ -1053,6 +1074,12 @@ async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove
       <a class="btn sec" href="${API}?a=export&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את כל הבחירות (Excel)</a>
       ${ADMIN&&c.status!=="open"?`<button class="btn" id="dOpen">לפתוח לעובדים</button>`:""}${ADMIN&&c.status==="open"?`<button class="btn sec" id="dClose">לסגור את הבחירה</button>`:""}`;
     if(P$("#dPick"))P$("#dPick").onchange=e=>{DCAMP=e.target.value;liveDash()};
+    let dl=P$("#dLinks");if(ADMIN){if(!dl){dl=document.createElement("div");dl.id="dLinks";dl.className="box dlinks";tools.after(dl)}
+      const el=location.origin+"/g/"+slug,ml=s.mgr?el+"?m="+encodeURIComponent(s.mgr):"";
+      dl.innerHTML=`<div><span class="small">הקישור לעובדים</span><div class="copyrow"><input readonly value="${esc(el)}"><button class="btn ghost" data-cp="${esc(el)}">להעתיק</button><a class="btn ghost" href="${esc(el)}" target="_blank" rel="noopener">לפתוח</a></div></div>
+        ${ml?`<div><span class="small">הקישור לוועד או לחברה, לצפייה בהתקדמות</span><div class="copyrow"><input readonly value="${esc(ml)}"><button class="btn ghost" data-cp="${esc(ml)}">להעתיק</button></div></div>`:""}`;
+      dl.onclick=e=>{const b=e.target.closest("[data-cp]");if(!b)return;const done=()=>toast("הקישור הועתק");
+        if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.cp).then(done,()=>{b.previousElementSibling.select();document.execCommand("copy");done()});else{b.previousElementSibling.select();document.execCommand("copy");done()}}}
     P$("#remind").onclick=()=>openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="תזכורת"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
       <h2>תזכורת למי שלא בחר.</h2><p class="small" style="font-size:16px">מורידים את הרשימה ושולחים את התזכורת מהמערכת שלכם, ב־SMS או בוואטסאפ.</p>
       <div class="phone" style="min-height:0;margin:14px 0"><div class="bubble">${esc(`תזכורת: עוד לא בחרת את המתנה.\nהבחירה נסגרת ב־${fmtDate(c.close)}. נכנסים עם מספר העובד מהתלוש.\n${location.origin}/g/${slug}\n${c.sig||c.org}`)}</div></div>

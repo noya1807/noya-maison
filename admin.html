@@ -598,7 +598,7 @@ $("#nav").onclick=async e=>{const b=e.target.closest("button");if(!b)return;view
 // 5 main tabs; related screens sit as small tabs under them
 // [view, icon, label, number (optional)] – shown as big tiles, like the cards on "היום"
 const NAV_GROUPS={today:[["today","🏠","היום",()=>""]],cc:[["cc","🧭","מרכז שליטה AI"]],vision:[["vision","🌟","החזון 2030"]],orders:[["orders","🎁","הזמנות"]],wh:[["wh","📸","מהמחסן"]],
-  custs:[["custs","👥","כל הלקוחות",()=>(IC_DIR_L||[]).length||customerList().length],["links","🔗","קישורים אישיים",()=>""]],
+  custs:[["custs","👥","כל הלקוחות",()=>(IC_DIR_L||[]).length||customerList().length],["links","🔗","קישורים אישיים",()=>""],["gift","🎀","אתרי מתנות לעובדים",()=>""]],
   prods:[["prods","🏷️","מוצרים",()=>db.products.length],["stock","📦","מלאי",()=>""],["value","💎","שווי מלאי",()=>""],["salev","💰","שווי במכירה",()=>""],["ships","🚢","מכולות ויבוא",()=>db.shipments.filter(x=>x.status!=="wh").length||""],["sups","🤝","ספקים",()=>(db.suppliers||[]).length||""]],
   cash:[["cash","💰","סקירה",()=>""],["recv","📥","גבייה",()=>moneyRecvCount()||""],["pay","📤","תשלומים",()=>""],["profit","📊","רווחיות",()=>""],["vat","🧾","מע״מ",()=>""],["agents","🧑‍💼","יועצות ועמלות",()=>""],["fixed","🏦","הוצאות קבועות",()=>(db.expenses||[]).length||""]],settings:[["settings","⚙️","הגדרות"]]};
 const tileBtn=(k,icon,label,n,on,attr)=>`<button class="${on?"on":""}" ${attr}="${k}"><i>${icon}</i><span>${label}</span>${n!==""&&n!==undefined&&n!==null?`<b>${n}</b>`:""}</button>`;
@@ -617,7 +617,7 @@ window.addEventListener("popstate",()=>{if(NAV_STACK.length>=2)navBack();});
 function render(){
   setTimeout(navPush,0);
   const grp=groupOf(view);document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===grp));
-  const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,vision:renderVision,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
+  const _r=({wh:renderWh,today:renderToday,custs:renderCusts,cc:renderCC,vision:renderVision,dash:renderMoney,recv:renderRecv,pay:renderPay,profit:renderProfit,vat:renderVat,fixed:renderFixed,cash:renderMoney,ships:sel?renderShip:renderShips,value:renderValue,salev:renderSaleValue,prods:renderProds,orders:selOrder?renderOrder:renderOrders,agents:()=>{renderAgents();commissionsPanel();},links:renderLinks,gift:renderGiftSites,stock:renderStock,sups:renderSups,settings:renderSettings})[view]();
   const _sub=()=>{const G=NAV_GROUPS[grp];if(G&&G.length>1&&!(view==="today"&&!nhClassic())&&!(view==="orders"&&selOrder)&&!(view==="ships"&&sel)&&!(view==="sups"&&sel)){const sub=document.createElement("div");sub.className="subnav";sub.innerHTML=G.map(([k,ic,l,nf])=>{let n="";try{n=nf?nf():"";}catch(e){}return tileBtn(k,ic,l,n,k===view,"data-sv");}).join("");
     $("#view").prepend(sub);sub.onclick=e=>{const b=e.target.closest("[data-sv]");if(b){view=b.dataset.sv;sel=null;selOrder=null;render();}};}};
   if(render.lastV!==view){closeMods();render.lastV=view;pgMore=0;}
@@ -2069,6 +2069,13 @@ function renderAgents(){
 // ---------- personal company links: name + logo + consultant → build.noyaglobal.com/?c=code ----------
 const clLink=c=>`https://build.noyaglobal.com/?c=${c}`;
 async function pushClients(){try{await api("clients",{method:"POST",body:{list:db.settings.clientLinks||[]}});}catch(e){toast("הקישורים לא נשמרו בבונה – נסו שוב",6000);}}
+// ---------- gift-choice sites for companies / workers' committees: the whole management lives here (Dec 2026) ----------
+function renderGiftSites(){
+  $("#view").innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>🎀 אתרי מתנות לעובדים</h1><p class="sub">מקימים אתר בחירת מתנות לחברה או לוועד, עוקבים מי בחר ומורידים את הבחירות. כל אתר מקבל קישור משלו.</p></div><a class="btn ghost" href="/gift/?office=1" target="_blank" rel="noopener">לפתוח בחלון מלא</a></div>
+  <iframe id="giftFrame" src="/gift/?office=1" title="אתרי מתנות לעובדים" style="width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;display:block;min-height:640px"></iframe>`;
+  const fit=()=>{const f=document.getElementById("giftFrame");if(!f)return;f.style.height=Math.max(640,innerHeight-f.getBoundingClientRect().top-16)+"px";};
+  setTimeout(fit,0);window.addEventListener("resize",fit);
+}
 function renderLinks(){
   const L=db.settings.clientLinks||[];
   $("#view").innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>🔗 קישורים אישיים ללקוחות</h1><p class="sub">שולחים ללקוח קישור, והבונה נפתח אצלו עם השם והלוגו של החברה, והיועצ/ת כבר בחור/ה בטופס.</p></div><button class="btn ghost" id="lkBack">← חזרה להזמנות</button></div>

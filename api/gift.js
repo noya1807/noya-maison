@@ -161,7 +161,7 @@ async function readBody(req) {
 const clip = (v, n = 120) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const first = n => clip(n, 60).split(/\s+/)[0] || "";
 const pubCamp = c => ({ slug: c.slug, org: c.org, orgType: c.orgType, logo: c.logo || "", sig: c.sig || "", event: c.event, close: c.close, status: c.status,
-  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "" });
+  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null });
 const orderNo = (camp, e) => "NG-" + parseInt(hmac("no", camp.id + e).replace(/[^0-9a-f]/gi, "").slice(0, 8) || "1", 16).toString().slice(-6).padStart(6, "0");
 
 async function empView(camp, e, emp) {
@@ -217,7 +217,7 @@ async function createCampaign(body) {
     sig: clip(c.sig, 120), event: clip(c.event, 80), open: clip(c.open, 10), close: clip(c.close, 10), status: "draft",
     sections: (Array.isArray(c.sections) ? c.sections : ["box", "gift", "home"]).filter(x => ["box", "gift", "home", "donate"].includes(x)),
     delivery: { home: c.delivery?.home !== false, office: !!c.delivery?.office }, offices: (c.offices || []).map(x => clip(x, 80)).filter(Boolean).slice(0, 50),
-    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
+    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
   };
   const emps = {}, groups = {}; let dup = 0, bad = 0;
   for (const r of rows) {
@@ -406,6 +406,7 @@ export default async function handler(req, res) {
         return;
       }
       const s = await stats(camp); delete s.orders;
+      if (!okMgr) s.mgr = camp.mgr;   // the owner sees the committee link too
       if (!okMgr) recount().catch(() => {});   // the owner looking: refresh the exact stock count too
       res.status(200).json({ ok: true, ...s });
       return;
