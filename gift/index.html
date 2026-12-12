@@ -732,7 +732,8 @@ function npTile(p,i,t){const out=p.stock<=0,sel=st.tier===t&&inBag(p.id),famLike
    <div class="tb"><button class="btn" data-np-open="${t}:${p.id}">לפרטים</button>${st.fam?"":`<button class="btn sec" data-np-pick="${t}:${p.id}" ${out&&!sel?"disabled":""}>${sel?(t==="pair"?"נבחר ✓ (להסיר)":"נבחר ✓"):"לבחור"}</button>`}</div>
    <button class="timg" data-np-open="${t}:${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i?"lazy":"eager"}"></button>
    ${p.don?`<div class="tdon">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}</article>`}
-function renderNp(){const W=$("#npWrap");W.classList.remove("hide");
+function npSane(){const ok=["one","pair","up"].includes(st.tier)&&st.bag.every(b=>tierIds(st.tier).includes(b.id))&&st.bag.length<=(st.tier==="pair"?2:1);if(!ok&&(st.bag.length||st.tier)){st.bag=[];st.tier="";store()}}
+function renderNp(){const W=$("#npWrap");W.classList.remove("hide");npSane();
   ["s-box","s-gift","s-home","s-more"].forEach(x=>$("#"+x).classList.add("hide"));$("#filters").classList.add("hide");$("#withinRow").classList.add("hide");
   W.innerHTML=TIERS.filter(([t])=>tierIds(t).length).map(([t,h,sub])=>`<section class="sec" id="np-${t}"><h2 class="ahead wrap">${h} <span>${sub}</span></h2>${t==="pair"&&st.tier==="pair"&&st.bag.length===1?`<p class="wrap npnote">בחרת אחת. נשארה עוד אחת לבחור.</p>`:""}<div class="tiles">${tierIds(t).map((id,i)=>npTile(by[id],i,t)).join("")}</div></section>`).join("")}
 function openNpSheet(id,t){const p=by[id],x=t==="up"?xtra(id):0,sel=st.tier===t&&inBag(id);
