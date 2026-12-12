@@ -160,13 +160,21 @@ async function readBody(req) {
 }
 const clip = (v, n = 120) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const first = n => clip(n, 60).split(/\s+/)[0] || "";
+/* how employees choose: "price" (budget and prices shown) or "noprice" (one gift, a pair, or an upgrade that shows only its extra) */
+function normPick(x) {
+  const ids = a => [...new Set((Array.isArray(a) ? a : []).map(i => clip(i, 20)).filter(Boolean))].slice(0, 200);
+  if (!x || x.mode !== "noprice") return { mode: "price" };
+  const up = {}; for (const [id, v] of Object.entries(x.up && typeof x.up === "object" ? x.up : {}).slice(0, 200)) { const n = Math.round(Number(v)); if (clip(id, 20) && n > 0 && n < 100000) up[clip(id, 20)] = n; }
+  return { mode: "noprice", one: ids(x.one), pair: ids(x.pair), up, pay: x.pay === "card" ? "card" : "payroll" };
+}
+const isNoPrice = c => c.pick?.mode === "noprice";
 const pubCamp = c => ({ slug: c.slug, org: c.org, orgType: c.orgType, logo: c.logo || "", sig: c.sig || "", event: c.event, close: c.close, status: c.status,
-  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null });
+  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null, pick: c.pick || { mode: "price" } });
 const orderNo = (camp, e) => "NG-" + parseInt(hmac("no", camp.id + e).replace(/[^0-9a-f]/gi, "").slice(0, 8) || "1", 16).toString().slice(-6).padStart(6, "0");
 
 async function empView(camp, e, emp) {
   const [ord, h] = await Promise.all([readSealed(orderPath(camp, e), 1000).catch(() => null), readSealed(heartPath(camp, e), 1000).catch(() => null)]);
-  return { name: first(emp.n), budget: emp.b, group: emp.g, order: ord ? { no: ord.no, items: ord.items, donateRest: ord.donateRest, onlyDonate: ord.onlyDonate, ship: ord.ship, at: ord.at } : null, hearts: h?.ids || [] };
+  return { name: first(emp.n), budget: emp.b, group: emp.g, order: ord ? { no: ord.no, items: ord.items, donateRest: ord.donateRest, onlyDonate: ord.onlyDonate, ship: ord.ship, at: ord.at, tier: ord.tier || "", pay: ord.pay || null } : null, hearts: h?.ids || [] };
 }
 
 function validateOrder(body, camp, emp, cat) {
@@ -181,8 +189,22 @@ function validateOrder(body, camp, emp, cat) {
     if (!(camp.sections || []).includes(p.g)) return { error: `"${p.name}" לא חלק מהמבחר של האירוע הזה.` };
     if (!(p.stock > 0)) return { error: `"${p.name}" אזל במלאי. אפשר לבחור מתנה אחרת.` };
   }
-  const cost = items.reduce((s, l) => s + by[l.id].price + (l.eng ? ENGRAVE : 0), 0);
-  if (cost > emp.b) return { error: `הבחירה עולה ${cost} ₪, יותר מהתקציב שלך (${emp.b} ₪). אפשר להוריד משהו מהסל.` };
+  let cost = items.reduce((s, l) => s + by[l.id].price + (l.eng ? ENGRAVE : 0), 0), tier = "", pay = null;
+  if (isNoPrice(camp) && !onlyDonate) {
+    const P = camp.pick; tier = ["one", "pair", "up"].includes(body.tier) ? body.tier : "";
+    const inTier = id => tier === "up" ? id in P.up : (P[tier] || []).includes(id);
+    if (!tier || !items.every(l => inTier(l.id))) return { error: "הבחירה לא מתאימה לאפשרויות באירוע הזה. כדאי לרענן את הדף." };
+    const want = tier === "pair" ? 2 : 1;
+    if (items.length !== want || new Set(items.map(l => l.id)).size !== want) return { error: tier === "pair" ? "בזוג מתנות בוחרים 2 מתנות שונות." : "בוחרים מתנה אחת." };
+    items.forEach(l => { l.eng = ""; }); cost = items.reduce((s, l) => s + by[l.id].price, 0);
+    if (tier === "up") {
+      const extra = P.up[items[0].id];
+      if (P.pay === "payroll") {
+        if (body.consent !== true) return { error: `צריך לאשר את הניכוי של ${extra} ₪ מהשכר.` };
+        pay = { mode: "payroll", extra, consent: new Date().toISOString() };
+      } else pay = { mode: "card", extra, status: "pending" };
+    }
+  } else if (cost > emp.b) return { error: `הבחירה עולה ${cost} ₪, יותר מהתקציב שלך (${emp.b} ₪). אפשר להוריד משהו מהסל.` };
   const S = body.ship || {}; let ship = null;
   if (!onlyDonate) {
     const type = S.type === "office" ? "office" : "home";
@@ -196,7 +218,7 @@ function validateOrder(body, camp, emp, cat) {
       if ((camp.offices || []).length && !camp.offices.includes(ship.office)) return { error: "צריך לבחור משרד מהרשימה." };
     }
   }
-  return { items, onlyDonate, donateRest: !onlyDonate && !!body.donateRest, ship, cost, by };
+  return { items, onlyDonate, donateRest: !onlyDonate && !isNoPrice(camp) && !!body.donateRest, ship, cost, by, tier, pay };
 }
 
 /* ---------- owner: create a campaign ---------- */
@@ -217,7 +239,7 @@ async function createCampaign(body) {
     sig: clip(c.sig, 120), event: clip(c.event, 80), open: clip(c.open, 10), close: clip(c.close, 10), status: "draft",
     sections: (Array.isArray(c.sections) ? c.sections : ["box", "gift", "home"]).filter(x => ["box", "gift", "home", "donate"].includes(x)),
     delivery: { home: c.delivery?.home !== false, office: !!c.delivery?.office }, offices: (c.offices || []).map(x => clip(x, 80)).filter(Boolean).slice(0, 50),
-    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), contact: { name: clip(c.contact?.name, 60), email: okMail(c.contact?.email) ? clip(c.contact.email, 120) : "" }, remindDays: Math.max(0, Math.min(14, Number(c.remindDays ?? 3) || 0)), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
+    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), contact: { name: clip(c.contact?.name, 60), email: okMail(c.contact?.email) ? clip(c.contact.email, 120) : "" }, remindDays: Math.max(0, Math.min(14, Number(c.remindDays ?? 3) || 0)), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, pick: normPick(c.pick), mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
   };
   const emps = {}, groups = {}; let dup = 0, bad = 0;
   for (const r of rows) {
@@ -266,10 +288,12 @@ async function stats(camp) {
   for (const o of orders) { const b = emps[o.e]?.b || 0;
     if (o.onlyDonate) { spentGross += b; continue; }
     const c = (o.items || []).reduce((a, l) => a + (by[l.id]?.price || 0) + (l.eng ? ENGRAVE : 0), 0);
-    spentGross += o.donateRest ? Math.max(c, b) : c; }
+    spentGross += (o.donateRest ? Math.max(c, b) : c) - (o.pay?.extra || 0); }
+  const ded = orders.filter(o => o.pay?.mode === "payroll" && o.pay.extra > 0).map(o => { const x = emps[o.e] || {}; return [x.x || "", x.n || "", x.g || "", (o.items || []).map(l => by[l.id]?.name || l.id).join(" + "), o.pay.extra, String(o.pay.consent || "").slice(0, 10)]; });
+  const cardDue = orders.filter(o => o.pay?.mode === "card" && o.pay.status !== "paid").length;
   const maxGross = Object.values(emps).reduce((a, x) => a + (x.b || 0), 0);
   return {
-    spentGross, spentNet: Math.round(spentGross / 1.18), maxGross, maxNet: Math.round(maxGross / 1.18),
+    spentGross, spentNet: Math.round(spentGross / 1.18), ded, dedSum: ded.reduce((a, r) => a + r[4], 0), cardDue, maxGross, maxNet: Math.round(maxGross / 1.18),
     camp: pubCamp(camp), total: Object.keys(emps).length, chosen: chosen.size, groups: Object.values(groups),
     top: Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ id, name: id === "donate" ? "תרומה" : by[id]?.name || id, n })),
     byDay: Object.entries(orders.reduce((m, o) => { const d = new Date(o.first || o.at || 0); if (!isNaN(d)) { const k = new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); m[k] = (m[k] || 0) + 1; } return m; }, {})),
@@ -388,22 +412,25 @@ async function buildClose(camp) {
         d.gifts.push(p.name); d.parts.push(parts.join(" + ")); if (l.eng) d.eng.push(l.eng); g.count[p.name] = (g.count[p.name] || 0) + 1;
       }
       if (sp.noya.length) { nd.gifts.push(p.name); nd.parts.push(sp.noya.join(" + ")); if (l.eng) nd.eng.push(l.eng); nd.boxes++; nd.gross += p.price || 0; if (supNames) nd.mixed = true; noyaCount[p.id] = (noyaCount[p.id] || 0) + 1; }
-      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : ""]);
+      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : "", o.pay?.extra ? `${o.pay.extra} ₪ ${o.pay.mode === "payroll" ? "בניכוי מהשכר" : "בכרטיס"}` : ""]);
     }
     if (nd.boxes) noyaRows.push(nd);
     for (const [sid, d] of Object.entries(sd)) sup[sid].rows.push([o.no, ...shipCols(o, x), d.gifts.join(" + "), d.parts.join(" | "), d.eng.join(" | "), d.gifts.length]);
   }
   const chosen = new Set(orders.map(o => o.e));
   const notChosen = Object.entries(emps).filter(([e]) => !chosen.has(e)).map(([, x]) => [x.x, x.n, x.g, x.ph || ""]);
-  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
+  const ded = orders.filter(o => o.pay?.mode === "payroll" && o.pay.extra > 0).map(o => { const x = emps[o.e] || {}; return [x.x || "", x.n || "", x.g || "", (o.items || []).map(l => by[l.id]?.name || l.id).join(" + "), o.pay.extra, String(o.pay.consent || "").slice(0, 10)]; });
+  const cardDue = orders.filter(o => o.pay?.mode === "card" && o.pay.status !== "paid").map(o => { const x = emps[o.e] || {}; return [o.no, x.x || "", x.n || "", o.pay.extra]; });
+  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, ded, cardDue, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
 }
 const FILES = {
   sup: (b, sid) => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "מה הספק שולח", "חריטה", "כמות"], ...b.sup[sid].rows], "הזמנה"),
   noya: b => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "פריטים מנויה", "חריטה", "כמות מארזים"], ...b.noyaRows.map(r => [r.o.no, ...shipCols(r.o, r.x), r.gifts.join(" + "), r.parts.join(" | "), r.eng.join(" | "), r.boxes])], "נויה"),
-  all: b => xlsx([["מספר בחירה", "מספר עובד", ...SHIP_HEAD, "מתנה", "נויה שולחת", "ספק שולח", "חריטה", "תרומה"], ...b.all], "כל הבחירות"),
-  not: b => xlsx([["מספר עובד", "שם", "קבוצה", "נייד"], ...b.notChosen], "לא בחרו")
+  all: b => xlsx([["מספר בחירה", "מספר עובד", ...SHIP_HEAD, "מתנה", "נויה שולחת", "ספק שולח", "חריטה", "תרומה", "תוספת שדרוג"], ...b.all], "כל הבחירות"),
+  not: b => xlsx([["מספר עובד", "שם", "קבוצה", "נייד"], ...b.notChosen], "לא בחרו"),
+  ded: b => xlsx([["מספר עובד", "שם", "קבוצה", "מתנה", "סכום לניכוי (₪, כולל מע״מ)", "העובד אישר בתאריך"], ...b.ded], "ניכויים")
 };
-const fileName = (camp, k, sname) => `${{ sup: "הזמנה-" + (sname || "ספק"), noya: "משלוחים-מנויה", all: "כל-הבחירות", not: "לא-בחרו" }[k]}-${camp.slug}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, "-");
+const fileName = (camp, k, sname) => `${{ sup: "הזמנה-" + (sname || "ספק"), noya: "משלוחים-מנויה", all: "כל-הבחירות", not: "לא-בחרו", ded: "ניכויים-מהשכר" }[k]}-${camp.slug}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, "-");
 const countLines = c => Object.entries(c).map(([n, k]) => `<li>${escM(n)}: <b>${k.toLocaleString("he-IL")}</b></li>`).join("");
 
 // the order to Noya's own back office: one order, one box type per gift, every address in the attached file
@@ -458,16 +485,23 @@ async function closeOut(camp, { base, again = false } = {}) {
     : await sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: הבחירה נסגרה, ${b.notChosen.length.toLocaleString("he-IL")} עובדים לא בחרו`,
       html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרה ב־${fmtIl(camp.close)}.</p><p><b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים בחרו מתנה. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שלא בחרו.</p><p>המתנות של מי שבחר כבר בדרך לאריזה ולמשלוח.</p><p>תודה,<br>נויה במתנה</p>`,
       files: [{ name: fileName(camp, "not"), data: files.not }] });
+  // payslip deductions for upgrades: the organization deducts them itself
+  out.ded = !b.ded.length ? { ok: true, none: true } : prev.ded?.ok && !again ? prev.ded : !okMail(camp.contact?.email) ? { ok: false, error: "אין מייל של איש קשר בארגון" }
+    : await sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: ניכויים מהשכר על שדרוג מתנה (${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"})`,
+      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"} בחרו מתנה משודרגת ואישרו ניכוי של התוספת מהשכר, בסך הכול <b>${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪</b>.</p><p>מצורף קובץ עם מספר העובד, הסכום ותאריך האישור של כל עובד.</p><p>תודה,<br>נויה במתנה</p>`,
+      files: [{ name: fileName(camp, "ded"), data: FILES.ded(b) }] });
   // the owner: what went where
   const supTxt = out.sup.map(x => `<li>${escM(x.name)}: ${x.n.toLocaleString("he-IL")} משלוחים · ${x.ok ? (x.real ? "✓ עבר לספק" : "✓ נשלח אליך בלבד (בדיקה)") : "✗ לא נשלח: " + escM(x.error)}</li>`).join("");
   out.owner = await sendMail({ subject: `${test ? "🧪 בדיקה · " : ""}נסגרה הבחירה: ${camp.org} · ${camp.event}`,
     html: `<p style="font-size:17px"><b>נסגרה הבחירה באתר המתנות</b></p>${head}<p>${b.chosen.toLocaleString("he-IL")} מתוך ${b.total.toLocaleString("he-IL")} עובדים בחרו.</p>
       ${out.sup.length ? `<p><b>הזמנות לספקים:</b></p><ul>${supTxt}</ul>` : ""}
       <p><b>המשלוחים מנויה:</b> ${b.noyaRows.length.toLocaleString("he-IL")} ${out.noya.ok ? (out.noya.skipped ? "" : `· נכנסו לניהול כהזמנה ${escM(out.noya.ref)}${test ? " (הזמנת תרגול)" : ""}, ממתינה לאישור שלך`) : "· ✗ לא נכנסו לניהול: " + escM(out.noya.error)}</p>
+      ${b.ded.length ? `<p><b>ניכויים מהשכר על שדרוג:</b> ${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"}, ${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪ ${out.ded.ok ? (out.ded.real ? "· הדוח נשלח לארגון" : "· הדוח נשלח אליך בלבד (בדיקה)") : "· ✗ לא נשלח לארגון: " + escM(out.ded.error || "")}</p>` : ""}
+      ${b.cardDue.length ? `<p><b>שדרוג בתשלום בכרטיס שעוד לא שולם:</b> ${b.cardDue.length === 1 ? "עובד אחד" : b.cardDue.length.toLocaleString("he-IL") + " עובדים"}. הסליקה עוד לא מחוברת.</p>` : ""}
       <p><b>מי שלא בחר:</b> ${b.notChosen.length.toLocaleString("he-IL")} ${b.notChosen.length ? (out.org.ok ? (out.org.real ? "· הרשימה נשלחה לארגון" : "· הרשימה נשלחה אליך בלבד (בדיקה)") : "· ✗ לא נשלחה לארגון: " + escM(out.org.error)) : ""}</p>
       ${test ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px">השליחה לספקים ולארגונים עוד לא מופעלת, אז שום מייל לא יצא אליהם. מפעילים אותה בבונה ← אתרי מתנות לעובדים ← ספקים ושליחה.</p>` : ""}
       <p>הקבצים מצורפים.</p>`,
-    files: [{ name: fileName(camp, "all"), data: files.all }, { name: fileName(camp, "noya"), data: files.noya }, ...Object.keys(b.sup).map(sid => ({ name: fileName(camp, "sup", b.supOf[sid].name), data: FILES.sup(b, sid) })), ...(b.notChosen.length ? [{ name: fileName(camp, "not"), data: files.not }] : [])] });
+    files: [{ name: fileName(camp, "all"), data: files.all }, ...(b.ded.length ? [{ name: fileName(camp, "ded"), data: FILES.ded(b) }] : []), { name: fileName(camp, "noya"), data: files.noya }, ...Object.keys(b.sup).map(sid => ({ name: fileName(camp, "sup", b.supOf[sid].name), data: FILES.sup(b, sid) })), ...(b.notChosen.length ? [{ name: fileName(camp, "not"), data: files.not }] : [])] });
   camp = await saveCamp(camp, { out });
   return out;
 }
@@ -555,7 +589,7 @@ export default async function handler(req, res) {
       if (v.error) { res.status(400).json({ error: v.error }); return; }
       const prev = await readSealed(orderPath(camp, e), 1000).catch(() => null);
       const no = prev?.no || orderNo(camp, e);
-      const ord = { no, e, items: v.items, onlyDonate: v.onlyDonate, donateRest: v.donateRest, ship: v.ship, cost: v.cost, budget: x.b, at: new Date().toISOString(), first: prev?.first || new Date().toISOString() };
+      const ord = { no, e, items: v.items, onlyDonate: v.onlyDonate, donateRest: v.donateRest, ship: v.ship, cost: v.cost, budget: x.b, ...(v.tier ? { tier: v.tier } : {}), ...(v.pay ? { pay: v.pay } : {}), at: new Date().toISOString(), first: prev?.first || new Date().toISOString() };
       await write(orderPath(camp, e), seal(ord));
       // the running count is written only when an item gets low, so a big event costs one write per choice;
       // the owner's dashboard and the nightly recount keep the exact numbers
@@ -605,6 +639,13 @@ export default async function handler(req, res) {
       const mgr = String(req.query.m || "");
       const okMgr = mgr && camp.mgr && mgr.length === camp.mgr.length && crypto.timingSafeEqual(Buffer.from(mgr), Buffer.from(camp.mgr));
       if (!okMgr) { const g = await adminOk(req); if (!g.ok) { res.status(g.status).json({ error: g.error }); return; } }
+      if (a === "export" && req.query.w === "ded") {   // payslip deductions for upgrades, with the date each employee approved
+        const s = await stats(camp);
+        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        res.setHeader("Content-Disposition", `attachment; filename="deductions.xlsx"; filename*=UTF-8''${encodeURIComponent(fileName(camp, "ded"))}`);
+        res.status(200).send(xlsx([["מספר עובד", "שם", "קבוצה", "מתנה", "סכום לניכוי (₪, כולל מע״מ)", "העובד אישר בתאריך"], ...s.ded], "ניכויים"));
+        return;
+      }
       if (a === "export" && req.query.w === "not") {   // who has not chosen yet, for the reminder the company sends itself
         const s = await stats(camp);
         const rows = [["מספר עובד", "שם", "קבוצה", "נייד"], ...s.notChosen.map(x => [x.emp, x.name, x.group, x.phone || ""])];
@@ -661,8 +702,9 @@ export default async function handler(req, res) {
       const p = {};
       if (body.close !== undefined) { const d = clip(body.close, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { res.status(400).json({ error: "תאריך הסגירה לא תקין." }); return; } p.close = d; }
       if (body.contact) { const em = clip(body.contact.email, 120); if (em && !okMail(em)) { res.status(400).json({ error: "המייל של איש הקשר לא נראה תקין." }); return; } p.contact = { name: clip(body.contact.name, 60), email: em }; }
+      if (body.pick !== undefined) p.pick = normPick(body.pick);
       if (body.remindDays !== undefined) p.remindDays = Math.max(0, Math.min(14, Number(body.remindDays) || 0));
-      const c2 = await saveCamp(camp, p); res.status(200).json({ ok: true, close: c2.close, contact: c2.contact, remindDays: c2.remindDays }); return;
+      const c2 = await saveCamp(camp, p); res.status(200).json({ ok: true, close: c2.close, contact: c2.contact, remindDays: c2.remindDays, pick: c2.pick || { mode: "price" } }); return;
     }
     if (a === "preview" && req.method === "GET") {   // what the closing day will send, without sending
       const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
@@ -682,7 +724,7 @@ export default async function handler(req, res) {
     }
     if (a === "outfile" && req.method === "GET") {   // the closing day's files (or, with fresh=1 / before closing, made now from the current choices)
       const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
-      const f = String(req.query.f || ""); if (!/^(all|noya|not|sup-s[a-z0-9]{4,12})$/.test(f)) { res.status(400).json({ error: "bad file" }); return; }
+      const f = String(req.query.f || ""); if (!/^(all|noya|not|ded|sup-s[a-z0-9]{4,12})$/.test(f)) { res.status(400).json({ error: "bad file" }); return; }
       let data = req.query.fresh ? null : await readSealed(`${camp.dir}/out/${f}.txt`, 1000).catch(() => null).then(x => x ? Buffer.from(x.b64, "base64") : null);
       let sname = "";
       if (!data) { const b = await buildClose(camp);

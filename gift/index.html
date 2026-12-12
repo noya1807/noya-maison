@@ -193,6 +193,7 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
 .co h1{font-size:clamp(34px,6vw,52px);font-weight:800;margin-bottom:8px}
 .cogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:34px;margin-top:26px;align-items:start}
 @media(max-width:860px){.cogrid{grid-template-columns:minmax(0,1fr)}}
+.npl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.npl .t{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}.npl .t label{display:inline-flex;gap:6px;align-items:center}.npl input[type=number]{width:6em;min-height:34px}
 .choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:22px}
 .choice label{border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:4px;cursor:pointer}
 .choice label:has(input:checked){border:2px solid var(--gold);padding:17px}
@@ -208,6 +209,7 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
 .done .ok svg{width:36px;height:36px;stroke:var(--onGold);fill:none;stroke-width:3}
 .done h1{font-size:clamp(36px,7vw,58px);font-weight:800}
 .done p{color:var(--sub);font-size:19px}
+.npnote{font-size:15px;color:var(--sub);margin:-6px 0 14px}.tp .up{color:var(--gold);font-weight:600}.npay{background:var(--tile);border-radius:14px;padding:14px 16px;margin:14px 0}.npay label{display:flex;gap:10px;align-items:flex-start;font-size:16px}.npay input{width:22px;height:22px;flex:none;accent-color:var(--gold);margin-top:2px}
 .dsum{max-width:520px;margin:28px auto;text-align:right;background:var(--tile);border-radius:18px;padding:18px 22px}.dsum:empty{display:none}.dsum h3{font-size:15px;color:var(--sub);font-weight:500;margin:0 0 6px}.dsum ul{margin:0 0 14px;padding:0 18px 0 0}.dsum li{font-size:17px;margin:2px 0}.dsum p{margin:0;font-size:17px;color:var(--ink)}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px;margin:36px auto;position:relative}
 .steps::before{content:"";position:absolute;top:13px;left:12%;right:12%;height:2px;background:var(--line)}
@@ -533,6 +535,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
     <h2 class="ahead wrap">מארזי נויה. <span>מעוצבים ונארזים ביד, כל אחד מוכן לתת.</span></h2>
     <div class="tiles" id="shelf" aria-label="מארזים"></div>
   </section>
+  <div id="npWrap" class="hide"></div>
   <section class="sec wrap" id="s-gift"><div class="sechead"><div><h2>מתנות מוכנות.</h2><p>מארזים ממותגים שמגיעים באריזת מתנה.</p></div></div><div class="tiles" id="g-gift"></div></section>
   <section class="sec wrap" id="s-home"><div class="sechead"><div><h2>לבית ולמטבח.</h2><p>אפשר לשלב כמה יחד עד גובה התקציב.</p></div></div><div class="tiles" id="g-home"></div></section>
   <section class="sec wrap" id="s-more"><div class="duo">
@@ -565,6 +568,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
         </div>
         <label class="field"><span>הערה לשליח (לא חובה)</span><input id="fNote"></label>
       </div>
+      <div id="npPay" class="hide"></div>
       <div class="ferr" id="ferr" role="alert"></div>
       <button class="btn" type="submit" id="confirmBtn">לאשר את הבחירה</button>
       <p class="small" id="coDl">אפשר לשנות את הבחירה עד 15 במרץ 2027.</p>
@@ -648,6 +652,16 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
       <div class="wpane hide" data-w="4">
         <h2>מה העובדים יוכלו לבחור.</h2>
         <div class="checks" id="wSects"></div>
+        <h3 class="sub">איך העובדים בוחרים</h3>
+        <div class="choice"><label><input type="radio" name="wMode" value="price" checked><b>עם מחירים ותקציב</b><span class="small">העובד רואה מחירים וכמה נשאר לו</span></label>
+          <label><input type="radio" name="wMode" value="noprice"><b>בלי מחירים</b><span class="small">מתנה אחת, זוג מתנות, או שדרוג בתוספת תשלום</span></label></div>
+        <div id="wNp" class="hide">
+          <p class="small" style="font-size:15px">לכל מתנה מסמנים איפה היא מופיעה. העובד לא רואה מחירים, רק את התוספת על שדרוג. הסימון ההתחלתי לפי התקציב של הקבוצה הגדולה, <b id="wNpB"></b>.</p>
+          <div id="wNpList"></div>
+          <h3 class="sub">איך משלמים על שדרוג</h3>
+          <div class="choice"><label><input type="radio" name="wPay" value="payroll" checked><b>ניכוי מהתלוש</b><span class="small">העובד מאשר בלחיצה, והחברה מקבלת דוח ניכויים בסגירה</span></label>
+            <label><input type="radio" name="wPay" value="card"><b>כרטיס אשראי לנויה</b><span class="small">הסליקה עוד לא מחוברת. הבחירה נשמרת כממתינה לתשלום</span></label></div>
+        </div>
       </div>
       <div class="wpane hide" data-w="5">
         <h2>כניסה ומשלוח.</h2>
@@ -692,10 +706,54 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ils=n=>"₪"+Math.round(n).toLocaleString("he-IL");
 let by=Object.fromEntries(CAT.map(p=>[p.id,p]));
-const st={emp:null,bag:[],cmp:[],hearts:new Set(),fam:false,filter:"all",within:false,donateRest:false};
+const st={emp:null,bag:[],cmp:[],hearts:new Set(),fam:false,filter:"all",within:false,donateRest:false,tier:""};
+/* no-price mode: one gift, a pair, or an upgrade that shows only its extra */
+const DEMO_PICK={mode:"noprice",one:["m3","m4"],pair:["m3","m4"],up:{m1:50,m2:50},pay:"payroll"};
+const PICK=()=>LIVE?(CAMP&&CAMP.pick)||{mode:"price"}:(QS.get("np")==="1"?DEMO_PICK:{mode:"price"});
+const NP=()=>PICK().mode==="noprice";
+const TIERS=[["one","מתנה אחת.","בוחרים אחת מהן."],["pair","זוג מתנות.","בוחרים 2 מתנות."],["up","שדרוג.","מתנה גדולה יותר, בתוספת תשלום קטנה."]];
+const tierIds=t=>{const P=PICK();return (t==="up"?Object.keys(P.up||{}):(P[t]||[])).filter(id=>by[id])};
+const xtra=id=>(PICK().up||{})[id]||0;
+const npOk=()=>st.bag.length&&(st.tier==="pair"?st.bag.length===2:st.bag.length===1);
+const npExtra=()=>st.tier==="up"&&st.bag[0]?xtra(st.bag[0].id):0;
+function npPick(t,id){const P=PICK();let msg="נבחר";
+  if(st.tier!==t&&st.bag.length){msg="הבחירה הקודמת הוחלפה"}
+  if(st.tier!==t)st.bag=[];st.tier=t;
+  if(t==="pair"){if(st.bag.some(b=>b.id===id)){st.bag=st.bag.filter(b=>b.id!==id);msg="הוסר מהזוג"}
+    else{if(st.bag.length>=2){st.bag.shift();msg="בזוג יש 2 מתנות. הראשונה הוחלפה."}else msg=st.bag.length?"הזוג מוכן":"נבחרה הראשונה מ־2";st.bag.push({id,eng:null})}}
+  else st.bag=[{id,eng:null}];
+  render();toast(msg)}
+function npTile(p,i,t){const out=p.stock<=0,sel=st.tier===t&&inBag(p.id),famLiked=!st.fam&&st.hearts.has(p.id),x=t==="up"?xtra(p.id):0;
+  return`<article class="tile half${out?" out":""}" data-id="${p.id}">
+   <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
+   ${p.mine?`<div class="eb">המארז של נויה</div>`:""}<h2>${esc(p.name)}</h2>
+   <p class="tp">${x?`<span class="up">בתוספת ${ils(x)}</span> · `:""}כולל משלוח עד הבית${out?" · <span class=\"tag\">אזל במלאי</span>":""}</p>
+   ${famLiked?`<div class="fam">${heartSvg.replace('<svg','<svg width="14" height="14" style="fill:#e0245e"')} המשפחה אהבה</div>`:""}
+   <div class="tb"><button class="btn" data-np-open="${t}:${p.id}">לפרטים</button>${st.fam?"":`<button class="btn sec" data-np-pick="${t}:${p.id}" ${out&&!sel?"disabled":""}>${sel?(t==="pair"?"נבחר ✓ (להסיר)":"נבחר ✓"):"לבחור"}</button>`}</div>
+   <button class="timg" data-np-open="${t}:${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i?"lazy":"eager"}"></button>
+   ${p.don?`<div class="tdon">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}</article>`}
+function renderNp(){const W=$("#npWrap");W.classList.remove("hide");
+  ["s-box","s-gift","s-home","s-more"].forEach(x=>$("#"+x).classList.add("hide"));$("#filters").classList.add("hide");$("#withinRow").classList.add("hide");
+  W.innerHTML=TIERS.filter(([t])=>tierIds(t).length).map(([t,h,sub])=>`<section class="sec" id="np-${t}"><h2 class="ahead wrap">${h} <span>${sub}</span></h2>${t==="pair"&&st.tier==="pair"&&st.bag.length===1?`<p class="wrap npnote">בחרת אחת. נשארה עוד אחת לבחור.</p>`:""}<div class="tiles">${tierIds(t).map((id,i)=>npTile(by[id],i,t)).join("")}</div></section>`).join("")}
+function openNpSheet(id,t){const p=by[id],x=t==="up"?xtra(id):0,sel=st.tier===t&&inBag(id);
+  openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><button class="close" data-close aria-label="סגירה">×</button>
+   <div class="pd"><div class="pimg${p.photo?" photo":""}"><img src="${p.img}" alt="${esc(p.name)}"></div>
+   <div class="pinfo"><h2>${esc(p.name)}</h2><div class="price" style="font-size:20px">${t==="up"?`בתוספת ${ils(x)}`:t==="pair"?"חלק מזוג מתנות":"מתנה אחת"}</div>
+   ${p.parts?`<ul class="parts">${p.parts.map(z=>`<li>${esc(z)}</li>`).join("")}</ul>`:""}
+   ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${p.don?`<div class="note">כל מארז כולל תרומה של ₪18 לארוחה חמה במיזם האור של אורי הי״ד. כולל משלוח עד הבית.</div>`:""}
+   ${st.fam?`<div class="acts"><button class="btn" id="famHeart">${st.hearts.has(id)?"הסרת הלב":"לסמן לב"}</button></div>`:
+   `<div class="acts"><button class="btn" id="npAdd" ${p.stock<=0&&!sel?"disabled":""}>${sel?(t==="pair"?"להסיר מהזוג":"נבחר ✓"):"לבחור"}</button></div>
+    <div class="small" style="margin-top:12px">${t==="pair"?"בזוג מתנות בוחרים 2.":t==="up"?`את התוספת, ${ils(x)}, ${PICK().pay==="card"?"משלמים בכרטיס אשראי":"מנכים מהשכר, באישור שלך בסוף"}.`:""}</div>`}
+   </div></div></div>`);
+  if($("#famHeart"))$("#famHeart").onclick=()=>{st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);closeLayer();render()};
+  if($("#npAdd"))$("#npAdd").onclick=()=>{if(sel&&t!=="pair"){closeLayer();return}closeLayer();npPick(t,id)}}
+function npPayHtml(){const x=npExtra();if(!x)return"";
+  return PICK().pay==="card"?`<div class="npay"><b>תוספת לתשלום: ${ils(x)}</b><div class="small" style="margin-top:6px">התשלום בכרטיס אשראי עוד לא פתוח באתר. הבחירה נשמרת, ונחזור אליך לגבי התשלום.</div></div>`
+   :`<div class="npay"><label><input type="checkbox" id="npConsent"> <span>אני מאשר/ת ש־<b>${ils(x)}</b>, התוספת על השדרוג, ינוכו מהשכר שלי.</span></label></div>`}
+function npWelcome(){if(!NP())return;$("#wamt").classList.add("hide");const wp=$("#welcome p.rise");if(wp)wp.innerHTML=wp.innerHTML.replace("לבחירתך, כולל משלוח עד הבית.","המתנה שלך מחכה, עם משלוח עד הבית.")}
 const views=["login","welcome","store","checkout","done"];
 function show(v){views.forEach(x=>$("#"+x).classList.toggle("hide",x!==v));window.scrollTo(0,0)}
-function store(){if(FAMTOK&&LIVE)saveHearts();try{localStorage.setItem("noyaGift",JSON.stringify({emp:st.emp&&st.emp.id,bag:st.bag,hearts:[...st.hearts]}))}catch(e){}}
+function store(){if(FAMTOK&&LIVE)saveHearts();try{localStorage.setItem("noyaGift",JSON.stringify({emp:st.emp&&st.emp.id,bag:st.bag,tier:st.tier,hearts:[...st.hearts]}))}catch(e){}}
 
 /* login */
 $("#slipBtn").onclick=()=>$("#slip").classList.toggle("hide");
@@ -706,8 +764,8 @@ $("#lform").addEventListener("submit",e=>{e.preventDefault();
   if(!u||u.pin!==pin){$("#lerr").textContent="לא מצאנו את הפרטים. כדאי לבדוק את מספר העובד בתלוש.";return}
   $("#lerr").textContent="";login(id,true)});
 function login(id,greet){const u=EMP[id];st.emp={id,...u};
-  try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(s.emp===id){st.bag=(s.bag||[]).filter(b=>by[b.id]);st.hearts=new Set(s.hearts||[])}}catch(e){}
-  $("#wname").textContent="שלום "+u.name+".";$("#wamt").textContent=ils(u.budget);$("#fname").textContent=u.name;
+  try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(s.emp===id){st.bag=(s.bag||[]).filter(b=>by[b.id]);st.tier=s.tier||"";st.hearts=new Set(s.hearts||[])}}catch(e){}
+  $("#wname").textContent="שלום "+u.name+".";$("#wamt").textContent=ils(u.budget);$("#fname").textContent=u.name;npWelcome();
   if(greet){show("welcome")}else{enterStore()}}
 $("#go").onclick=enterStore;
 function enterStore(){show("store");render()}
@@ -766,6 +824,9 @@ function render(){
   $("#s-card").classList.toggle("hide",f==="donate");$("#s-donate").classList.toggle("hide",f==="card"||st.fam);
   if(SECTIONS){$("#s-card").classList.add("hide");if(!SECTIONS.includes("donate"))$("#s-donate").classList.add("hide");[["box","s-box"],["gift","s-gift"],["home","s-home"]].forEach(([k,s])=>{if(!SECTIONS.includes(k))$("#"+s).classList.add("hide")})}
   [["box","s-box"],["gift","s-gift"],["home","s-home"]].forEach(([k,s])=>{if(!HAS(k))$("#"+s).classList.add("hide")});$("#s-more").classList.add("hide");$("#filters").classList.toggle("hide",$("#filters").children.length<3);
+  if(NP()){renderNp();$("#leftL").classList.add("hide");$("#budgetPill").classList.remove("over");
+    $("#left").textContent=!st.bag.length?"עוד לא בחרת":npOk()?"בחרת ✓":"בחרת 1 מתוך 2";$("#budgetPill").title="המתנה שלי";
+    if(!st.fam)$("#hSub").textContent="בוחרים "+[tierIds("one").length&&"מתנה אחת",tierIds("pair").length&&"זוג מתנות",tierIds("up").length&&"מתנה משודרגת בתוספת קטנה"].filter(Boolean).join(", ").replace(/, ([^,]*)$/," או $1")+". הכול עם משלוח עד הבית."}
   const n=st.bag.length;$("#bagCount").textContent=n;$("#bagCount").classList.toggle("hide",!n);
   renderCmp();store()}
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;st.filter=b.dataset.f;render();
@@ -777,6 +838,8 @@ $("#store").addEventListener("click",e=>{
   const h=e.target.closest("[data-heart]");if(h){const id=h.dataset.heart;st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);h.setAttribute("aria-pressed",st.hearts.has(id));store();return}
   const a=e.target.closest("[data-pick-add]");if(a){const id=a.dataset.pickAdd,p=by[id];if(!fits(p)){toast("המארז הזה מעל התקציב שלך");return}if(p.engrave){openSheet(id);return}
     st.bag=st.bag.filter(x=>x.id!==id&&x.id!=="donate");st.bag.push({id,eng:null});render();toast("נוסף למתנה שלך");return}
+  const np=e.target.closest("[data-np-pick]");if(np){const [t,id]=np.dataset.npPick.split(":");npPick(t,id);return}
+  const no=e.target.closest("[data-np-open]");if(no){const [t,id]=no.dataset.npOpen.split(":");openNpSheet(id,t);return}
   const g=e.target.closest("[data-go]");if(g){(g.dataset.go==="bag"?$("#bagBtn"):$("#shareBtn")).click();return}
   const o=e.target.closest("[data-open]");if(o)openSheet(o.dataset.open)});
 
@@ -834,8 +897,20 @@ function doneSummary(onlyDonate){const el=$("#doneSum");if(!el)return;if(onlyDon
   const v=q=>$(q)?$(q).value.trim():"";const home=ship()==="home";
   const off=v("#fOffice")||(typeof CAMP!=="undefined"&&CAMP&&(CAMP.offices||[])[0])||$("#officeAddr").textContent;
   el.innerHTML=`<h3>מה בחרת</h3><ul>${bagLines().map(l=>`<li>${esc(by[l.id].name)}${l.eng?` (חריטה: ${esc(l.eng)})`:""}</li>`).join("")}</ul>
+   ${NP()&&npExtra()?`<h3>תוספת על השדרוג</h3><p>${ils(npExtra())} ${PICK().pay==="card"?"בכרטיס אשראי. נחזור אליך לגבי התשלום.":"בניכוי מהשכר, כפי שאישרת."}</p><br>`:""}
    <h3>${home?"לאן זה יגיע":"איפה לאסוף"}</h3><p>${home?esc([v("#fStreet"),v("#fApt"),v("#fCity")].filter(Boolean).join(", "))+(v("#fPhone")?`<br><span class="small">טלפון לשליח: <span dir="ltr">${esc(v("#fPhone"))}</span></span>`:""):"איסוף מהמשרד, "+esc(off)}</p>`}
-function openBag(){const ls=bagLines(),S=spent(),B=st.emp.budget,L=B-S,pct=Math.min(100,S/B*100);
+function openNpBag(){const ls=bagLines(),x=npExtra(),T=TIERS.find(z=>z[0]===st.tier);
+  layer.innerHTML=`<div class="drawer" id="ovl"><div class="panel" role="dialog" aria-modal="true" aria-label="המתנה שלי">
+   <button class="close" data-close aria-label="סגירה" style="position:static;float:left;margin:0">×</button><h2>המתנה שלי.</h2>
+   ${T&&ls.length?`<p class="small" style="font-size:15px">${T[1].replace(".","")}</p>`:""}
+   ${ls.length?ls.map(b=>{const p=by[b.id];return`<div class="li"><div class="im"><img src="${p.img}" alt=""></div><div><b>${esc(p.name)}</b>${st.tier==="up"?`<div class="small">בתוספת ${ils(xtra(b.id))}</div>`:""}</div><button class="rm" data-rm="${b.id}">להסיר</button></div>`}).join(""):`<div class="empty">עוד לא נבחרה מתנה.</div>`}
+   ${st.tier==="pair"&&ls.length===1?`<div class="note">בזוג מתנות בוחרים 2. נשארה עוד אחת.</div>`:""}
+   ${x?`<div class="sum"><div class="tot"><span>תוספת לתשלום</span><span>${ils(x)}</span></div></div>`:""}
+   <button class="btn" style="width:100%" id="toShip" ${npOk()?"":"disabled"}>להמשיך למשלוח</button>
+   </div></div>`;document.body.style.overflow="hidden";
+  $("#ovl").addEventListener("click",e=>{if(e.target.id==="ovl"||e.target.closest("[data-close]"))closeLayer();const r=e.target.closest("[data-rm]");if(r){st.bag=st.bag.filter(b=>b.id!==r.dataset.rm);if(!st.bag.length)st.tier="";render();openNpBag()}});
+  $("#toShip").onclick=()=>{closeLayer();openCheckout()};$("#ovl .close").focus()}
+function openBag(){if(NP())return openNpBag();const ls=bagLines(),S=spent(),B=st.emp.budget,L=B-S,pct=Math.min(100,S/B*100);
   layer.innerHTML=`<div class="drawer" id="ovl"><div class="panel" role="dialog" aria-modal="true" aria-label="המתנה שלי">
    <button class="close" data-close aria-label="סגירה" style="position:static;float:left;margin:0">×</button><h2>המתנה שלי.</h2>
    ${ls.length?ls.map(b=>{const p=by[b.id];return`<div class="li"><div class="im"><img src="${p.img}" alt=""></div><div><b>${esc(p.name)}</b>${b.eng?`<span class="small">חריטה: ${esc(b.eng)}</span>`:""}<div class="small">${ils(lineCost(b))}</div></div><button class="rm" data-rm="${b.id}">להסיר</button></div>`}).join(""):`<div class="empty">עוד לא נבחרה מתנה.</div>`}
@@ -855,15 +930,19 @@ $("#donateBtn").onclick=()=>{st.bag=[{id:"donate"}];render();openBag()};
 
 /* checkout */
 function sumHtml(){const ls=bagLines(),S=spent(),L=st.emp.budget-S;
+  if(NP())return ls.map(b=>`<div class="li" style="grid-template-columns:56px minmax(0,1fr) auto"><div class="im"><img src="${by[b.id].img}" alt=""></div><b>${esc(by[b.id].name)}</b><span></span></div>`).join("")+(npExtra()?`<div class="sum"><div class="tot"><span>תוספת לתשלום</span><span>${ils(npExtra())}</span></div></div>`:"");
   return (ls.map(b=>`<div class="li" style="grid-template-columns:56px minmax(0,1fr) auto"><div class="im"><img src="${by[b.id].img}" alt=""></div><b>${esc(by[b.id].name)}${b.eng?`<span class="small" style="display:block">חריטה: ${esc(b.eng)}</span>`:""}</b><span>${ils(lineCost(b))}</span></div>`).join("")||(st.bag.length?`<p>תרומה בשווי ${ils(st.emp.budget)} לעמותה שהחברה בחרה.</p>`:""))+
    `<div class="sum">${ls.length?`<div class="tot"><span>סך הכול</span><span>${ils(S)}</span></div>`:""}${L>0&&ls.length&&st.donateRest?`<div><span>תרומה מהיתרה</span><span>${ils(L)}</span></div>`:""}</div>`}
-function openCheckout(){show("checkout");$("#cmpbar")&&$("#cmpbar").remove();$("#coSum").innerHTML=sumHtml();
+function openCheckout(){if(NP()&&!npOk()){openBag();return}show("checkout");$("#cmpbar")&&$("#cmpbar").remove();$("#coSum").innerHTML=sumHtml();
+  const pp=$("#npPay");pp.innerHTML=NP()?npPayHtml():"";pp.classList.toggle("hide",!pp.innerHTML);
   const onlyDonate=!bagLines().length;$("#coForm .choice").classList.toggle("hide",onlyDonate);$("#homeFields").classList.toggle("hide",onlyDonate||ship()!=="home");
   $("#coBack").focus()}
 const ship=()=>document.querySelector('input[name=ship]:checked').value;
 document.querySelectorAll('input[name=ship]').forEach(r=>r.onchange=()=>$("#homeFields").classList.toggle("hide",ship()!=="home"));
 $("#coBack").onclick=()=>{show("store");render()};
 $("#coForm").addEventListener("submit",e=>{e.preventDefault();const onlyDonate=!bagLines().length;
+  if(NP()){if(!npOk()){$("#ferr").textContent=st.tier==="pair"?"בזוג מתנות צריך לבחור 2.":"עוד לא נבחרה מתנה.";return}
+    if(npExtra()&&PICK().pay!=="card"&&!($("#npConsent")&&$("#npConsent").checked)){$("#ferr").textContent="כדי לבחור את השדרוג צריך לאשר את הניכוי מהשכר, או לבחור מתנה אחרת.";$("#npConsent")&&$("#npConsent").focus();return}}
   if(!onlyDonate&&ship()==="home"){const miss=[["#fCity","עיר"],["#fStreet","רחוב ומספר"],["#fPhone","טלפון לשליח"]].filter(([s])=>!$(s).value.trim());
     if(miss.length){$("#ferr").textContent="חסר: "+miss.map(m=>m[1]).join(", ")+".";$(miss[0][0]).focus();return}
     if(!/^0\d{8,9}$/.test($("#fPhone").value.replace(/[\s-]/g,""))){$("#ferr").textContent="מספר הטלפון לא נראה תקין.";$("#fPhone").focus();return}}
@@ -966,7 +1045,7 @@ function wGo(n){W.step=n;
   P$("#wsteps").innerHTML=WSTEPS.map((t,i)=>`<li class="${i===n?"on":i<n?"dn":""}">${i+1}. ${t}</li>`).join("");
   document.querySelectorAll(".wpane").forEach(p=>p.classList.toggle("hide",+p.dataset.w!==n));
   P$("#wBack").style.visibility=n?"visible":"hidden";P$("#wNext").textContent=n===WSTEPS.length-1?"לשמור כטיוטה":"הבא";P$("#wErr").textContent="";
-  if(n===3)renderBudgets();if(n===6)initSms();if(n===7)renderWSum()}
+  if(n===3)renderBudgets();if(n===4)renderWNp();if(n===6)initSms();if(n===7)renderWSum()}
 P$("#wBack").onclick=()=>wGo(Math.max(0,W.step-1));
 P$("#wform").addEventListener("submit",e=>{e.preventDefault();const err=wCheck();if(err){P$("#wErr").textContent=err;return}
   if(W.step<WSTEPS.length-1){wGo(W.step+1);window.scrollTo(0,0)}
@@ -980,6 +1059,7 @@ function wCheck(){const s=W.step;
   if(s===2&&!W.rows.length)return"צריך להעלות רשימת עובדים, או להשתמש ברשימה לדוגמה.";
   if(s===3&&Object.values(W.budgets).some(v=>!(v>0)))return"צריך תקציב לכל קבוצה.";
   if(s===4&&!W.sects.size)return"צריך לבחור לפחות סוג מתנה אחד.";
+  if(s===4){const P=wPick();if(P.mode==="noprice"){if(!P.one.length&&!P.pair.length&&!Object.keys(P.up).length)return"בלי מחירים: צריך לסמן לפחות מתנה אחת.";if(P.pair.length===1)return"בזוג מתנות צריך לסמן לפחות 2 מתנות.";if(Object.values(W.np||{}).some(v=>v.up&&!(v.x>0)))return"לכל שדרוג צריך סכום תוספת."}}
   if(s===5&&document.querySelector('input[name=ship2]:checked').value!=="home"&&!P$("#wOffice").value.trim())return"צריך כתובת משרד לאיסוף.";
   return""}
 P$("#wSig").oninput=e=>W.sig=e.target.value;
@@ -1039,13 +1119,25 @@ function initSms(){const t=P$("#wSms");if(!t.value){const org=P$("#wOrg").value.
 function smsPrev(){const v=P$("#wSms").value;P$("#wSmsPrev").textContent=v;const n=[...v].length,parts=n<=70?1:Math.ceil(n/67);
   P$("#wSmsCount").textContent=`${n} תווים · ${parts} ${parts===1?"הודעה":"הודעות"} לכל עובד${W.rows.length?` · ${(parts*W.rows.length).toLocaleString("he-IL")} הודעות בסך הכול`:""}`}
 
+/* no-price mode in the wizard */
+function mainBudget(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);const g=Object.keys(W.budgets).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0))[0];return g?W.budgets[g]:0}
+function renderWNp(){const on=document.querySelector('input[name=wMode]:checked').value==="noprice";P$("#wNp").classList.toggle("hide",!on);if(!on)return;
+  const B=mainBudget();P$("#wNpB").textContent=ils(B);
+  if(!W.np){W.np={};wItems().forEach(p=>{const one=p.price<=B,pair=p.price<=B/2,up=p.price>B;W.np[p.id]={one,pair,up,x:up?Math.ceil((p.price-B)/10)*10:0}})}
+  P$("#wNpList").innerHTML=wItems().map(p=>{const v=W.np[p.id]||(W.np[p.id]={one:false,pair:false,up:false,x:0});return`<div class="npl" data-np="${p.id}"><div><b>${esc(p.name)}</b> <span class="small">${ils(p.price)}</span></div><span></span>
+    <div class="t"><label><input type="checkbox" data-k="one" ${v.one?"checked":""}> מתנה אחת</label><label><input type="checkbox" data-k="pair" ${v.pair?"checked":""}> בזוג</label><label><input type="checkbox" data-k="up" ${v.up?"checked":""}> שדרוג, בתוספת</label><input type="number" min="1" step="10" data-k="x" value="${v.x||""}" ${v.up?"":"disabled"} aria-label="תוספת לשדרוג"></div></div>`}).join("")}
+P$("#wNpList")&&P$("#wNpList").addEventListener("input",e=>{const r=e.target.closest("[data-np]");if(!r)return;const v=W.np[r.dataset.np],k=e.target.dataset.k;
+  if(k==="x")v.x=+e.target.value;else{v[k]=e.target.checked;if(k==="up"){const xi=r.querySelector("[data-k=x]");xi.disabled=!v.up;if(v.up&&!v.x){v.x=Math.max(10,Math.ceil((by[r.dataset.np].price-mainBudget())/10)*10);xi.value=v.x}}}});
+document.querySelectorAll('input[name=wMode]').forEach(r=>r.addEventListener("change",renderWNp));
+function wPick(){if(document.querySelector('input[name=wMode]:checked').value!=="noprice")return{mode:"price"};const P={mode:"noprice",one:[],pair:[],up:{},pay:document.querySelector('input[name=wPay]:checked').value};
+  Object.entries(W.np||{}).forEach(([id,v])=>{if(v.one)P.one.push(id);if(v.pair)P.pair.push(id);if(v.up&&v.x>0)P.up[id]=v.x});return P}
 function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);const gross=Object.entries(W.budgets).reduce((s,[g,v])=>s+(cnt[g]||0)*v,0);
   const who=document.querySelector('input[name=who]:checked').value==="vaad"?"ועד העובדים":"החברה";
   const lg=document.querySelector('input[name=login]:checked').value==="slip"?"מספר עובד מהתלוש ו־4 ספרות של תעודת הזהות":"קישור אישי ב־SMS עם קוד חד־פעמי";
   const sh={choose:"העובד בוחר: בית או משרד",home:"עד הבית",office:"איסוף מהמשרד"}[document.querySelector('input[name=ship2]:checked').value];
   const rows=[["מזמין",who+", "+P$("#wOrg").value],["אירוע",P$("#wEvent").value],["פתוח",P$("#wOpen").value.split("-").reverse().join(".")+" עד "+P$("#wClose").value.split("-").reverse().join(".")],
     ["עובדים",W.rows.length.toLocaleString("he-IL")],["תקציב",Object.entries(W.budgets).map(([g,v])=>g+" "+ils(v)).join(" · ")],["עלות מקסימלית",ils(gross/1.18)+" לפני מע״מ"],
-    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["איש קשר",[P$("#wCName").value.trim(),P$("#wCMail").value.trim()].filter(Boolean).join(" · ")||"לא נכתב, אפשר להוסיף אחר כך"],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
+    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["בחירה",(P=>P.mode!=="noprice"?"עם מחירים ותקציב":"בלי מחירים: "+[P.one.length&&`מתנה אחת (${P.one.length})`,P.pair.length&&`זוג (${P.pair.length})`,Object.keys(P.up).length&&`שדרוג (${Object.keys(P.up).length})`].filter(Boolean).join(", ")+" · שדרוג: "+(P.pay==="card"?"כרטיס אשראי":"ניכוי מהתלוש"))(wPick())],["איש קשר",[P$("#wCName").value.trim(),P$("#wCMail").value.trim()].filter(Boolean).join(" · ")||"לא נכתב, אפשר להוסיף אחר כך"],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
   P$("#wSum").innerHTML=`<dl class="sumgrid">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`}
 wGo(0);
 
@@ -1055,11 +1147,11 @@ try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&!Q
 async function api(a,opt){opt=opt||{};const r=await fetch(API+"?a="+a+(opt.q||""),opt.body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(opt.body),credentials:"same-origin"}:{credentials:"same-origin"});
   let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||"משהו השתבש. אפשר לנסות שוב בעוד רגע.");er.status=r.status;throw er}return j}
 const fmtDate=d=>{const x=new Date(d+"T12:00");return isNaN(x)?"":x.toLocaleDateString("he-IL",{day:"numeric",month:"long",year:"numeric"})};
-function fromOrder(o){if(!o)return;st.bag=o.onlyDonate?[{id:"donate"}]:(o.items||[]).filter(l=>by[l.id]).map(l=>l.eng?{id:l.id,eng:l.eng}:{id:l.id});st.donateRest=!!o.donateRest;
+function fromOrder(o){if(!o)return;st.tier=o.tier||"";st.bag=o.onlyDonate?[{id:"donate"}]:(o.items||[]).filter(l=>by[l.id]).map(l=>l.eng?{id:l.id,eng:l.eng}:{id:l.id});st.donateRest=!!o.donateRest;
   const S=o.ship||{};if(S.type){const r=document.querySelector(`input[name=ship][value=${S.type}]`);if(r)r.checked=true}
-  [["#fCity","city"],["#fStreet","street"],["#fApt","apt"],["#fPhone","phone"],["#fNotes","notes"]].forEach(([q,k])=>{if($(q)&&S[k])$(q).value=S[k]})}
+  [["#fCity","city"],["#fStreet","street"],["#fApt","apt"],["#fPhone","phone"],["#fNote","notes"]].forEach(([q,k])=>{if($(q)&&S[k])$(q).value=S[k]})}
 function setEmp(j,greet){st.emp={id:"me",name:j.name,budget:j.budget};st.hearts=new Set(j.hearts||[]);st.bag=[];fromOrder(j.order);
-  $("#wname").textContent="שלום "+j.name+".";$("#wamt").textContent=ils(j.budget);$("#fname").textContent=j.name;
+  $("#wname").textContent="שלום "+j.name+".";$("#wamt").textContent=ils(j.budget);$("#fname").textContent=j.name;npWelcome();
   if(greet)show("welcome");else enterStore();
   if(j.order)toast(CAMP.open?`הבחירה שלך שמורה. אפשר לשנות עד ${DEADLINE}.`:"הבחירה שלך שמורה.")}
 async function liveLogin(id,pin){const b=$("#lform button[type=submit]");b.disabled=true;$("#lerr").textContent="";
@@ -1067,7 +1159,7 @@ async function liveLogin(id,pin){const b=$("#lform button[type=submit]");b.disab
   catch(e){$("#lerr").textContent=e.message}finally{b.disabled=false}}
 async function liveOrder(onlyDonate){const b=$("#coForm button[type=submit]");if(b)b.disabled=true;
   const val=q=>$(q)?$(q).value.trim():"";
-  const body={c:LIVE_SLUG,onlyDonate,donateRest:st.donateRest,items:bagLines().map(l=>({id:l.id,eng:l.eng||""})),
+  const body={c:LIVE_SLUG,onlyDonate,donateRest:NP()?false:st.donateRest,...(NP()?{tier:st.tier,consent:!!($("#npConsent")&&$("#npConsent").checked)}:{}),items:bagLines().map(l=>({id:l.id,eng:l.eng||""})),
     ship:onlyDonate?null:{type:ship(),city:val("#fCity"),street:val("#fStreet"),apt:val("#fApt"),phone:val("#fPhone"),notes:val("#fNote"),office:val("#fOffice")||(CAMP.offices||[])[0]||""}};
   try{const j=await api("order",{body});
     doneSummary(onlyDonate);$("#doneTxt").textContent=onlyDonate?`התרומה רשומה, מספר ${j.no}. תודה ${st.emp.name}.`:
@@ -1157,7 +1249,7 @@ async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=
   const logo=await shrinkLogo(P$("#wLogo")&&P$("#wLogo").files[0]);
   const s2=pick("ship2");
   const campaign={slug:v("#wSlug"),org:v("#wOrg"),orgType:pick("who")==="vaad"?"committee":"company",logo,sig:v("#wSig"),event:v("#wEvent"),open:v("#wOpen"),close:v("#wClose"),
-    sections:[...W.sects].filter(x=>x!=="card"),contact:{name:v("#wCName"),email:v("#wCMail")},intro:{on:!!(P$("#wIntro")&&P$("#wIntro").checked),text:v("#wIntroTxt")},delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
+    sections:[...W.sects].filter(x=>x!=="card"),pick:wPick(),contact:{name:v("#wCName"),email:v("#wCMail")},intro:{on:!!(P$("#wIntro")&&P$("#wIntro").checked),text:v("#wIntroTxt")},delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
   const rows=W.rows.map(r=>({emp:r.id,name:r.name,phone:r.phone,grp:r.grp,code:r.code}));
   P$("#wErr").textContent="שומר…";
   try{const j=await api("create",{body:{campaign,rows,budgets:W.budgets}});P$("#wErr").textContent="";
@@ -1292,7 +1384,10 @@ async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove
       .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
     renderCharts(s);
     const ny=s.notChosen.slice(0,30);
-    P$("#notYet").innerHTML=ny.length?`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr><td>${esc(r.emp)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td></tr>`).join("")}</tbody></table>${s.notChosen.length>30?`<p class="small">ועוד ${(s.notChosen.length-30).toLocaleString("he-IL")}.</p>`:""}<div class="acts" style="margin-top:12px"><a class="btn sec" id="nyDl" href="${API}?a=export&w=not&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את כל ${s.notChosen.length.toLocaleString("he-IL")} מי שלא בחרו (Excel)</a></div>`:`<p class="small">כולם כבר בחרו.</p>`}
+    P$("#notYet").innerHTML=ny.length?`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr><td>${esc(r.emp)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td></tr>`).join("")}</tbody></table>${s.notChosen.length>30?`<p class="small">ועוד ${(s.notChosen.length-30).toLocaleString("he-IL")}.</p>`:""}<div class="acts" style="margin-top:12px"><a class="btn sec" id="nyDl" href="${API}?a=export&w=not&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את כל ${s.notChosen.length.toLocaleString("he-IL")} מי שלא בחרו (Excel)</a></div>`:`<p class="small">כולם כבר בחרו.</p>`;
+    if(s.ded&&s.ded.length||s.cardDue){const dd=document.createElement("div");dd.className="note";dd.style.marginTop="16px";dd.id="dedBox";
+      dd.innerHTML=`${s.ded&&s.ded.length?`<b>ניכויים מהשכר על שדרוג:</b> ${s.ded.length===1?"עובד אחד אישר":s.ded.length.toLocaleString("he-IL")+" עובדים אישרו"}, בסך הכול ${ils(s.dedSum||0)}. <a href="${API}?a=export&w=ded&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את דוח הניכויים (Excel)</a>`:""}${s.cardDue?`<div${s.ded&&s.ded.length?' style="margin-top:8px"':""}><b>שדרוג בכרטיס אשראי:</b> ${s.cardDue===1?"עובד אחד ממתין":s.cardDue.toLocaleString("he-IL")+" עובדים ממתינים"} לתשלום. הסליקה עוד לא מחוברת.</div>`:""}`;
+      const old=P$("#dedBox");old&&old.remove();P$("#notYet").after(dd)}}
   catch(e){P$("#byGroup").innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
 
 }
