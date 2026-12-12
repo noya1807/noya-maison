@@ -779,7 +779,7 @@ const isV=id=>!!(by[id]&&by[id].kind==="voucher"),bagV=()=>st.bag.some(b=>isV(b.
 const st={emp:null,bag:[],cmp:[],hearts:new Set(),fam:false,filter:"all",within:false,donateRest:false,tier:""};
 /* no-price mode: one gift, a pair, or an upgrade that shows only its extra */
 const DEMO_PICK={mode:"noprice",one:["m3","m4"],pair:["m3","m4"],up:{m1:50,m2:50},pay:"payroll"};
-const PICK0=()=>LIVE?(st.emp&&st.emp.pick)||(CAMP&&CAMP.pick)||{mode:"price"}:PRACT?((st.emp&&st.emp.pick)||{mode:"noprice",one:[],pair:[],up:{}}):(QS.get("np")==="1"?DEMO_PICK:{mode:"price"});
+const PICK0=()=>LIVE?(st.emp&&st.emp.pick)||(CAMP&&CAMP.pick)||{mode:"price"}:PRACT?((st.emp&&st.emp.pick)||{mode:"noprice",byBudget:true,one:[],pair:[],up:{},pay:"payroll"}):(QS.get("np")==="1"?DEMO_PICK:{mode:"price"});
 /* by budget: what fits the budget is free, every dearer gift shows only the difference */
 const PICK=()=>{const P=PICK0();if(!P.byBudget||P.one.length||Object.keys(P.up).length||!st.emp)return P;const b=st.emp.budget,ps=CAT.filter(p=>p.kind!=="voucher"&&p.price>0&&p.stock>0&&(!SECTIONS||SECTIONS.includes(p.g))).sort((x,y)=>x.price-y.price);
   return{...P,one:[...ps.filter(p=>p.price<=b).map(p=>p.id),...CAT.filter(p=>p.kind==="voucher"&&p.stock>0).map(p=>p.id)],up:Object.fromEntries(ps.filter(p=>p.price>b).map(p=>[p.id,Math.round(p.price-b)]))}};
