@@ -388,7 +388,7 @@ header.bar .x img{max-height:22px}
 @media (prefers-reduced-motion:reduce){#intro *,.stalk,.stalk *,.petal,#login.branded .lcard{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 .cobar{display:flex;align-items:center;justify-content:center;gap:16px;padding:26px 20px 0}
 .cobar .cbo{height:38px;width:auto}
-.cobar .cbx{color:#86868b;font-size:20px}
+.cobar .cbx{color:#b8913f;font-size:24px;font-weight:300}
 .cobar .cbn{display:inline-flex;align-items:center;gap:10px}
 .cobar .cbn img{width:42px;height:42px;border-radius:11px}
 .cobar .brand{font-size:19px;font-weight:600}
@@ -459,7 +459,7 @@ header.bar .x img{max-height:22px}
 <div id="store" class="hide">
   <div class="famband hide" id="famband">מצב צפייה למשפחה. אפשר לסמן לב על מה שאהבתם, והבחירה נשארת אצל <span id="fname"></span>. <button id="famExit">חזרה למצב שלי</button></div>
   <header class="bar"><div class="wrap">
-    <div class="brand">נויה <span>במתנה</span></div><span class="x">× הלוגו של הארגון</span>
+    <div class="brand">נויה <span>במתנה</span></div><span class="x">&amp; הלוגו של הארגון</span>
     <div class="sp"></div>
     <button class="pill" id="budgetPill" title="התקציב שלך">נשארו <b id="left"></b></button>
     <button class="iconbtn" id="shareBtn" aria-label="להראות למשפחה" title="להראות למשפחה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8l7.2-4.4M8.4 13.2l7.2 4.4"/></svg></button>
@@ -964,7 +964,7 @@ async function liveShare(){try{const j=await api("famlink",{body:{c:LIVE_SLUG}})
   catch(e){toast(e.message)}}
 let heartT=0;function saveHearts(){clearTimeout(heartT);heartT=setTimeout(()=>api("heart",{body:{c:LIVE_SLUG,f:FAMTOK,ids:[...st.hearts]}}).catch(()=>toast("הלב לא נשמר, אפשר לנסות שוב")),600)}
 function brand(c){
-  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="× ";if(c.logo){const im=new Image();im.src=c.logo;im.alt=c.org;im.style.cssText="max-height:28px;display:inline-block;vertical-align:middle";bx.appendChild(im)}else bx.append(c.org)}
+  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="& ";if(c.logo){const im=new Image();im.src=c.logo;im.alt=c.org;im.style.cssText="max-height:28px;display:inline-block;vertical-align:middle";bx.appendChild(im)}else bx.append(c.org)}
   const lg=$(".clientlogo");if(lg){lg.textContent="";if(c.logo){const im=new Image();im.src=c.logo;im.alt=c.org;im.style.maxHeight="44px";lg.appendChild(im)}else lg.textContent=c.org}
   const eb=$("#lform .eyebrow");if(eb)eb.textContent=c.event+" · "+c.org;
   const ld=$("#lform .lead");if(ld)ld.textContent=c.open?`בחרו עכשיו, עד ${DEADLINE}.`:c.status==="closed"?"הבחירה באירוע הזה נסגרה.":"הבחירה עוד לא נפתחה.";
@@ -988,17 +988,17 @@ function stalksSVG(svg,n,hf,anim){const W=Math.max(320,svg.clientWidth||innerWid
   svg.innerHTML=g}
 function demoBrand(b){
   document.body.classList.add("demo-brand");$("#login").classList.add("branded");
-  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="× ";const im=new Image();im.src=b.mark;im.alt=b.org;im.style.cssText="max-height:22px;display:inline-block;vertical-align:middle";bx.appendChild(im)}
+  const bx=document.querySelector("header.bar .x");if(bx){bx.textContent="& ";const im=new Image();im.src=b.mark;im.alt=b.org;im.style.cssText="max-height:22px;display:inline-block;vertical-align:middle";bx.appendChild(im)}
   const lg=$(".clientlogo");if(lg){lg.textContent="";lg.classList.add("has");const im=new Image();im.src=b.markW;im.alt=b.org;im.style.maxHeight="34px";lg.appendChild(im)}
   const eb=$("#lform .eyebrow");if(eb)eb.textContent=b.event+" · "+b.org;
   $("#toPortal")&&$("#toPortal").remove();
   const wp=$("#welcome p.rise");if(wp)wp.innerHTML=`לבחירתך, כולל משלוח עד הבית. חג פסח שמח.<br><span class="small" style="color:#8e8e93">הנהלת ${esc(b.org)} (נוסח לדוגמה)</span>`;
   document.title=b.event+" · "+b.org+" · נויה במתנה";
   const NOYA_ICON="/img/icon-180.png";
-  const cb=document.createElement("div");cb.className="cobar wrap";cb.innerHTML=`<img class="cbo" src="${b.mark}" alt="${esc(b.org)}"><span class="cbx">×</span><span class="cbn"><img src="${NOYA_ICON}" alt=""><span class="brand">נויה <span>במתנה</span></span></span>`;
+  const cb=document.createElement("div");cb.className="cobar wrap";cb.innerHTML=`<img class="cbo" src="${b.mark}" alt="${esc(b.org)}"><span class="cbx">&amp;</span><span class="cbn"><img src="${NOYA_ICON}" alt=""><span class="brand">נויה <span>במתנה</span></span></span>`;
   const sh=$(".shead");sh&&sh.before(cb);
   const lb=$("#login .lhead .brand");if(lb){const im=new Image();im.src=NOYA_ICON;im.alt="";im.className="nicon";lb.prepend(im)}
-  $("#introSub").innerHTML=`<img src="${b.markW}" alt="${esc(b.org)}" class="iso"><b>×</b><img src="${NOYA_ICON}" alt="" class="isn"><span>נויה במתנה</span>`;
+  $("#introSub").innerHTML=`<img src="${b.markW}" alt="${esc(b.org)}" class="iso"><b>&amp;</b><img src="${NOYA_ICON}" alt="" class="isn"><span>נויה במתנה</span>`;
   const ls=document.createElementNS("http://www.w3.org/2000/svg","svg");ls.setAttribute("class","lstalks");ls.setAttribute("viewBox","0 0 1200 400");ls.setAttribute("preserveAspectRatio","xMidYMax slice");ls.setAttribute("aria-hidden","true");
   const wv=$("#login .waves");wv&&wv.after(ls);stalksSVG(ls,12,.8,false);
   const it=$("#intro");$("#introLogo").src=b.full;$("#introLogo").alt=b.org;
