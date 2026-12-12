@@ -264,6 +264,7 @@ async function stats(camp) {
   return {
     camp: pubCamp(camp), total: Object.keys(emps).length, chosen: chosen.size, groups: Object.values(groups),
     top: Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ id, name: id === "donate" ? "תרומה" : by[id]?.name || id, n })),
+    byDay: Object.entries(orders.reduce((m, o) => { const d = new Date(o.first || o.at || 0); if (!isNaN(d)) { const k = new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); m[k] = (m[k] || 0) + 1; } return m; }, {})),
     notChosen, home: orders.filter(o => o.ship?.type === "home").length, office: orders.filter(o => o.ship?.type === "office").length, orders
   };
 }

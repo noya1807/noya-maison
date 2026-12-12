@@ -236,6 +236,33 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
 .gbar{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;margin:9px 0}
 .gbar .meter{margin:0}
 .top{margin:0;padding-inline-start:20px;display:grid;gap:8px;font-size:15px}
+.chartbox{margin:0 0 18px}.chartbox h3{margin:0}
+.clegend{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}.clegend .lg{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.clegend .lg.bar{background:var(--accent);opacity:.75}.clegend .lg.line{height:3px;border-radius:2px;background:var(--gold)}
+.cgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;align-items:center;margin-top:16px}
+@media(max-width:640px){.cgrid{grid-template-columns:1fr;gap:18px}}
+.ringwrap{text-align:center}.ringwrap svg{width:170px;height:170px;display:block;margin:0 auto}
+.ringwrap .rt{font-size:15px;color:var(--sub);margin-top:6px}
+.ring-bg{stroke:var(--line)}.ring-fg{stroke:var(--accent);transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.ringwrap .pct{font-size:40px;font-weight:700;fill:var(--ink);letter-spacing:-.02em}.ringwrap .pl{font-size:13px;fill:var(--sub)}
+.daychart{position:relative}.dcols,.dlabels,.dcap{direction:ltr}.dcap{direction:rtl}
+.box .meter{background:var(--line)}
+.dcols{position:relative;height:190px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid var(--line)}
+.dcols .c{flex:1;min-width:0;background:var(--accent);opacity:.75;border-radius:4px 4px 0 0;position:relative;transform-origin:bottom;animation:growUp .8s cubic-bezier(.2,.8,.2,1) both}
+.dcols .c:hover{opacity:1}
+.dcols .c b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:var(--sub);font-weight:500;white-space:nowrap;margin-bottom:2px}
+.dcum{position:absolute;inset:0;width:100%;height:190px;pointer-events:none;overflow:visible}
+.dcum path{fill:none;stroke:var(--gold);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.dlabels{display:flex;gap:3px;margin-top:6px;font-size:11px;color:var(--sub)}.dlabels span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
+.dcap{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:10px;gap:10px;flex-wrap:wrap}
+@keyframes growUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.hbars{display:grid;gap:12px}
+.hb .hl{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:5px}.hb .hl span{color:var(--sub);white-space:nowrap}
+.hb .ht{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.hb .ht i{display:block;height:100%;border-radius:5px;background:var(--accent);transform-origin:right;animation:growX .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.split{margin-top:20px}.split .st{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:6px 0}.split .st span{display:block;height:100%;flex:none}
+.split .st span.h{background:var(--accent)}.split .st span.o{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){.dcols .c,.hb .ht i{animation:none}.ring-fg{transition:none}}
 .top li span{color:var(--sub)}
 .rowh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .rowh h3{margin:0}
@@ -406,7 +433,7 @@ body.live:not(.ready) #login .lhead,body.live:not(.ready) #login .lmain,body.liv
 .clientlogo.otxtw{color:#f5f5f7;font-size:22px;font-weight:600}
 #intro .otile{font-size:clamp(26px,6vw,40px);font-weight:700;color:#1d1d1f;padding:0 20px;text-align:center;line-height:1.2}
 .cobar .otxt{font-size:20px;font-weight:700}
-body.office #pOut{display:none}body.office #login{visibility:hidden}
+body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #login{visibility:hidden}
 .dlinks{display:grid;gap:10px;margin:0 0 18px}.dlinks .copyrow{margin:4px 0 0}
 </style>
 </head>
@@ -549,9 +576,11 @@ body.office #pOut{display:none}body.office #login{visibility:hidden}
   <div id="pt-dash" class="wrap pw">
     <div class="phead"><div><div class="small" id="dOrg">ועד העובדים, ארגון לדוגמה</div><h1 id="dTitle">מתנה לפסח 2027.</h1></div><span class="soon">נתונים לדוגמה</span></div>
     <div class="kpis" id="kpis"></div>
+    <div class="box chartbox"><div class="rowh"><h3>קצב הבחירות</h3><span class="small clegend"><i class="lg bar"></i>בחרו באותו יום <i class="lg line"></i>סך הכול עד אותו יום</span></div>
+      <div class="cgrid"><div class="ringwrap" id="ring"></div><div class="daychart" id="dayChart"></div></div></div>
     <div class="pgrid">
       <div class="box"><h3>מי כבר בחר, לפי קבוצה</h3><div id="byGroup"></div></div>
-      <div class="box"><h3>הכי נבחרו</h3><ol class="top" id="topList"></ol></div>
+      <div class="box"><h3>הכי נבחרו</h3><div class="hbars" id="topList"></div><div id="shipSplit"></div></div>
     </div>
     <div class="box" style="margin-top:18px"><div class="rowh"><h3>עוד לא בחרו</h3><button class="btn sec" id="remind">תזכורת למי שלא בחר</button></div><div id="notYet"></div></div>
   </div>
@@ -629,6 +658,7 @@ body.office #pOut{display:none}body.office #login{visibility:hidden}
 {
 let CAT=[{"id": "m1", "g": "box", "mine": true, "photo": true, "name": "ריח הבית ועיצוב שולחן", "line": "דיפיוזר, נר גדול, פמוטים, מפה ומגבות", "price": 350, "don": true, "img": "/gift/i/m1.webp", "stock": 730, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – Shangri-La", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי בועות נורדיים", "מפת שולחן אלגנטית גדולה במיוחד – לבן", "2 מגבות וופל לבנות עם עין כחולה 35×75", "פלייסמנט בד מגולגלת – לבן 300 ס\"מ", "מגש קרמי חלוק נחל – שמנת", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p105", "p112", "p115", "p117", "p126", "p129", "p130", "p46", "p66", "p78"], "u": {"p105": 1, "p129": 1, "p130": 1, "p112": 1, "p117": 1, "p126": 1, "p46": 2, "p66": 1, "p115": 1, "p78": 1}, "engrave": false}, {"id": "m2", "g": "box", "mine": true, "photo": true, "name": "ניחוח חופשה יוונית", "line": "מפה ומגבות יווניות, קערה, מגש, נר ודיפיוזר", "price": 350, "don": true, "img": "/gift/i/m2.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר יין אדום 200 מ\"ל עם מקלות ראטן טבעיים – אריזה שמנת", "נר סויה ריחני בצנצנת ענבר 200 מ\"ל", "מגבת חוף בסגנון יווני עם קמע עין כחולה", "מפת שולחן יוונית 150×300", "2 מגבות וופל לבנות עם עין כחולה 35×75", "מגש הגשה אובלי יווני", "קערת סלט יווני", "זוג כפות הגשה לסלט מעץ שיטה 26 ס\"מ", "באריזת תיק יוטה עם חלון ועין כחולה"], "ids": ["p108", "p123", "p124", "p13", "p45", "p46", "p55", "p57", "p78"], "u": {"p108": 1, "p13": 1, "p45": 1, "p57": 1, "p46": 2, "p124": 1, "p123": 1, "p55": 1, "p78": 1}, "engrave": false}, {"id": "m3", "g": "box", "mine": true, "photo": true, "name": "עיצוב בסגנון נורדי", "line": "דיפיוזר, נר גדול, פמוטים, קערה ואגרטל", "price": 300, "don": true, "img": "/gift/i/m3.webp", "stock": 1500, "parts": ["דיפיוזר בבקבוק וויסקי 500 מ\"ל MAISON NOYA – White musk", "נר ריחני 500 מ\"ל גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "מארז זוג נרות ארוכים מסולסלים NOYA HOME – פודרה", "מארז זוג נרות ארוכים NOYA HOME – רימון וניל", "קערה נורדית גלית", "אגרטל נורדי", "בתיק יוטה עם חלון ועין כחולה"], "ids": ["p106", "p112", "p114", "p118", "p129", "p130", "p72", "p79"], "u": {"p106": 1, "p112": 1, "p72": 1, "p129": 1, "p130": 1, "p118": 1, "p114": 1, "p79": 1}, "engrave": false}, {"id": "m4", "g": "box", "mine": true, "photo": true, "name": "להפצת האור של אורי", "line": "דיפיוזר ונר של אורי, פמוטים, נרות, מגש ואגרטל", "price": 300, "don": true, "img": "/gift/i/m4.webp", "stock": 1008, "parts": ["דיפיוזר דקנטר סגול אורי ג'רבי 200 מ\"ל עם מקלות ראטן טבעיים – אריזה סגולה", "נר ריחני 500 מ\"ל אורי ג'רבי גדול במיוחד 3 פתילות", "זוג פמוטי קרמיקה נמוכים לנרות ארוכים", "2 מארזי זוג נרות ארוכים NOYA HOME – רימון וניל", "מגש קרמי אובלי נורדי – מלבנית", "אגרטל נורדי", "כרטיס מגנטי על פועלו של אורי ג'רבי הי״ד", "בקופסת קרם עם חלון וסגירה מגנטית + שקית קרם"], "ids": ["p111", "p113", "p114", "p130", "p72", "p82", "p96"], "u": {"p111": 1, "p113": 1, "p72": 1, "p130": 2, "p82": 1, "p114": 1, "p96": 1}, "engrave": false}];
 const API="/api/gift",QS=new URLSearchParams(location.search),OFFICE=QS.get("office")==="1",LIVE_SLUG=((location.pathname.match(/^\/g\/([a-z0-9-]+)/i)||[])[1]||QS.get("c")||"").toLowerCase();
+const DEMODASH=!LIVE_SLUG&&QS.get("m")==="demo";if(DEMODASH)document.body.classList.add("demodash");
 if(OFFICE){document.body.classList.add("office");const px=document.querySelector("#portal .bar .x");if(px)px.textContent="אתרי מתנות לעובדים"}
 var LIVE=false,ADMIN=false,MGR=null,FAMTOK=QS.get("f")||"",SECTIONS=null,CAMP=null;
 const EMP={"1001":{pin:"1234",name:"דנה",budget:400},"1002":{pin:"5678",name:"יוסי",budget:600}};
@@ -845,15 +875,45 @@ P$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-pt]");
   P$("#ptabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   P$("#pt-dash").classList.toggle("hide",b.dataset.pt!=="dash");P$("#pt-new").classList.toggle("hide",b.dataset.pt!=="new");if(b.dataset.pt==="new")wGo(W.step);window.scrollTo(0,0)});
 
+/* charts: the same for the sample, the owner and the committee link */
+function renderCharts(d){const tot=d.total||0,ch=d.chosen||0,pc=tot?Math.round(ch/tot*100):0,R=70,C=2*Math.PI*R;
+  P$("#ring").innerHTML=`<svg viewBox="0 0 170 170" role="img" aria-label="${pc}% כבר בחרו"><circle class="ring-bg" cx="85" cy="85" r="${R}" fill="none" stroke-width="16"/>
+    <circle class="ring-fg" cx="85" cy="85" r="${R}" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" transform="rotate(-90 85 85)"/>
+    <text class="pct" x="85" y="90" text-anchor="middle">${pc}%</text><text class="pl" x="85" y="114" text-anchor="middle">כבר בחרו</text></svg>
+    <div class="rt">${ch.toLocaleString("he-IL")} מתוך ${tot.toLocaleString("he-IL")} עובדים</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=P$("#ring .ring-fg");if(f)f.style.strokeDashoffset=(C*(1-(tot?ch/tot:0))).toFixed(1)}));
+  // choices per day, from the first day to today (the last 30 days at most)
+  const days=(d.byDay||[]).slice().sort((a,b)=>a[0]<b[0]?-1:1),dc=P$("#dayChart");
+  if(!days.length){dc.innerHTML=`<p class="small">עוד אין בחירות. כשהעובדים יתחילו לבחור, הגרף יתמלא כאן.</p>`}
+  else{const m=new Map(days),out=[],start=new Date(days[0][0]+"T12:00"),end=new Date(Math.max(Date.now(),new Date(days[days.length-1][0]+"T12:00")));
+    for(let t=new Date(start);t<=end&&out.length<400;t.setDate(t.getDate()+1)){const k=t.toISOString().slice(0,10);out.push([k,m.get(k)||0])}
+    let cum=0;const before=out.length>30?out.slice(0,out.length-30).reduce((a,x)=>a+x[1],0):0,L=out.slice(-30);cum=before;
+    const mx=Math.max(1,...L.map(x=>x[1])),cm=L.map(x=>cum+=x[1]),cmax=Math.max(1,tot||cm[cm.length-1]);
+    const step=Math.ceil(L.length/(dc.clientWidth&&dc.clientWidth<520?5:8)),lbl=k=>{const x=new Date(k+"T12:00");return x.getDate()+"."+(x.getMonth()+1)};
+    const pts=cm.map((v,i)=>`${((i+.5)/L.length*100).toFixed(2)} ${(100-v/cmax*100).toFixed(2)}`);
+    const best=L.reduce((a,x)=>x[1]>a[1]?x:a,L[0]);
+    dc.innerHTML=`<div style="position:relative"><div class="dcols">${L.map(([k,n],i)=>`<div class="c" style="height:${Math.max(n?3:0,n/mx*100)}%;animation-delay:${(i*.02).toFixed(2)}s" title="${lbl(k)}: ${n} בחרו">${n&&(n===mx||L.length<=14)?`<b>${n}</b>`:""}</div>`).join("")}</div>
+      <svg class="dcum" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts.join(" L")}"/></svg></div>
+      <div class="dlabels">${L.map(([k],i)=>`<span>${(L.length-1-i)%step===0?lbl(k):""}</span>`).join("")}</div>
+      <div class="dcap"><span>היום החזק: ${lbl(best[0])}, ${best[1].toLocaleString("he-IL")} בחירות</span><span>${L.length<out.length?"30 הימים האחרונים":"מהיום הראשון"}</span></div>`}
+  // most chosen, as bars
+  const top=(d.top||[]).slice(0,6),tm=Math.max(1,...top.map(t=>t.n));
+  P$("#topList").innerHTML=top.length?top.map(t=>`<div class="hb"><div class="hl"><b>${esc(t.name)}</b><span>${t.n.toLocaleString("he-IL")} · ${ch?Math.round(t.n/ch*100):0}%</span></div><div class="ht"><i style="width:${t.n/tm*100}%"></i></div></div>`).join(""):`<p class="small">עוד אין בחירות.</p>`;
+  const h=d.home||0,o=d.office||0;
+  P$("#shipSplit").innerHTML=h+o?`<div class="split"><div class="hl small" style="display:flex;justify-content:space-between"><span>משלוח עד הבית: ${h.toLocaleString("he-IL")}</span>${o?`<span>איסוף מהמשרד: ${o.toLocaleString("he-IL")}</span>`:""}</div><div class="st"><span class="h" style="width:${h/(h+o)*100}%"></span><span class="o" style="width:${o/(h+o)*100}%"></span></div></div>`:"";
+  // groups
+  P$("#byGroup").innerHTML=d.groups.map(g=>`<div class="gbar"><span>${esc(g.name)}</span><div class="meter"><i style="width:${g.total?g.chosen/g.total*100:0}%"></i></div><span>${g.chosen.toLocaleString("he-IL")}/${g.total.toLocaleString("he-IL")}</span></div>`).join("")+`<p class="small">תקציב: ${d.groups.map(g=>esc(g.name)+" "+ils(g.budget)).join(" · ")}</p>`}
+
 /* dashboard, sample numbers */
 const DGROUPS=[["עובדים",880,612,400],["מנהלים",210,171,600],["גמלאים",150,64,250]];
-function renderDash(){if(ADMIN||MGR)return liveDash();const tot=DGROUPS.reduce((s,g)=>s+g[1],0),ch=DGROUPS.reduce((s,g)=>s+g[2],0);
+function renderDash(){if((ADMIN||MGR)&&!DEMODASH)return liveDash();const tot=DGROUPS.reduce((s,g)=>s+g[1],0),ch=DGROUPS.reduce((s,g)=>s+g[2],0);
   const cost=DGROUPS.reduce((s,g)=>s+g[1]*g[3],0)/1.18;
   P$("#kpis").innerHTML=[["acc",Math.round(ch/tot*100)+"%","כבר בחרו ("+ch.toLocaleString("he-IL")+" מתוך "+tot.toLocaleString("he-IL")+")"],["",(tot-ch).toLocaleString("he-IL"),"עוד לא בחרו"],["","94","ימים עד הסגירה"],["",ils(cost),"עלות מקסימלית לפני מע״מ"]]
     .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
-  P$("#byGroup").innerHTML=DGROUPS.map(g=>`<div class="gbar"><span>${g[0]}</span><div class="meter"><i style="width:${g[2]/g[1]*100}%"></i></div><span>${Math.round(g[2]/g[1]*100)}%</span></div>`).join("")+`<p class="small">תקציב: ${DGROUPS.map(g=>g[0]+" "+ils(g[3])).join(" · ")}</p>`;
-  const top=[["m1",214],["m2",161],["m4",122],["m3",98]];
-  P$("#topList").innerHTML=top.map(([id,n])=>`<li>${esc(by[id].name)} <span>· ${n}</span></li>`).join("");
+  const W8=[60,92,71,48,40,33,25,30,18,14,62,44,30,22,19,15,12,10,9,8,13,11,9,7,6,5,4,4,3,2],ws=W8.reduce((a,b)=>a+b,0),byDay=[];let left=ch;
+  W8.forEach((w,i)=>{const t=new Date();t.setDate(t.getDate()-(W8.length-1-i));const n=i===W8.length-1?left:Math.round(ch*w/ws);left-=n;byDay.push([t.toISOString().slice(0,10),n])});
+  const top=[["m1",274],["m2",231],["m4",192],["m3",150]];
+  renderCharts({total:tot,chosen:ch,groups:DGROUPS.map(g=>({name:g[0],total:g[1],chosen:g[2],budget:g[3]})),top:top.filter(([id])=>by[id]).map(([id,n])=>({name:by[id].name,n})),byDay,home:772,office:75});
   const ny=[["1047","רונית א.","עובדים"],["1102","אבי ש.","עובדים"],["2013","מיכל ד.","מנהלים"],["3009","שמעון ב.","גמלאים"]];
   P$("#notYet").innerHTML=`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small">ועוד ${(tot-ch-ny.length).toLocaleString("he-IL")}. שמות לדוגמה.</p>`}
 P$("#remind").onclick=()=>openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="תזכורת"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
@@ -1037,6 +1097,7 @@ if(DB)demoBrand(DB);
     catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`;document.body.classList.add("ready")}
     return}
   try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove()}catch(e){}
+  if(DEMODASH){openPortal();P$("#ptabs").classList.add("hide");P$("#dOrg").textContent=(DB?DB.org:"ועד העובדים, ארגון לדוגמה")+" · מה החברה או הוועד רואים";document.title="מעקב בחירות לדוגמה · נויה במתנה";return}
   if(OFFICE){if(ADMIN)openPortal();else{views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#portal").innerHTML=`<div class="wrap pw"><h1>צריך להיכנס לבונה.</h1><p class="lead">את אתרי המתנות מנהלים מהניהול בבונה, אחרי כניסה עם סיסמת המשרד.</p><p><a class="btn" href="/admin.html" target="_top">לכניסה לבונה</a></p></div>`}}
 })();
 /* the logo is stored inside the event: shrink it so any size of file fits */
@@ -1091,8 +1152,7 @@ async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove
     const cost=s.groups.reduce((a,g)=>a+g.total*g.budget,0)/1.18;
     P$("#kpis").innerHTML=[["acc",(tot?Math.round(ch/tot*100):0)+"%","כבר בחרו ("+ch.toLocaleString("he-IL")+" מתוך "+tot.toLocaleString("he-IL")+")"],["",(tot-ch).toLocaleString("he-IL"),"עוד לא בחרו"],["",String(days),"ימים עד הסגירה"],["",ils(cost),"עלות מקסימלית לפני מע״מ"]]
       .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
-    P$("#byGroup").innerHTML=s.groups.map(g=>`<div class="gbar"><span>${esc(g.name)}</span><div class="meter"><i style="width:${g.total?g.chosen/g.total*100:0}%"></i></div><span>${g.total?Math.round(g.chosen/g.total*100):0}%</span></div>`).join("")+`<p class="small">תקציב: ${s.groups.map(g=>esc(g.name)+" "+ils(g.budget)).join(" · ")}</p>`;
-    P$("#topList").innerHTML=s.top.length?s.top.map(t=>`<li>${esc(t.name)} <span>· ${t.n}</span></li>`).join(""):`<li class="small">עוד אין בחירות.</li>`;
+    renderCharts(s);
     const ny=s.notChosen.slice(0,30);
     P$("#notYet").innerHTML=ny.length?`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr><td>${esc(r.emp)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td></tr>`).join("")}</tbody></table>${s.notChosen.length>30?`<p class="small">ועוד ${(s.notChosen.length-30).toLocaleString("he-IL")}.</p>`:""}`:`<p class="small">כולם כבר בחרו.</p>`}
   catch(e){P$("#byGroup").innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
