@@ -619,7 +619,7 @@ function tile(p,i){const out=p.stock<=0,dark=i%4===1,half=i>=2;const famLiked=!s
    <button class="timg" data-open="${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i?"lazy":"eager"}"></button>
    ${p.don?`<div class="tdon">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}</article>`}
 const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const WHY=()=>[[ic('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),"משלוח עד הבית.","כלול במחיר. השליח מתאם איתך בטלפון."],
+const WHY=()=>[[ic('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),"משלוח עד הבית.","השליח מתאם איתך בטלפון."],
   [ic('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),"ארוחה חמה.","מכל מארז עוברת ארוחה חמה למיזם האור של אורי הי״ד."],
   [ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),"אפשר לשנות.","את הבחירה אפשר לשנות עד "+DEADLINE+"."],
   [ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6.5-3"/>'),"בוחרים יחד.","שולחים קישור למשפחה, והם מסמנים לב על מה שאהבו."]];
@@ -628,7 +628,7 @@ function render(){
   $("#left").textContent=ils(Math.max(0,L));
   $("#budgetPill").classList.toggle("hide",st.fam);$("#bagBtn").classList.toggle("hide",st.fam);$("#shareBtn").classList.toggle("hide",st.fam);
   $("#famband").classList.toggle("hide",!st.fam);
-  $("#hSub").innerHTML=st.fam?`אלה המתנות ש${esc(st.emp.name)} יכולים לבחור מהן. סמנו לב על מה שאהבתם.`:`<span class="amt">${ils(st.emp.budget)}</span> לבחירתך. בוחרים מארז, והמשלוח עד הבית עלינו.`;
+  $("#hSub").innerHTML=st.fam?`אלה המתנות ש${esc(st.emp.name)} יכולים לבחור מהן. סמנו לב על מה שאהבתם.`:`<span class="amt">${ils(st.emp.budget)}</span> לבחירתך. בוחרים מארז, עם משלוח עד הבית.`;
   $("#filters").innerHTML=FILTERS.filter(([k])=>k==="all"||(HAS(k)&&(!SECTIONS||SECTIONS.includes(k)))).map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join("");
   const ok=p=>!st.within||st.fam||inBag(p.id)||p.price<=left();
   $("#shelf").innerHTML=CAT.filter(p=>p.g==="box"&&ok(p)).map((p,i)=>tile(p,i)).join("")||`<div class="small wrap">אין מארז שנכנס ביתרה.</div>`;
@@ -668,7 +668,7 @@ function openSheet(id){const p=by[id];const b=st.bag.find(x=>x.id===id);const ou
    <div class="pd"><div class="pimg${p.photo?" photo":""}"><img src="${p.img}" alt="${esc(p.name)}"></div>
    <div class="pinfo"><h2>${esc(p.name)}</h2><div class="price">${ils(p.price)}</div>${stockTag(p)}
    ${p.parts?`<ul class="parts">${p.parts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
-   ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${p.don?`<div class="note">כל מארז כולל תרומה של ₪18 לארוחה חמה במיזם האור של אורי הי״ד. המשלוח עד הבית כלול במחיר.</div>`:""}
+   ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${p.don?`<div class="note">כל מארז כולל תרומה של ₪18 לארוחה חמה במיזם האור של אורי הי״ד. כולל משלוח עד הבית.</div>`:""}
    ${p.engrave&&!st.fam?`<div class="opt"><label class="chk"><input type="checkbox" id="eng" ${b&&b.eng?"checked":""}> להוסיף חריטה אישית, עוד ${ils(ENGRAVE)}</label>
      <label class="field ${b&&b.eng?"":"hide"}" id="engF"><span>מה לחרוט (עד 18 תווים)</span><input id="engT" maxlength="18" value="${esc(b&&b.eng||"")}"></label></div>`:""}
    ${st.fam?`<div class="acts"><button class="btn" id="famHeart">${st.hearts.has(id)?"הסרת הלב":"לסמן לב"}</button></div>`:
