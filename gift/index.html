@@ -7,7 +7,7 @@
 <meta name="claude:search" content="אתר בחירת מתנות לעובדים בסגנון נקי של חנות אפל. העובד נכנס עם מספר העובד מהתלוש, רואה את התקציב שלו כולל מע״מ, בוחר מארז או מתנות, מוסיף חריטה, משווה, בוחר משלוח ומאשר. יש גם מצב צפייה למשפחה עם סימון לב. דומה לאתרי בחירת מתנות לחגים בחברות.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--tile:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#38383a);--gold:light-dark(#8a6a2a,#d8b56e);--onGold:light-dark(#fff,#1d1d1f);--warn:light-dark(#b64400,#ff9f5a);--ok:light-dark(#1f7a3a,#5fd38a);--glass:light-dark(rgba(255,255,255,.78),rgba(22,22,23,.78))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -266,6 +266,93 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
 .bad{color:var(--warn)}
 .sumgrid{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px 14px;font-size:16px}
 .sumgrid dt{color:var(--sub)}.sumgrid dd{margin:0}
+
+/* ===== Apple-style layer (inspired by apple.com and the Apple Store) ===== */
+:root{--accent:light-dark(#0071e3,#2997ff);--accentH:light-dark(#0077ed,#47a6ff);--page:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--gold:light-dark(#9a7631,#d8b56e)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Hebrew",Heebo,"Assistant",Arial,sans-serif;letter-spacing:-.01em}
+h1,h2,h3,.lcard h1,#welcome h1,.co h1,.done h1,.phead h1,.wpane h2,.pd h2,.kpi b{font-weight:600;letter-spacing:-.02em}
+:focus-visible{outline-color:var(--accent)}
+.btn{background:var(--accent);color:#fff;font-weight:400;min-height:44px;padding:0 22px;font-size:17px;transition:background .2s}
+@media(hover:hover){.btn:not(:disabled):hover{background:var(--accentH)}.btn.sec:not(:disabled):hover{background:var(--accent);color:#fff}}
+.btn.sec{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:0 22px}
+.btn.ghost{background:var(--tile);color:var(--ink)}
+.link,.alink{color:var(--accent)}
+.count{background:var(--accent);color:#fff}
+.within input,.opt input[type=checkbox],.checks input{accent-color:var(--accent)}
+.choice label:has(input:checked){border-color:var(--accent)}
+.meter i{background:var(--accent)}
+.done .ok,.st.on i{background:var(--accent);border-color:var(--accent)}
+.done .ok svg{stroke:#fff}
+.parts li::before{background:var(--sub)}
+.wsteps li.dn{color:var(--accent)}
+.kpi.acc b{color:var(--accent)}
+.famband{background:var(--ink);color:var(--bg)}
+/* thin glass nav like apple.com */
+.bar .wrap{min-height:48px;max-width:1024px}
+.bar .brand{font-size:17px;font-weight:600}
+.pill{min-height:34px;font-size:14px;background:transparent;border:1px solid var(--line)}
+/* store page */
+#store{background:var(--page);min-height:100svh}
+.shead{max-width:1024px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap;padding-top:52px;padding-bottom:36px}
+.shead h1{font-size:clamp(44px,8vw,80px);font-weight:600;letter-spacing:-.03em;line-height:1.04;max-width:12ch}
+.sside{max-width:330px;text-align:start}
+.sside p{margin:0;font-size:clamp(19px,2.2vw,24px);line-height:1.25;font-weight:600;color:var(--ink)}
+.sside .amt{color:var(--gold)}
+.slinks{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:12px}
+.alink{background:none;border:0;padding:0;font-size:17px;min-height:32px}
+.alink::after{content:" ‹"}
+@media(hover:hover){.alink:hover{text-decoration:underline}}
+.ahead{max-width:1024px;font-size:clamp(24px,3.2vw,32px);font-weight:600;line-height:1.2;margin-bottom:22px}
+.ahead span{color:var(--sub)}
+#s-box{padding-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px;max-width:1440px;margin:0 auto}
+@media(max-width:833px){.tiles{grid-template-columns:minmax(0,1fr);padding:0}}
+.tile{grid-column:1/-1;position:relative;background:var(--card);text-align:center;padding:56px 24px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden;min-height:580px}
+.tile.half{grid-column:auto;padding-top:48px}
+.tile.dark{background:#000;color:#f5f5f7}
+.tile.dark .tl{color:#a1a1a6}
+.tile .eb{color:var(--gold);font-size:15px;font-weight:600;margin-bottom:6px}
+.tile.dark .eb{color:#d8b56e}
+.tile h2{font-size:clamp(36px,5.6vw,56px);line-height:1.07;letter-spacing:-.03em}
+.tile.half h2{font-size:clamp(32px,4vw,40px)}
+.tile .tl{font-size:clamp(19px,2.2vw,24px);line-height:1.2;margin:8px 0 0;color:var(--ink);max-width:28ch}
+.tile .tp{margin:10px 0 0;font-size:17px;color:var(--sub)}
+.tile.dark .tp{color:#a1a1a6}
+.tile .tb{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:18px 0 0}
+.tile .tb .btn{min-width:110px;min-height:40px;padding:0 20px}
+.tile.dark .btn.sec{color:#2997ff;border-color:#2997ff}
+.timg{border:0;padding:0;background:none;margin:34px auto 0;width:min(100%,820px)}
+.timg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px 18px 0 0}
+.tile.half .timg{width:min(100%,560px)}
+.tdon{font-size:13px;color:var(--sub);padding:12px 0 14px}
+.tile.dark .tdon{color:#86868b}
+.tile .fam{justify-content:center;margin-top:10px}
+.tile .heart{top:14px;inset-inline-start:14px}
+.tile.out .timg img{opacity:.5}
+@media(max-width:833px){.tile,.tile.half{min-height:0;padding-top:44px}.tile .timg{margin-top:26px}}
+/* what's included row, like "The Apple Store difference" */
+#s-why{padding-top:56px}
+.why{max-width:1024px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:18px;scrollbar-width:none}
+.why::-webkit-scrollbar{display:none}
+.wcard{scroll-snap-align:start;background:var(--card);border-radius:18px;padding:26px 24px 28px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.wic{width:36px;height:36px;color:var(--gold);margin-bottom:14px}.wic svg{width:36px;height:36px}
+.wcard h3{font-size:21px;margin-bottom:6px}
+.wcard p{margin:0;color:var(--sub);font-size:15px;line-height:1.45}
+footer.sf{max-width:1024px;border-top:1px solid var(--line);margin-top:40px;padding-top:24px;font-size:12px;text-align:start}
+/* product sheet like an Apple buy page */
+.sheet{border-radius:18px 18px 0 0}
+@media(min-width:760px){.sheet{border-radius:18px}}
+.pd .pinfo{padding:44px 34px 34px}
+.pd h2{font-size:clamp(30px,4vw,40px);line-height:1.1}
+.pd .price{font-size:21px;font-weight:400;color:var(--ink)}
+.pd .acts .btn{min-height:50px;border-radius:12px;font-size:17px}
+.note{border-radius:12px}
+/* login and welcome keep the black stage, Apple blue for actions */
+#login .btn,#welcome .btn{background:var(--accent);color:#fff;border-radius:12px;min-height:50px}
+#welcome .btn{border-radius:999px}
+#login .field input{border-radius:12px}
+.lcard h1{font-size:clamp(40px,8vw,56px)}
+#welcome .amt{font-weight:600}
 </style>
 </head>
 <body>
@@ -325,17 +412,16 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
     <button class="iconbtn" id="bagBtn" aria-label="המתנה שלי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="count hide" id="bagCount"></span></button>
   </div></header>
 
-  <div class="hero wrap">
+  <div class="shead wrap">
     <h1 id="hTitle">המתנה שלך לפסח.</h1>
-    <p id="hSub"></p>
+    <div class="sside"><p id="hSub"></p><div class="slinks" id="slinks"><button class="alink" data-go="share">להראות למשפחה</button><button class="alink" data-go="bag">המתנה שלי</button></div></div>
   </div>
   <nav class="filters" id="filters" aria-label="סינון"></nav>
-  <label class="within" id="withinRow"><input type="checkbox" id="within"> להציג רק מה שנכנס בתקציב</label>
+  <label class="within hide" id="withinRow"><input type="checkbox" id="within"> להציג רק מה שנכנס בתקציב</label>
 
   <section class="sec" id="s-box">
-    <div class="wrap sechead"><div><h2>מארזי נויה.</h2><p>מעוצבים ונארזים ביד, כל אחד מוכן לתת.</p></div>
-      <div class="navbtns"><button aria-label="הקודם" data-sh="-1">›</button><button aria-label="הבא" data-sh="1">‹</button></div></div>
-    <div class="shelf" id="shelf" tabindex="0" aria-label="מארזים"></div>
+    <h2 class="ahead wrap">מארזי נויה. <span>מעוצבים ונארזים ביד, כל אחד מוכן לתת.</span></h2>
+    <div class="tiles" id="shelf" aria-label="מארזים"></div>
   </section>
   <section class="sec wrap" id="s-gift"><div class="sechead"><div><h2>מתנות מוכנות.</h2><p>מארזים ממותגים שמגיעים באריזת מתנה.</p></div></div><div class="grid" id="g-gift"></div></section>
   <section class="sec wrap" id="s-home"><div class="sechead"><div><h2>לבית ולמטבח.</h2><p>אפשר לשלב כמה יחד עד גובה התקציב.</p></div></div><div class="grid" id="g-home"></div></section>
@@ -343,6 +429,10 @@ footer.sf{padding:50px 0 120px;color:var(--sub);font-size:14px;text-align:center
     <div class="big" id="s-card"><span class="soon">בקרוב</span><h3>תו שי.</h3><p>תו קנייה לרשתות מובילות, לבחירה במקום מוצר.</p></div>
     <div class="big" id="s-donate"><h3>לתרום את המתנה.</h3><p>שווי המתנה עובר לעמותה שהחברה בחרה, ונשלח אליך אישור.</p><button class="btn sec" id="donateBtn" style="width:max-content">לבחור בתרומה</button></div>
   </div></section>
+  <section class="sec" id="s-why">
+    <h2 class="ahead wrap">כל מה שכלול. <span>בכל מארז, בלי תוספות.</span></h2>
+    <div class="why wrap" id="whyRow"></div>
+  </section>
   <footer class="sf wrap">נויה במתנה · המחירים כוללים מע״מ · תמונות המוצרים אמיתיות<br><span id="stockSrc"></span><br><button class="link" id="logout">יציאה</button></footer>
 </div>
 
@@ -519,15 +609,31 @@ function card(p,big){const out=p.stock<=0;
    <div class="foot"><div><div class="price">${ils(p.price)}</div>${stockTag(p)}</div>
    <button class="btn${inBag(p.id)?" ghost":""}" data-open="${p.id}">${inBag(p.id)?"נבחר":"לפרטים"}</button></div></article>`}
 const inBag=id=>st.bag.some(b=>b.id===id);
+function tile(p,i){const out=p.stock<=0,dark=i%4===1,half=i>=2;const famLiked=!st.fam&&st.hearts.has(p.id);
+  return`<article class="tile${dark?" dark":""}${half?" half":""}${out?" out":""}" data-id="${p.id}">
+   <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
+   ${p.mine?`<div class="eb">המארז של נויה</div>`:""}<h2>${esc(p.name)}</h2>${p.line?`<p class="tl">${esc(p.line)}</p>`:""}
+   <p class="tp">${ils(p.price)} · כולל משלוח עד הבית${out?" · <span class=\"tag\">אזל במלאי</span>":p.stock<200?" · <span class=\"tag\">נשארו מעט</span>":""}</p>
+   ${famLiked?`<div class="fam">${heartSvg.replace('<svg','<svg width="14" height="14" style="fill:#e0245e"')} המשפחה אהבה</div>`:""}
+   <div class="tb"><button class="btn" data-open="${p.id}">לפרטים</button>${st.fam?"":inBag(p.id)?`<button class="btn sec" data-open="${p.id}">נבחר ✓</button>`:`<button class="btn sec" data-pick-add="${p.id}" ${out?"disabled":""}>לבחור</button>`}</div>
+   <button class="timg" data-open="${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="${i?"lazy":"eager"}"></button>
+   ${p.don?`<div class="tdon">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}</article>`}
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const WHY=()=>[[ic('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),"משלוח עד הבית.","כלול במחיר. השליח מתאם איתך בטלפון."],
+  [ic('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),"ארוחה חמה.","מכל מארז עוברת ארוחה חמה למיזם האור של אורי הי״ד."],
+  [ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),"אפשר לשנות.","את הבחירה אפשר לשנות עד "+DEADLINE+"."],
+  [ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6.5-3"/>'),"בוחרים יחד.","שולחים קישור למשפחה, והם מסמנים לב על מה שאהבו."]];
 function render(){
   const L=left(),f=st.filter;
   $("#left").textContent=ils(Math.max(0,L));
   $("#budgetPill").classList.toggle("hide",st.fam);$("#bagBtn").classList.toggle("hide",st.fam);$("#shareBtn").classList.toggle("hide",st.fam);
-  $("#famband").classList.toggle("hide",!st.fam);$("#withinRow").classList.toggle("hide",st.fam);
-  $("#hSub").innerHTML=st.fam?`אלה המתנות ש${esc(st.emp.name)} יכולים לבחור מהן. סמנו לב על מה שאהבתם.`:`<span class="amt">${ils(st.emp.budget)}</span> לבחירה חופשית. מארז אחד או כמה מתנות יחד, והמשלוח עד הבית עלינו.`;
+  $("#famband").classList.toggle("hide",!st.fam);
+  $("#hSub").innerHTML=st.fam?`אלה המתנות ש${esc(st.emp.name)} יכולים לבחור מהן. סמנו לב על מה שאהבתם.`:`<span class="amt">${ils(st.emp.budget)}</span> לבחירתך. בוחרים מארז, והמשלוח עד הבית עלינו.`;
   $("#filters").innerHTML=FILTERS.filter(([k])=>k==="all"||(HAS(k)&&(!SECTIONS||SECTIONS.includes(k)))).map(([k,t])=>`<button data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join("");
   const ok=p=>!st.within||st.fam||inBag(p.id)||p.price<=left();
-  $("#shelf").innerHTML=CAT.filter(p=>p.g==="box"&&ok(p)).map(p=>card(p,1)).join("")||`<div class="small">אין מארז שנכנס ביתרה.</div>`;
+  $("#shelf").innerHTML=CAT.filter(p=>p.g==="box"&&ok(p)).map((p,i)=>tile(p,i)).join("")||`<div class="small wrap">אין מארז שנכנס ביתרה.</div>`;
+  $("#slinks").classList.toggle("hide",st.fam);
+  $("#whyRow").innerHTML=WHY().map(w=>`<div class="wcard"><div class="wic">${w[0]}</div><h3>${w[1]}</h3><p>${w[2]}</p></div>`).join("");
   $("#g-gift").innerHTML=CAT.filter(p=>p.g==="gift"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
   $("#g-home").innerHTML=CAT.filter(p=>p.g==="home"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
   const vis={box:["s-box"],gift:["s-gift"],home:["s-home"],card:["s-more"],donate:["s-more"]};
@@ -544,6 +650,9 @@ document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const sh=$("#sh
 $("#shelf").addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();$("#shelf").scrollBy({left:(e.key==="ArrowLeft"?-1:1)*$("#shelf").clientWidth*.8,behavior:"smooth"})}});
 $("#store").addEventListener("click",e=>{
   const h=e.target.closest("[data-heart]");if(h){const id=h.dataset.heart;st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);h.setAttribute("aria-pressed",st.hearts.has(id));store();return}
+  const a=e.target.closest("[data-pick-add]");if(a){const id=a.dataset.pickAdd,p=by[id];if(p.engrave){openSheet(id);return}
+    st.bag=st.bag.filter(x=>x.id!==id&&x.id!=="donate");st.bag.push({id,eng:null});render();toast("נוסף למתנה שלך");return}
+  const g=e.target.closest("[data-go]");if(g){(g.dataset.go==="bag"?$("#bagBtn"):$("#shareBtn")).click();return}
   const o=e.target.closest("[data-open]");if(o)openSheet(o.dataset.open)});
 
 /* product sheet */
