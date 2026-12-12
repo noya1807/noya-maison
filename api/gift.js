@@ -217,7 +217,7 @@ async function createCampaign(body) {
     sig: clip(c.sig, 120), event: clip(c.event, 80), open: clip(c.open, 10), close: clip(c.close, 10), status: "draft",
     sections: (Array.isArray(c.sections) ? c.sections : ["box", "gift", "home"]).filter(x => ["box", "gift", "home", "donate"].includes(x)),
     delivery: { home: c.delivery?.home !== false, office: !!c.delivery?.office }, offices: (c.offices || []).map(x => clip(x, 80)).filter(Boolean).slice(0, 50),
-    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
+    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), contact: { name: clip(c.contact?.name, 60), email: okMail(c.contact?.email) ? clip(c.contact.email, 120) : "" }, remindDays: Math.max(0, Math.min(14, Number(c.remindDays ?? 3) || 0)), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
   };
   const emps = {}, groups = {}; let dup = 0, bad = 0;
   for (const r of rows) {
@@ -288,6 +288,205 @@ async function recount() {   // exact units taken across every campaign → gift
   return n;
 }
 
+/* ---------- closing day: orders to suppliers, to Noya's back office, and the list of who did not choose ----------
+   Settings (owner, encrypted): suppliers, which supplier sends which part of each gift, the e-mail employees write to about a
+   broken or faulty product, and whether e-mails may go to suppliers and organizations at all ("live"). Until live is on, every
+   e-mail goes only to the owner, with a line saying who it would have gone to, and the order to the back office is a practice order. */
+const SETTINGS = "gift/settings.txt";
+const readSettings = () => cached("settings", 15000, async () => ({ suppliers: [], assign: {}, help: "", live: false, ...((await readSealed(SETTINGS, 2000).catch(() => null)) || {}) }));
+const okMail = s => /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(String(s || "").trim());
+const ilToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+const fmtIl = d => { if (!d) return ""; const [Y, M, D] = String(d).slice(0, 10).split("-"); return `${+D}.${+M}.${Y}`; };
+const OWNER_MAIL = () => process.env.NOTIFY_EMAIL || "moshe@noyaglobal.com";
+const mailState = () => ({ key: !!process.env.RESEND_API_KEY, domain: !!process.env.CUSTOMER_FROM });
+
+/* a small .xlsx writer: one right-to-left sheet, bold header, widths that fit */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) {   // stored (no compression): small files, and every spreadsheet program opens it
+  const parts = [], dir = []; let off = 0;
+  for (const [name, data] of files) {
+    const n = Buffer.from(name), d = Buffer.from(data), c = crc32(d), h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(0, 8); h.writeUInt32LE(0, 10);
+    h.writeUInt32LE(c, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(n.length, 26); h.writeUInt16LE(0, 28);
+    const e = Buffer.alloc(46); e.writeUInt32LE(0x02014b50, 0); e.writeUInt16LE(20, 4); e.writeUInt16LE(20, 6); e.writeUInt16LE(0x0800, 8); e.writeUInt16LE(0, 10); e.writeUInt32LE(0, 12);
+    e.writeUInt32LE(c, 16); e.writeUInt32LE(d.length, 20); e.writeUInt32LE(d.length, 24); e.writeUInt16LE(n.length, 28); e.writeUInt32LE(off, 42);
+    parts.push(h, n, d); dir.push(e, n); off += 30 + n.length + d.length;
+  }
+  const cd = Buffer.concat(dir), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, end]);
+}
+const xEsc = v => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const colName = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+function xlsx(rows, sheet = "גיליון1") {
+  const w = rows[0].map((_, i) => Math.min(60, Math.max(8, ...rows.slice(0, 2000).map(r => String(r[i] ?? "").length + 2))));
+  const cell = (v, r, c, h) => { const ref = colName(c) + (r + 1);
+    if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"${h ? ' s="1"' : ""}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${h ? ' s="1"' : ""}><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`; };
+  const sh = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(v, ri, ci, ri === 0)).join("")}</row>`).join("")}</sheetData></worksheet>`;
+  return zip([
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="${xEsc(sheet).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/worksheets/sheet1.xml", sh],
+    ["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3EDE4"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]
+  ]);
+}
+
+/* e-mail through Resend (the builder's own key). Until "live" is on, or while no sending domain is set, it goes only to the owner. */
+const escM = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mailHtml = body => `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:#1d1d1f">${body}<p style="color:#6e6e73;font-size:13px;margin-top:22px">נויה במתנה · 054-3219070</p></div>`;
+async function sendMail({ to, subject, html, files = [], outside }) {
+  const key = process.env.RESEND_API_KEY; if (!key) return { ok: false, error: "חסר RESEND_API_KEY" };
+  const s = await readSettings(), real = outside && s.live && !!process.env.CUSTOMER_FROM && okMail(to);
+  const dest = outside ? (real ? to : OWNER_MAIL()) : OWNER_MAIL();
+  const note = outside && !real ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px"><b>בדיקה: המייל הזה נשלח רק אליך.</b> כשהשליחה תופעל, הוא ייצא ל־${escM(to || "(חסר מייל)")}.</p>` : "";
+  const from = outside && real ? process.env.CUSTOMER_FROM : (process.env.NOTIFY_FROM || "נויה במתנה <onboarding@resend.dev>");
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [dest], ...(real ? { reply_to: OWNER_MAIL() } : {}), subject: (outside && !real ? "[בדיקה] " : "") + subject, html: mailHtml(note + html),
+        attachments: files.map(f => ({ filename: f.name, content: Buffer.from(f.data).toString("base64") })) }) });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? { ok: true, real, to: dest } : { ok: false, error: j.message || "status " + r.status };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
+
+/* who sends what: each part of a gift is Noya's unless a supplier is set for it */
+function splitItem(p, s) {
+  const a = s.assign?.[p.id] || {}, parts = p.parts?.length ? p.parts : [p.name], out = { noya: [], sup: {} };
+  parts.forEach((t, i) => { const sid = a.all || a[i]; if (sid && s.suppliers.some(x => x.id === sid)) (out.sup[sid] ||= []).push(t); else out.noya.push(t); });
+  return out;
+}
+const shipCols = (o, x) => o.ship?.type === "office" ? [x.n, x.ph || "", "", "", "", "", "", "איסוף מהמשרד", o.ship.office || ""]
+  : [x.n, o.ship?.phone || x.ph || "", o.ship?.city || "", o.ship?.street || "", o.ship?.apt || "", o.ship?.who || "", o.ship?.notes || "", "עד הבית", ""];
+const SHIP_HEAD = ["שם העובד", "טלפון", "עיר", "רחוב ומספר", "דירה / קומה", "מקבל אחר", "הערות למשלוח", "משלוח", "משרד"];
+
+async function buildClose(camp) {
+  const [emps, orders, cat, s] = await Promise.all([readEmps(camp), allOrders(camp), giftCatalog(), readSettings()]);
+  const by = Object.fromEntries(cat.map(p => [p.id, p])), supOf = Object.fromEntries(s.suppliers.map(x => [x.id, x]));
+  const sup = {}, noyaRows = [], all = [], noyaCount = {};
+  for (const o of orders.sort((a, b) => String(a.no).localeCompare(String(b.no)))) {
+    const x = emps[o.e] || {};
+    if (o.onlyDonate) { all.push([o.no, x.x || "", x.n || "", "", "", "", "", "", "", "", "", "", "", "", "", "כל התקציב לתרומה"]); continue; }
+    for (const l of o.items || []) {
+      const p = by[l.id]; if (!p) continue;
+      const sp = splitItem(p, s), supNames = Object.keys(sp.sup).map(id => supOf[id]?.name).join(", ");
+      for (const [sid, parts] of Object.entries(sp.sup)) {
+        const g = sup[sid] ||= { rows: [], count: {} };
+        g.rows.push([o.no, ...shipCols(o, x), p.name, parts.join(" + "), l.eng || ""]); g.count[p.name] = (g.count[p.name] || 0) + 1;
+      }
+      if (sp.noya.length) { noyaRows.push({ o, x, p, l, parts: sp.noya, mixed: !!supNames }); noyaCount[p.id] = (noyaCount[p.id] || 0) + 1; }
+      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : ""]);
+    }
+  }
+  const chosen = new Set(orders.map(o => o.e));
+  const notChosen = Object.entries(emps).filter(([e]) => !chosen.has(e)).map(([, x]) => [x.x, x.n, x.g, x.ph || ""]);
+  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
+}
+const FILES = {
+  sup: (b, sid) => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "מה הספק שולח", "חריטה"], ...b.sup[sid].rows], "הזמנה"),
+  noya: b => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "פריטים מנויה", "חריטה"], ...b.noyaRows.map(r => [r.o.no, ...shipCols(r.o, r.x), r.p.name, r.parts.join(" + "), r.l.eng || ""])], "נויה"),
+  all: b => xlsx([["מספר בחירה", "מספר עובד", ...SHIP_HEAD, "מתנה", "נויה שולחת", "ספק שולח", "חריטה", "תרומה"], ...b.all], "כל הבחירות"),
+  not: b => xlsx([["מספר עובד", "שם", "קבוצה", "נייד"], ...b.notChosen], "לא בחרו")
+};
+const fileName = (camp, k, sname) => `${{ sup: "הזמנה-" + (sname || "ספק"), noya: "משלוחים-מנויה", all: "כל-הבחירות", not: "לא-בחרו" }[k]}-${camp.slug}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, "-");
+const countLines = c => Object.entries(c).map(([n, k]) => `<li>${escM(n)}: <b>${k.toLocaleString("he-IL")}</b></li>`).join("");
+
+// the order to Noya's own back office: one order, one box type per gift, every address in the attached file
+async function noyaOrder(camp, b, base, test) {
+  if (!b.noyaRows.length) return { ok: true, skipped: true };
+  let builder = null; try { builder = await readCatalog(); } catch (e) {}
+  const prod = Object.fromEntries((builder?.products || []).map(p => [p.id, p])), pack = Object.fromEntries((builder?.packs || []).map(p => [p.id, p]));
+  const types = Object.entries(b.noyaCount).map(([id, n]) => { const p = b.by[id], u = p.u || Object.fromEntries((p.ids || []).map(i => [i, 1]));
+    const pk = Object.keys(u).find(i => pack[i]);
+    return { name: p.name, boxes: n, perBox: Math.round(p.price / 1.18 * 100) / 100, items: Object.entries(u).filter(([i]) => i !== pk).map(([i, q]) => [i, prod[i]?.name || i, q, 0]),
+      pack: pk ? { id: pk, name: pack[pk].name || pk, price: 0 } : null }; });
+  const boxes = types.reduce((a, t) => a + t.boxes, 0), office = b.noyaRows.filter(r => r.o.ship?.type === "office").length;
+  const gross = b.noyaRows.reduce((a, r) => a + (r.p.price || 0), 0);
+  const ref = (test ? "NOYA-GT-" : "NOYA-G-") + String(camp.slug).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) + (test ? "-" + crypto.randomBytes(2).toString("hex").toUpperCase() : "");
+  const file = `${base}/api/gift?a=outfile&c=${encodeURIComponent(camp.slug)}&f=noya`;
+  const o = { ref, via: "gift", ...(test ? { test: true } : {}), customer: { name: camp.contact?.name || "", org: camp.org }, types, items: types.flatMap(t => t.items), pack: null, boxes,
+    perBox: Math.round(gross / 1.18 / (boxes || 1) * 100) / 100, total: gross, totalNet: Math.round(gross / 1.18 * 100) / 100,
+    dlv: { mode: "indiv", name: `משלוח עד הבית לכל עובד · ${boxes - office} כתובות${office ? ` · ${office} לאיסוף מהמשרד` : ""}`, total: 0, files: [{ name: fileName(camp, "noya"), url: file, count: boxes }] },
+    date: "", notes: [`אתר מתנות לעובדים: ${camp.org} · ${camp.event}`, `הבחירה נסגרה ב־${fmtIl(camp.close)}. המחיר כולל מע״מ, משלוח ו־₪18 לארוחה חמה.`, b.noyaRows.some(r => r.mixed) ? "יש מארזים משולבים: חלק מהפריטים יוצאים מהספק." : ""].filter(Boolean).join("\n"),
+    text: `אתר מתנות · ${camp.org} · ${camp.event}\n` + types.map(t => `${t.name}: ${t.boxes} מארזים`).join("\n") + `\nהכתובות בקובץ המצורף.` };
+  try { const r = await fetch(base + "/api/office?a=inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
+    return r.ok ? { ok: true, ref, boxes } : { ok: false, ref, error: "status " + r.status }; } catch (e) { return { ok: false, ref, error: String(e.message || e) }; }
+}
+
+async function saveCamp(camp, patch) {
+  const { dir, ...rest } = camp; const cur = (await readSealed(dir + "/campaign.txt", 1000)) || rest;
+  const next = { ...cur, ...patch }; await write(dir + "/campaign.txt", seal(next)); forget("camp:" + dir); return { ...next, dir };
+}
+async function saveOut(camp, k, data) { await write(`${camp.dir}/out/${k}.txt`, seal({ b64: Buffer.from(data).toString("base64") })); }
+
+// closes the event and sends everything. Suppliers that already got the order are not sent again unless `again`.
+async function closeOut(camp, { base, again = false } = {}) {
+  const s = await readSettings(), test = !(s.live && !!process.env.CUSTOMER_FROM);
+  const prev = again ? {} : (camp.out || {}), b = await buildClose(camp);
+  if (camp.status !== "closed") camp = await saveCamp(camp, { status: "closed" });
+  const out = { at: new Date().toISOString(), test, sup: [], chosen: b.chosen, total: b.total, orders: b.orders };
+  const head = `<p>${escM(camp.org)} · ${escM(camp.event)}</p>`;
+  const files = { all: FILES.all(b), not: FILES.not(b), noya: FILES.noya(b) };
+  await Promise.all(Object.entries(files).map(([k, d]) => saveOut(camp, k, d)));
+  for (const [sid, g] of Object.entries(b.sup)) {
+    const sp = b.supOf[sid], data = FILES.sup(b, sid), was = (prev.sup || []).find(x => x.id === sid && x.ok);
+    await saveOut(camp, "sup-" + sid, data);
+    if (was) { out.sup.push(was); continue; }
+    const r = await sendMail({ outside: true, to: sp.email, subject: `הזמנה מנויה במתנה · ${camp.org} · ${g.rows.length.toLocaleString("he-IL")} משלוחים`,
+      html: `<p>שלום ${escM(sp.contact || sp.name)},</p><p>מצורפת הזמנה מנויה במתנה: <b>${g.rows.length.toLocaleString("he-IL")} משלוחים</b> לעובדי ${escM(camp.org)}.</p><ul>${countLines(g.count)}</ul><p>בקובץ יש שורה לכל משלוח, עם שם העובד, טלפון, כתובת ומה לשלוח. כל משלוח יוצא ישירות לעובד, עד הבית, אלא אם כתוב איסוף מהמשרד.</p><p>על כל שאלה אפשר לענות למייל הזה.</p><p>תודה,<br>משה, נויה במתנה</p>`,
+      files: [{ name: fileName(camp, "sup", sp.name), data }] });
+    out.sup.push({ id: sid, name: sp.name, n: g.rows.length, ok: r.ok, real: !!r.real, error: r.error || "" });
+  }
+  out.noya = { n: b.noyaRows.length, ...(prev.noya?.ok && !again ? prev.noya : await noyaOrder(camp, b, base, test)) };
+  // the organization: who did not choose (only if someone did not)
+  out.org = prev.org?.ok && !again ? prev.org : !b.notChosen.length ? { ok: true, none: true } : !okMail(camp.contact?.email) ? { ok: false, error: "אין מייל של איש קשר בארגון" }
+    : await sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: הבחירה נסגרה, ${b.notChosen.length.toLocaleString("he-IL")} עובדים לא בחרו`,
+      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרה ב־${fmtIl(camp.close)}.</p><p><b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים בחרו מתנה. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שלא בחרו.</p><p>המתנות של מי שבחר כבר בדרך לאריזה ולמשלוח.</p><p>תודה,<br>נויה במתנה</p>`,
+      files: [{ name: fileName(camp, "not"), data: files.not }] });
+  // the owner: what went where
+  const supTxt = out.sup.map(x => `<li>${escM(x.name)}: ${x.n.toLocaleString("he-IL")} משלוחים · ${x.ok ? (x.real ? "✓ עבר לספק" : "✓ נשלח אליך בלבד (בדיקה)") : "✗ לא נשלח: " + escM(x.error)}</li>`).join("");
+  out.owner = await sendMail({ subject: `${test ? "🧪 בדיקה · " : ""}נסגרה הבחירה: ${camp.org} · ${camp.event}`,
+    html: `<p style="font-size:17px"><b>נסגרה הבחירה באתר המתנות</b></p>${head}<p>${b.chosen.toLocaleString("he-IL")} מתוך ${b.total.toLocaleString("he-IL")} עובדים בחרו.</p>
+      ${out.sup.length ? `<p><b>הזמנות לספקים:</b></p><ul>${supTxt}</ul>` : ""}
+      <p><b>המשלוחים מנויה:</b> ${b.noyaRows.length.toLocaleString("he-IL")} ${out.noya.ok ? (out.noya.skipped ? "" : `· נכנסו לניהול כהזמנה ${escM(out.noya.ref)}${test ? " (הזמנת תרגול)" : ""}, ממתינה לאישור שלך`) : "· ✗ לא נכנסו לניהול: " + escM(out.noya.error)}</p>
+      <p><b>מי שלא בחר:</b> ${b.notChosen.length.toLocaleString("he-IL")} ${b.notChosen.length ? (out.org.ok ? (out.org.real ? "· הרשימה נשלחה לארגון" : "· הרשימה נשלחה אליך בלבד (בדיקה)") : "· ✗ לא נשלחה לארגון: " + escM(out.org.error)) : ""}</p>
+      ${test ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px">השליחה לספקים ולארגונים עוד לא מופעלת, אז שום מייל לא יצא אליהם. מפעילים אותה בבונה ← אתרי מתנות לעובדים ← ספקים ושליחה.</p>` : ""}
+      <p>הקבצים מצורפים.</p>`,
+    files: [{ name: fileName(camp, "all"), data: files.all }, { name: fileName(camp, "noya"), data: files.noya }, ...Object.keys(b.sup).map(sid => ({ name: fileName(camp, "sup", b.supOf[sid].name), data: FILES.sup(b, sid) })), ...(b.notChosen.length ? [{ name: fileName(camp, "not"), data: files.not }] : [])] });
+  camp = await saveCamp(camp, { out });
+  return out;
+}
+
+// a few days before closing: the organization gets the list of who has not chosen yet
+async function remindOrg(camp) {
+  const b = await buildClose(camp); if (!b.notChosen.length) return { ok: true, none: true };
+  if (!okMail(camp.contact?.email)) return { ok: false, error: "אין מייל של איש קשר בארגון" };
+  return sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: עוד ${b.notChosen.length.toLocaleString("he-IL")} עובדים לא בחרו מתנה`,
+    html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרת ב־<b>${fmtIl(camp.close)}</b>.</p><p>עד עכשיו בחרו <b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שעוד לא בחרו, כדי שתוכלו להזכיר להם.</p><p>תודה,<br>נויה במתנה</p>`,
+    files: [{ name: fileName(camp, "not"), data: FILES.not(b) }] });
+}
+
+// the daily run: reminders, and closing every event whose last day has passed
+async function tick(base) {
+  const ix = await readSealed(INDEX, 1000) || { list: [] }, today = ilToday(), done = [];
+  for (const row of ix.list) {
+    try {
+      let camp = await readSealed(row.dir + "/campaign.txt", 1000); if (!camp) continue; camp = { ...camp, dir: row.dir };
+      if (camp.status === "draft" || !camp.close || camp.out) continue;
+      if (today > camp.close) { const o = await closeOut(camp, { base }); done.push({ slug: camp.slug, closed: true, sup: o.sup.length }); continue; }
+      const rd = camp.remindDays ?? 3, left = Math.round((new Date(camp.close + "T12:00Z") - new Date(today + "T12:00Z")) / 864e5);
+      if (camp.status === "open" && rd > 0 && left === rd && camp.reminded !== today && okMail(camp.contact?.email)) {
+        const r = await remindOrg(camp); await saveCamp(camp, { reminded: today, remindRes: { at: new Date().toISOString(), ok: r.ok, real: !!r.real, error: r.error || "" } }); done.push({ slug: camp.slug, reminded: r.ok });
+      }
+    } catch (e) { console.error("gift tick", row.slug, e); done.push({ slug: row.slug, error: String(e.message || e) }); }
+  }
+  return done;
+}
+const baseOf = req => "https://" + String(req.headers["x-forwarded-host"] || req.headers.host || "build.noyaglobal.com").split(",")[0].trim();
+
 /* ---------- handler ---------- */
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -302,7 +501,8 @@ export default async function handler(req, res) {
       if (!camp || camp.status === "draft" && !sessionOk(req)) { res.status(404).json({ error: "לא מצאנו את האירוע. כדאי לבדוק את הקישור מההודעה." }); return; }
       const cat = withStock(await giftCatalog(), await liveStock());
       if (camp.status !== "draft") res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=120");
-      res.status(200).json({ camp: pubCamp(camp), catalog: cat.filter(p => (camp.sections || []).includes(p.g)), engrave: ENGRAVE });
+      const help = (await readSettings().catch(() => ({}))).help || "";
+      res.status(200).json({ camp: pubCamp(camp), catalog: cat.filter(p => (camp.sections || []).includes(p.g)), engrave: ENGRAVE, help });
       return;
     }
 
@@ -384,7 +584,8 @@ export default async function handler(req, res) {
     if (a === "recount" && req.method === "GET") {   // nightly Vercel Cron
       const cronOk = process.env.CRON_SECRET ? req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` : /vercel-cron/i.test(req.headers["user-agent"] || "");
       if (!cronOk) { res.status(401).json({ error: "no" }); return; }
-      const n = await recount(); res.status(200).json({ ok: true, items: Object.keys(n).length }); return;
+      const done = await tick(baseOf(req)).catch(e => [{ error: String(e.message || e) }]);
+      const n = await recount(); res.status(200).json({ ok: true, items: Object.keys(n).length, done }); return;
     }
     if (a === "stats" || a === "export") {
       const camp = await findCampaign(slug);
@@ -407,7 +608,7 @@ export default async function handler(req, res) {
         return;
       }
       const s = await stats(camp); delete s.orders;
-      if (!okMgr) s.mgr = camp.mgr;   // the owner sees the committee link too
+      if (!okMgr) Object.assign(s, { mgr: camp.mgr, contact: camp.contact || { name: "", email: "" }, remindDays: camp.remindDays ?? 3, out: camp.out || null, remindRes: camp.remindRes || null, live: !!(await readSettings()).live && !!process.env.CUSTOMER_FROM, mail: mailState() });   // the owner sees the committee link and the closing day too
       if (!okMgr) recount().catch(() => {});   // the owner looking: refresh the exact stock count too
       res.status(200).json({ ok: true, ...s });
       return;
@@ -426,10 +627,65 @@ export default async function handler(req, res) {
       return;
     }
     if (a === "recount" && req.method === "POST") { res.status(200).json({ ok: true, n: await recount() }); return; }
+    if (a === "settings" && req.method === "GET") {
+      const [st, cat] = await Promise.all([readSettings(), giftCatalog()]);
+      res.status(200).json({ ok: true, ...st, mail: mailState(), owner: OWNER_MAIL(), items: cat.map(p => ({ id: p.id, name: p.name, parts: p.parts || [] })) }); return;
+    }
+    if (a === "settings" && req.method === "POST") {
+      const cur = await readSettings(), b = body || {};
+      const suppliers = (Array.isArray(b.suppliers) ? b.suppliers : cur.suppliers).slice(0, 50).map(x => ({ id: /^s[a-z0-9]{4,12}$/.test(x.id || "") ? x.id : "s" + crypto.randomBytes(3).toString("hex"),
+        name: clip(x.name, 60), contact: clip(x.contact, 60), email: okMail(x.email) ? clip(x.email, 120) : "", phone: clip(x.phone, 20) })).filter(x => x.name);
+      const ids = new Set(suppliers.map(x => x.id)), assign = {};
+      for (const [item, m] of Object.entries(b.assign && typeof b.assign === "object" ? b.assign : cur.assign)) { const o = {};
+        for (const [k, v] of Object.entries(m || {})) if ((k === "all" || /^\d{1,2}$/.test(k)) && ids.has(v)) o[k] = v;
+        if (Object.keys(o).length) assign[clip(item, 20)] = o; }
+      const help = b.help === undefined ? cur.help : okMail(b.help) ? clip(b.help, 120) : "";
+      const next = { suppliers, assign, help, live: b.live === undefined ? !!cur.live : !!b.live, at: new Date().toISOString() };
+      await write(SETTINGS, seal(next)); forget("settings");
+      res.status(200).json({ ok: true, ...next, mail: mailState() }); return;
+    }
+    if (a === "camp" && req.method === "POST") {   // the closing date, the contact at the organization, the reminder
+      const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
+      const p = {};
+      if (body.close !== undefined) { const d = clip(body.close, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { res.status(400).json({ error: "תאריך הסגירה לא תקין." }); return; } p.close = d; }
+      if (body.contact) { const em = clip(body.contact.email, 120); if (em && !okMail(em)) { res.status(400).json({ error: "המייל של איש הקשר לא נראה תקין." }); return; } p.contact = { name: clip(body.contact.name, 60), email: em }; }
+      if (body.remindDays !== undefined) p.remindDays = Math.max(0, Math.min(14, Number(body.remindDays) || 0));
+      const c2 = await saveCamp(camp, p); res.status(200).json({ ok: true, close: c2.close, contact: c2.contact, remindDays: c2.remindDays }); return;
+    }
+    if (a === "preview" && req.method === "GET") {   // what the closing day will send, without sending
+      const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
+      const b = await buildClose(camp);
+      res.status(200).json({ ok: true, live: !!b.s.live, mail: mailState(), chosen: b.chosen, total: b.total, notChosen: b.notChosen.length, noya: b.noyaRows.length, noyaCount: Object.entries(b.noyaCount).map(([id, n]) => ({ name: b.by[id]?.name || id, n })),
+        sup: Object.entries(b.sup).map(([id, g]) => ({ id, name: b.supOf[id].name, email: b.supOf[id].email, n: g.rows.length, count: g.count })), contact: camp.contact || null, out: camp.out || null }); return;
+    }
+    if (a === "closeout" && req.method === "POST") {
+      const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
+      if (camp.out && !body.again) { res.status(409).json({ error: "ההזמנות של האירוע הזה כבר נשלחו." }); return; }
+      res.status(200).json({ ok: true, out: await closeOut(camp, { base: baseOf(req), again: !!body.again }) }); return;
+    }
+    if (a === "remind" && req.method === "POST") {
+      const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
+      const r = await remindOrg(camp); if (!r.none) await saveCamp(camp, { remindRes: { at: new Date().toISOString(), ok: r.ok, real: !!r.real, error: r.error || "" } });
+      res.status(r.ok ? 200 : 400).json(r.ok ? { ok: true, real: !!r.real, none: !!r.none } : { error: r.error }); return;
+    }
+    if (a === "outfile" && req.method === "GET") {   // the closing day's files (or, with fresh=1 / before closing, made now from the current choices)
+      const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
+      const f = String(req.query.f || ""); if (!/^(all|noya|not|sup-s[a-z0-9]{4,12})$/.test(f)) { res.status(400).json({ error: "bad file" }); return; }
+      let data = req.query.fresh ? null : await readSealed(`${camp.dir}/out/${f}.txt`, 1000).catch(() => null).then(x => x ? Buffer.from(x.b64, "base64") : null);
+      let sname = "";
+      if (!data) { const b = await buildClose(camp);
+        if (f.startsWith("sup-")) { const sid = f.slice(4); if (!b.sup[sid]) { res.status(404).json({ error: "לספק הזה אין הזמנות באירוע." }); return; } data = FILES.sup(b, sid); sname = b.supOf[sid]?.name; }
+        else data = FILES[f](b); }
+      else if (f.startsWith("sup-")) sname = (await readSettings()).suppliers.find(x => x.id === f.slice(4))?.name || "";
+      const nm = fileName(camp, f.startsWith("sup-") ? "sup" : f, sname);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="gift-${f}.xlsx"; filename*=UTF-8''${encodeURIComponent(nm)}`);
+      res.status(200).send(data); return;
+    }
     res.status(404).json({ error: "unknown action" });
   } catch (e) {
     console.error("gift", a, e); res.status(500).json({ error: "משהו השתבש. אפשר לנסות שוב בעוד רגע." });
   }
 }
 
-export const _test = { seal, open, empKey, pinKey, validateOrder, unitsOf, withStock };
+export const _test = { seal, open, empKey, pinKey, validateOrder, unitsOf, withStock, xlsx, splitItem, tick, closeOut };

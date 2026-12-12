@@ -435,6 +435,19 @@ body.live:not(.ready) #login .lhead,body.live:not(.ready) #login .lmain,body.liv
 .cobar .otxt{font-size:20px;font-weight:700}
 body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #login{visibility:hidden}
 .dlinks{display:grid;gap:10px;margin:0 0 18px}.dlinks .copyrow{margin:4px 0 0}
+.shipbox{margin:0 0 18px}.shipbox ul{margin:8px 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}.shipbox .flow li::marker{color:var(--gold)}
+.shipbox .outst{background:var(--bg);border-radius:16px;padding:14px 16px}.shipbox .outst p{margin:0}.shipbox a{color:var(--accent)}
+.shipbox .prev{background:var(--bg);border-radius:16px;padding:14px 16px;margin-top:12px}.shipbox .prev p{margin:0}
+.pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;background:#fff4dc;color:#7a5a12}.pill.ok{background:#e3f4e8;color:#1d6b35}
+.acts2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.acts2 .ferr{min-height:0}
+.sbox{margin:0 0 18px}.sbox h3{margin-bottom:6px}
+.tgl{display:flex;gap:10px;align-items:center;font-size:17px;margin:8px 0}.tgl input{width:22px;height:22px;accent-color:var(--gold)}
+.srow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 10px;align-items:end;border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
+.srow .srm{margin-bottom:14px}
+.aitem{border-top:1px solid var(--line);padding:12px 0}.aitem:first-child{border-top:0}.aitem select{min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px;max-width:100%}
+.aitem .parts{display:grid;gap:6px;margin-top:8px}.aitem .parts label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}.aitem .parts label span{flex:1}
+#pt-sup{padding-bottom:40px}.sbar{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:flex-end;align-items:center;gap:12px;background:var(--bg);border-radius:18px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+.helpline{margin-top:18px}.helpline a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -548,7 +561,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
       </div>
       <div class="ferr" id="ferr" role="alert"></div>
       <button class="btn" type="submit" id="confirmBtn">לאשר את הבחירה</button>
-      <p class="small">אפשר לשנות את הבחירה עד 15 במרץ 2027.</p>
+      <p class="small" id="coDl">אפשר לשנות את הבחירה עד 15 במרץ 2027.</p>
     </form>
     <aside class="box"><h3 style="font-size:20px;margin-bottom:8px">המתנה שלך</h3><div id="coSum"></div></aside>
   </div>
@@ -561,6 +574,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
   <p id="doneTxt"></p>
   <div class="steps"><div class="st on"><i></i>נבחרה</div><div class="st"><i></i>נארזת</div><div class="st"><i></i>יצאה למשלוח</div><div class="st"><i></i>נמסרה</div></div>
   <button class="btn sec" id="changeBtn">לשנות את הבחירה</button>
+  <p class="small helpline hide" id="helpLine"></p>
   <p class="sample" style="margin-top:22px">בגרסה המלאה יישלח גם אישור ב־SMS. בגרסה הזו לא נשלח דבר ולא מתבצע תשלום.</p>
 </div></section>
 
@@ -569,7 +583,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
   <header class="bar"><div class="wrap">
     <div class="brand">נויה <span>במתנה</span></div><span class="x">פורטל לחברות ולוועדים</span>
     <div class="sp"></div>
-    <nav class="ptabs" id="ptabs"><button data-pt="dash" aria-pressed="true">מעקב</button><button data-pt="new" aria-pressed="false">אתר חדש לחברה</button></nav>
+    <nav class="ptabs" id="ptabs"><button data-pt="dash" aria-pressed="true">מעקב</button><button data-pt="new" aria-pressed="false">אתר חדש לחברה</button><button data-pt="sup" aria-pressed="false" class="hide" id="ptSup">ספקים ושליחה</button></nav>
     <button class="link" id="pOut" style="font-size:15px">לאתר העובד</button>
   </div></header>
 
@@ -585,6 +599,8 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
     <div class="box" style="margin-top:18px"><div class="rowh"><h3>עוד לא בחרו</h3><button class="btn sec" id="remind">תזכורת למי שלא בחר</button></div><div id="notYet"></div></div>
   </div>
 
+  <div id="pt-sup" class="wrap pw hide"></div>
+
   <div id="pt-new" class="wrap pw hide">
     <ol class="wsteps" id="wsteps"></ol>
     <form id="wform" novalidate>
@@ -597,6 +613,8 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
         <label class="field"><span>לוגו (תמונה, הכי טוב PNG על רקע שקוף)</span><input type="file" id="wLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
         <div id="logoPrev" class="logoprev hide"></div>
         <label class="field"><span>חתימה בסוף ההודעות</span><input id="wSig" placeholder="למשל: חג שמח, ועד העובדים"></label>
+        <div class="two"><label class="field"><span>איש הקשר בארגון</span><input id="wCName" placeholder="למשל: רינה ממשאבי אנוש"></label>
+          <label class="field"><span>המייל שלו (לשם תישלח רשימת מי שלא בחר)</span><input id="wCMail" type="email" dir="ltr" placeholder="name@company.co.il"></label></div>
       </div>
       <div class="wpane hide" data-w="1">
         <h2>האירוע והתאריכים.</h2>
@@ -873,7 +891,8 @@ function leavePortal(){if(OFFICE)return;P$("#portal").classList.add("hide");try{
 P$("#pOut").onclick=leavePortal;
 P$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-pt]");if(!b)return;
   P$("#ptabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  P$("#pt-dash").classList.toggle("hide",b.dataset.pt!=="dash");P$("#pt-new").classList.toggle("hide",b.dataset.pt!=="new");if(b.dataset.pt==="new")wGo(W.step);window.scrollTo(0,0)});
+  P$("#pt-dash").classList.toggle("hide",b.dataset.pt!=="dash");P$("#pt-new").classList.toggle("hide",b.dataset.pt!=="new");P$("#pt-sup").classList.toggle("hide",b.dataset.pt!=="sup");
+  if(b.dataset.pt==="new")wGo(W.step);if(b.dataset.pt==="sup")renderSup();window.scrollTo(0,0)});
 
 /* charts: the same for the sample, the owner and the committee link */
 function renderCharts(d){const tot=d.total||0,ch=d.chosen||0,pc=tot?Math.round(ch/tot*100):0,R=70,C=2*Math.PI*R;
@@ -940,6 +959,7 @@ P$("#wform").addEventListener("submit",e=>{e.preventDefault();const err=wCheck()
     toast("הקמפיין נשמר כטיוטה");P$("#ptabs [data-pt=dash]").click()}});
 function wCheck(){const s=W.step;
   if(s===0&&!P$("#wOrg").value.trim())return"צריך לכתוב את שם הארגון.";
+  if(s===0&&P$("#wCMail").value.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(P$("#wCMail").value.trim()))return"המייל של איש הקשר לא נראה תקין.";
   if(s===1){if(!P$("#wEvent").value.trim())return"צריך לכתוב את שם האירוע.";if(P$("#wClose").value<=P$("#wOpen").value)return"תאריך הסגירה צריך להיות אחרי תאריך הפתיחה."}
   if(s===2&&!W.rows.length)return"צריך להעלות רשימת עובדים, או להשתמש ברשימה לדוגמה.";
   if(s===3&&Object.values(W.budgets).some(v=>!(v>0)))return"צריך תקציב לכל קבוצה.";
@@ -999,7 +1019,7 @@ function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+
   const sh={choose:"העובד בוחר: בית או משרד",home:"עד הבית",office:"איסוף מהמשרד"}[document.querySelector('input[name=ship2]:checked').value];
   const rows=[["מזמין",who+", "+P$("#wOrg").value],["אירוע",P$("#wEvent").value],["פתוח",P$("#wOpen").value.split("-").reverse().join(".")+" עד "+P$("#wClose").value.split("-").reverse().join(".")],
     ["עובדים",W.rows.length.toLocaleString("he-IL")],["תקציב",Object.entries(W.budgets).map(([g,v])=>g+" "+ils(v)).join(" · ")],["עלות מקסימלית",ils(gross/1.18)+" לפני מע״מ"],
-    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
+    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["איש קשר",[P$("#wCName").value.trim(),P$("#wCMail").value.trim()].filter(Boolean).join(" · ")||"לא נכתב, אפשר להוסיף אחר כך"],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
   P$("#wSum").innerHTML=`<dl class="sumgrid">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`}
 wGo(0);
 
@@ -1088,6 +1108,8 @@ if(DB)demoBrand(DB);
     document.body.classList.add("live");$("#lerr").textContent="";
     try{const j=await api("pub",{q:"&c="+encodeURIComponent(LIVE_SLUG)});LIVE=true;CAMP=j.camp;SECTIONS=j.camp.sections;ENGRAVE=j.engrave||ENGRAVE;
       CAT=j.catalog;by=Object.fromEntries(CAT.map(p=>[p.id,p]));DEADLINE=fmtDate(j.camp.close)||DEADLINE;brand(j.camp);
+      $("#coDl").textContent="אפשר לשנות את הבחירה עד "+DEADLINE+".";
+      if(j.help){const hl=$("#helpLine");hl.innerHTML=`מוצר הגיע תקול או שבור? כתבו לנו ל־<a href="mailto:${esc(j.help)}" dir="ltr">${esc(j.help)}</a> ונטפל בזה.`;hl.classList.remove("hide")}
       const lgo=j.camp.logo||"";if(REAL_INTRO)demoBrand({org:j.camp.org,event:j.camp.event,mark:lgo,markW:lgo,full:lgo,hag:j.camp.intro.text,sig:j.camp.sig,real:true});
       document.body.classList.add("ready");
       $("#stockSrc").textContent="המלאי מתעדכן אוטומטית";
@@ -1096,7 +1118,7 @@ if(DB)demoBrand(DB);
       const me=await api("me",{q:"&c="+encodeURIComponent(LIVE_SLUG)});if(me.ok)setEmp(me,false)}
     catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`;document.body.classList.add("ready")}
     return}
-  try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove()}catch(e){}
+  try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove();P$("#ptSup").classList.remove("hide")}catch(e){}
   if(DEMODASH){openPortal();P$("#ptabs").classList.add("hide");P$("#dOrg").textContent=(DB?DB.org:"ועד העובדים, ארגון לדוגמה")+" · מה החברה או הוועד רואים";const px=P$("#portal .bar .x");if(px)px.textContent="מעקב בחירות";document.title="מעקב בחירות לדוגמה · נויה במתנה";return}
   if(OFFICE){if(ADMIN)openPortal();else{views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#portal").innerHTML=`<div class="wrap pw"><h1>צריך להיכנס לבונה.</h1><p class="lead">את אתרי המתנות מנהלים מהניהול בבונה, אחרי כניסה עם סיסמת המשרד.</p><p><a class="btn" href="/admin.html" target="_top">לכניסה לבונה</a></p></div>`}}
 })();
@@ -1109,7 +1131,7 @@ async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=
   const logo=await shrinkLogo(P$("#wLogo")&&P$("#wLogo").files[0]);
   const s2=pick("ship2");
   const campaign={slug:v("#wSlug"),org:v("#wOrg"),orgType:pick("who")==="vaad"?"committee":"company",logo,sig:v("#wSig"),event:v("#wEvent"),open:v("#wOpen"),close:v("#wClose"),
-    sections:[...W.sects].filter(x=>x!=="card"),intro:{on:!!(P$("#wIntro")&&P$("#wIntro").checked),text:v("#wIntroTxt")},delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
+    sections:[...W.sects].filter(x=>x!=="card"),contact:{name:v("#wCName"),email:v("#wCMail")},intro:{on:!!(P$("#wIntro")&&P$("#wIntro").checked),text:v("#wIntroTxt")},delivery:{home:s2!=="office",office:s2!=="home"},offices:v("#wOffice")?[v("#wOffice")]:[],sms:v("#wSms")};
   const rows=W.rows.map(r=>({emp:r.id,name:r.name,phone:r.phone,grp:r.grp,code:r.code}));
   P$("#wErr").textContent="שומר…";
   try{const j=await api("create",{body:{campaign,rows,budgets:W.budgets}});P$("#wErr").textContent="";
@@ -1120,6 +1142,95 @@ async function liveCreate(){const v=q=>P$(q)?P$(q).value.trim():"";const pick=n=
       <p class="small">הקישור לוועד או לחברה, לצפייה בהתקדמות</p><div class="copyrow"><input readonly value="${esc(mlink)}"></div></div></div>`);
     DCAMP=j.slug;P$("#ptabs [data-pt=dash]").click();liveDash()}
   catch(e){P$("#wErr").textContent=e.message}}
+/* ===== closing day: the owner's box on the tracking page ===== */
+const dTime=t=>t?new Date(t).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+const dayAfter=d=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+1);return isNaN(x)?"":x.toLocaleDateString("he-IL",{day:"numeric",month:"long"})};
+function shipBox(s,slug,after){let el=P$("#dShip");if(!el){el=document.createElement("div");el.id="dShip";el.className="box shipbox"}after.after(el);
+  const c=s.camp,o=s.out,ct=s.contact||{},F=(f,fresh)=>`${API}?a=outfile&c=${encodeURIComponent(slug)}&f=${f}${fresh?"&fresh=1":""}`;
+  const st=x=>x.ok?(x.real?"✓ נשלח":"✓ נשלח אליך בלבד (בדיקה)"):"✗ לא נשלח"+(x.error?": "+esc(x.error):"");
+  const sent=o?`<div class="outst"><p><b>ההזמנות נשלחו ב־${dTime(o.at)}</b>${o.test?" · בדיקה: הכול נשלח רק אליך":""}</p><ul>
+      ${(o.sup||[]).map(x=>`<li>${esc(x.name)}: ${x.n.toLocaleString("he-IL")} משלוחים · ${st(x)} · <a href="${F("sup-"+x.id)}">אקסל</a></li>`).join("")}
+      <li>משלוחים מנויה: ${(o.noya?.n||0).toLocaleString("he-IL")}${o.noya?.n?` · ${o.noya.ok?`נכנסו לניהול כהזמנה ${esc(o.noya.ref)}${o.test?" (תרגול)":""}, ממתינה לאישורך`:"✗ לא נכנסו לניהול"} · <a href="${F("noya")}">אקסל</a>`:""}</li>
+      <li>לא בחרו: ${((o.total||0)-(o.chosen||0)).toLocaleString("he-IL")}${o.org?.none?"":o.org?` · ${st(o.org)}`:""}${(o.total||0)>(o.chosen||0)?` · <a href="${F("not")}">אקסל</a>`:""}</li>
+      <li><a href="${F("all")}">כל הבחירות באקסל</a></li></ul>
+      <button class="btn ghost" id="sAgain" type="button">לשלוח שוב</button></div>`
+    :`<p>הבחירה נסגרת ב־<b>${esc(fmtDate(c.close))}</b>. עד אז העובדים יכולים להחליף מתנה. ב־${esc(dayAfter(c.close))} ב־8:00 בבוקר:</p>
+      <ul class="flow"><li>כל ספק מקבל במייל אקסל עם המשלוחים שלו, ואתה מקבל עותק.</li><li>המשלוחים מנויה נכנסים לניהול כהזמנה אחת, לאישור שלך, עם קובץ הכתובות.</li><li>הארגון מקבל את רשימת מי שלא בחר.${s.remindDays?` גם ${s.remindDays} ימים לפני הסגירה הוא מקבל את הרשימה, כדי להזכיר לעובדים.`:""}</li></ul>`;
+  el.innerHTML=`<div class="rowh"><h3>יום הסגירה וההזמנות</h3>${s.live?`<span class="pill ok">השליחה לספקים ולארגונים פועלת</span>`:`<span class="pill">בדיקה: הכול מגיע רק אליך</span>`}</div>
+    ${sent}
+    <div class="two" style="margin-top:14px"><label class="field"><span>תאריך הסגירה (היום האחרון לבחירה)</span><input type="date" id="cClose" value="${esc(c.close||"")}"></label>
+      <label class="field"><span>תזכורת לארגון לפני הסגירה</span><select id="cRem">${[0,1,2,3,4,5,7].map(n=>`<option value="${n}" ${+s.remindDays===n?"selected":""}>${n?n+" ימים לפני":"בלי תזכורת"}</option>`).join("")}</select></label>
+      <label class="field"><span>איש הקשר בארגון</span><input id="cName" value="${esc(ct.name||"")}"></label>
+      <label class="field"><span>המייל שלו</span><input id="cMail" type="email" dir="ltr" value="${esc(ct.email||"")}" placeholder="name@company.co.il"></label></div>
+    ${s.remindRes?`<p class="small">תזכורת לארגון נשלחה ב־${dTime(s.remindRes.at)}${s.remindRes.real?"":" (בדיקה, רק אליך)"}${s.remindRes.ok?"":" · לא נשלחה: "+esc(s.remindRes.error)}</p>`:""}
+    <div class="acts2"><button class="btn" id="cSave" type="button">לשמור</button>${o?"":`<button class="btn ghost" id="cPrev" type="button">מה יישלח</button><button class="btn ghost" id="cRemNow" type="button">לשלוח לארגון את מי שלא בחר</button><button class="btn sec" id="cNow" type="button">לסגור ולשלוח עכשיו</button>`}<span class="ferr" id="cErr"></span></div>
+    <div id="cPrevOut"></div>`;
+  P$("#cSave").onclick=async()=>{P$("#cErr").textContent="שומר…";
+    try{await api("camp",{body:{c:slug,close:P$("#cClose").value,remindDays:+P$("#cRem").value,contact:{name:P$("#cName").value.trim(),email:P$("#cMail").value.trim()}}});P$("#cErr").textContent="";toast("נשמר");liveDash()}catch(e){P$("#cErr").textContent=e.message}};
+  if(P$("#cPrev"))P$("#cPrev").onclick=async()=>{const out=P$("#cPrevOut");out.innerHTML=`<p class="small">בודק…</p>`;
+    try{const p=await api("preview",{q:"&c="+encodeURIComponent(slug)});
+      out.innerHTML=`<div class="prev"><p><b>אם הבחירה הייתה נסגרת עכשיו:</b></p><ul>
+        ${p.sup.map(x=>`<li>${esc(x.name)}${x.email?"":" (חסר מייל)"}: ${x.n.toLocaleString("he-IL")} משלוחים · <a href="${F("sup-"+x.id,1)}">אקסל</a></li>`).join("")||"<li>אין עדיין מוצרים של ספקים בבחירות.</li>"}
+        <li>משלוחים מנויה: ${p.noya.toLocaleString("he-IL")}${p.noyaCount.length?" ("+p.noyaCount.map(x=>esc(x.name)+" "+x.n).join(", ")+")":""} · <a href="${F("noya",1)}">אקסל</a></li>
+        <li>לא בחרו: ${p.notChosen.toLocaleString("he-IL")}${p.notChosen?` · יישלח ל־${p.contact&&p.contact.email?esc(p.contact.email):"(חסר מייל של איש קשר)"} · <a href="${F("not",1)}">אקסל</a>`:""}</li>
+        <li><a href="${F("all",1)}">כל הבחירות באקסל</a></li></ul></div>`}catch(e){out.innerHTML=`<p class="bad">${esc(e.message)}</p>`}};
+  if(P$("#cRemNow"))P$("#cRemNow").onclick=async()=>{if(!confirm(s.live?"לשלוח עכשיו לאיש הקשר בארגון את רשימת מי שעוד לא בחר?":"לשלוח אליך עכשיו את המייל לארגון, כבדיקה? (השליחה לארגונים עוד כבויה)"))return;
+    try{const r=await api("remind",{body:{c:slug}});toast(r.none?"כולם כבר בחרו, לא נשלח כלום":r.real?"נשלח לארגון":"נשלח אליך, כבדיקה");liveDash()}catch(e){toast(e.message)}};
+  const go=async again=>{if(!confirm(again?"לשלוח שוב את כל ההזמנות, לספקים, לניהול ולארגון?":s.live?"לסגור את הבחירה עכשיו ולשלוח את ההזמנות לספקים, לניהול ולארגון? העובדים לא יוכלו להחליף יותר.":"לסגור את הבחירה עכשיו? העובדים לא יוכלו להחליף יותר. השליחה לספקים ולארגונים עוד כבויה, אז כל המיילים יגיעו רק אליך, וההזמנה לניהול תיכנס כתרגול."))return;
+    P$("#cErr").textContent="שולח…";try{await api("closeout",{body:{c:slug,again}});toast("ההזמנות נשלחו");liveDash()}catch(e){P$("#cErr").textContent=e.message}};
+  if(P$("#cNow"))P$("#cNow").onclick=()=>go(false);if(P$("#sAgain"))P$("#sAgain").onclick=()=>go(true)}
+
+/* ===== suppliers and sending (owner) ===== */
+let SUP=null;const MIX=new Set();
+async function renderSup(){const el=P$("#pt-sup");if(SUP){drawSup();return}el.innerHTML=`<p class="small">טוען…</p>`;
+  try{SUP=await api("settings")}catch(e){el.innerHTML=`<p class="bad">${esc(e.message)}</p>`;return}drawSup()}
+const supId=()=>"s"+Math.random().toString(16).slice(2,8).padEnd(6,"0");
+function drawSup(){const s=SUP,el=P$("#pt-sup"),m=s.mail||{};
+  el.innerHTML=`<div class="phead"><div><div class="small">אתרי מתנות לעובדים</div><h1>ספקים ושליחה.</h1></div></div>
+  <div class="box sbox"><h3>שליחת מיילים לספקים ולארגונים</h3>
+    <label class="tgl"><input type="checkbox" id="sLive" ${s.live?"checked":""} ${m.key?"":"disabled"}><span>לשלוח לספקים ולארגונים באמת</span></label>
+    <p class="small" id="sLiveTxt"></p></div>
+  <div class="box sbox"><div class="rowh"><h3>ספקים</h3><button class="btn ghost" id="sAdd" type="button">להוסיף ספק</button></div>
+    <p class="small">למחרת יום הסגירה, כל ספק מקבל במייל אקסל עם המשלוחים שלו: שם העובד, טלפון, כתובת ומה לשלוח. הוא שולח ישירות לעובד.</p><div id="sList"></div></div>
+  <div class="box sbox"><h3>מי שולח כל מתנה</h3><p class="small">מה שלא מסומן לספק יוצא מנויה. במארז משולב, הספק שולח את הפריטים שלו (למשל טוסטר), ונויה שולחת את השאר.</p><div id="sAssign"></div></div>
+  <div class="box sbox"><h3>פניות על מוצר תקול או שבר</h3><p class="small">העובדים יראו את המייל הזה אחרי שהם בוחרים מתנה. אם משאירים ריק, לא מופיע כלום.</p>
+    <label class="field"><span>מייל לפניות</span><input id="sHelp" type="email" dir="ltr" value="${esc(s.help||"")}" placeholder="${esc(s.owner||"")}"></label></div>
+  <div class="sbar"><span class="ferr" id="sErr"></span><button class="btn" id="sSave" type="button">לשמור</button></div>`;
+  const liveTxt=()=>{const on=P$("#sLive").checked;P$("#sLiveTxt").textContent=!m.key?"המיילים עוד לא מחוברים בבונה, אז שום מייל לא יוצא."
+    :!m.domain?(on?"מופעל, אבל המיילים עדיין יגיעו רק אליך: כדי שייצאו לספקים ולארגונים, צריך לאמת את הדומיין noyaglobal.com ב־Resend.":"כבוי: כל מייל מגיע רק אליך, עם שורה שאומרת למי הוא היה נשלח. כדי להפעיל צריך גם לאמת את הדומיין noyaglobal.com ב־Resend.")
+    :on?"פועל: ההזמנות יוצאות לספקים, והרשימות יוצאות לאנשי הקשר בארגונים. עותק של הכול מגיע אליך.":"כבוי: כל מייל מגיע רק אליך, עם שורה שאומרת למי הוא היה נשלח, וההזמנה לניהול נכנסת כתרגול."};
+  liveTxt();P$("#sLive").onchange=e=>{if(e.target.checked&&!confirm("להפעיל שליחה אמיתית? מעכשיו ההזמנות ייצאו לספקים במייל, ורשימות מי שלא בחר ייצאו לארגונים."))e.target.checked=false;liveTxt()};
+  const list=()=>{P$("#sList").innerHTML=s.suppliers.length?s.suppliers.map((x,i)=>`<div class="srow" data-i="${i}">
+      <label class="field"><span>שם הספק</span><input data-k="name" value="${esc(x.name||"")}"></label>
+      <label class="field"><span>איש קשר</span><input data-k="contact" value="${esc(x.contact||"")}"></label>
+      <label class="field"><span>מייל להזמנות</span><input data-k="email" type="email" dir="ltr" value="${esc(x.email||"")}"></label>
+      <label class="field"><span>טלפון</span><input data-k="phone" inputmode="tel" dir="ltr" value="${esc(x.phone||"")}"></label>
+      <button class="btn ghost srm" type="button" data-rm="${i}" aria-label="להסיר את הספק">להסיר</button></div>`).join(""):`<p class="small">עוד אין ספקים. כל המתנות יוצאות מנויה.</p>`};
+  const assign=()=>{const sups=s.suppliers.filter(x=>x.name);
+    P$("#sAssign").innerHTML=s.items.map(it=>{const a=s.assign[it.id]||{},mode=a.all?"all:"+a.all:Object.keys(a).length||MIX.has(it.id)?"mix":"";
+      return `<div class="aitem" data-item="${esc(it.id)}"><div class="rowh"><b>${esc(it.name)}</b><select data-mode aria-label="מי שולח את ${esc(it.name)}">
+        <option value="">נויה שולחת הכול</option>${sups.map(x=>`<option value="all:${esc(x.id)}" ${mode==="all:"+x.id?"selected":""}>${esc(x.name)} שולח הכול</option>`).join("")}
+        ${sups.length&&it.parts.length>1?`<option value="mix" ${mode==="mix"?"selected":""}>משולב: לפי פריט</option>`:""}</select></div>
+        ${mode==="mix"?`<div class="parts">${it.parts.map((t,i)=>`<label><span>${esc(t)}</span><select data-part="${i}"><option value="">נויה</option>${sups.map(x=>`<option value="${esc(x.id)}" ${a[i]===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`).join("")}</div>`:""}</div>`}).join("")};
+  list();assign();
+  P$("#sAdd").onclick=()=>{s.suppliers.push({id:supId(),name:"",contact:"",email:"",phone:""});list();const r=P$("#sList .srow:last-child input");r&&r.focus()};
+  P$("#sList").addEventListener("input",e=>{const r=e.target.closest(".srow");if(!r)return;s.suppliers[+r.dataset.i][e.target.dataset.k]=e.target.value});
+  P$("#sList").addEventListener("change",e=>{if(e.target.dataset.k==="name")assign()});
+  P$("#sList").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;const x=s.suppliers[+b.dataset.rm];
+    if(x.name&&!confirm(`להסיר את ${x.name}? המתנות שלו יחזרו לנויה.`))return;s.suppliers.splice(+b.dataset.rm,1);
+    for(const k of Object.keys(s.assign)){const a=s.assign[k];for(const j of Object.keys(a))if(a[j]===x.id)delete a[j];if(!Object.keys(a).length)delete s.assign[k]}list();assign()});
+  P$("#sAssign").addEventListener("change",e=>{const box=e.target.closest("[data-item]");if(!box)return;const id=box.dataset.item;
+    if(e.target.matches("[data-mode]")){const v=e.target.value;MIX.delete(id);if(!v)delete s.assign[id];else if(v.startsWith("all:"))s.assign[id]={all:v.slice(4)};else{s.assign[id]={};MIX.add(id)}assign();return}
+    if(e.target.matches("[data-part]")){const a=s.assign[id]||(s.assign[id]={});if(e.target.value)a[e.target.dataset.part]=e.target.value;else delete a[e.target.dataset.part]}});
+  P$("#sSave").onclick=async()=>{const bad=s.suppliers.find(x=>x.name&&x.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.email.trim()));
+    if(bad){P$("#sErr").textContent=`המייל של ${bad.name} לא נראה תקין.`;return}
+    const help=P$("#sHelp").value.trim();if(help&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(help)){P$("#sErr").textContent="המייל לפניות לא נראה תקין.";return}
+    const noMail=s.suppliers.filter(x=>x.name&&!x.email.trim());
+    P$("#sErr").textContent="שומר…";
+    try{const r=await api("settings",{body:{suppliers:s.suppliers.filter(x=>x.name.trim()),assign:s.assign,help,live:P$("#sLive").checked}});
+      SUP={...SUP,...r};toast("נשמר");drawSup();if(noMail.length)P$("#sErr").textContent=`נשמר. חסר מייל ל${noMail.map(x=>x.name).join(", ")}, אז ההזמנות שלהם יגיעו רק אליך.`}
+    catch(e){P$("#sErr").textContent=e.message}}}
+
 let DCAMP="";
 async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove());
   const hd=P$("#pt-dash .phead");
@@ -1140,7 +1251,8 @@ async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove
       dl.innerHTML=`<div><span class="small">הקישור לעובדים</span><div class="copyrow"><input readonly value="${esc(el)}"><button class="btn ghost" data-cp="${esc(el)}">להעתיק</button><a class="btn ghost" href="${esc(el)}" target="_blank" rel="noopener">לפתוח</a></div></div>
         ${ml?`<div><span class="small">הקישור לוועד או לחברה, לצפייה בהתקדמות</span><div class="copyrow"><input readonly value="${esc(ml)}"><button class="btn ghost" data-cp="${esc(ml)}">להעתיק</button></div></div>`:""}`;
       dl.onclick=e=>{const b=e.target.closest("[data-cp]");if(!b)return;const done=()=>toast("הקישור הועתק");
-        if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.cp).then(done,()=>{b.previousElementSibling.select();document.execCommand("copy");done()});else{b.previousElementSibling.select();document.execCommand("copy");done()}}}
+        if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.cp).then(done,()=>{b.previousElementSibling.select();document.execCommand("copy");done()});else{b.previousElementSibling.select();document.execCommand("copy");done()}}
+      shipBox(s,slug,dl)}
     P$("#remind").onclick=()=>openLayer(`<div class="sheet" role="dialog" aria-modal="true" aria-label="תזכורת"><button class="close" data-close aria-label="סגירה">×</button><div class="share">
       <h2>תזכורת למי שלא בחר.</h2><p class="small" style="font-size:16px">מורידים את הרשימה ושולחים את התזכורת מהמערכת שלכם, ב־SMS או בוואטסאפ.</p>
       <div class="phone" style="min-height:0;margin:14px 0"><div class="bubble">${esc(`תזכורת: עוד לא בחרת את המתנה.\nהבחירה נסגרת ב־${fmtDate(c.close)}. נכנסים עם מספר העובד מהתלוש.\n${location.origin}/g/${slug}\n${c.sig||c.org}`)}</div></div>
