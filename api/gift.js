@@ -89,8 +89,10 @@ async function findCampaign(slug) {
 const readEmps = camp => cached("emp:" + camp.dir, 60000, async () => (await readSealed(camp.dir + "/emp.txt", 30000)) || {});
 const orderPath = (camp, e) => `${camp.dir}/o/${e}.txt`;
 const heartPath = (camp, e) => `${camp.dir}/h/${e}.txt`;
-const empKey = (camp, emp) => hmac("emp", camp.id + ":" + String(emp).trim().toLowerCase());
-const pinKey = (camp, emp, pin) => hmac("pin", camp.id + ":" + String(emp).trim().toLowerCase() + ":" + String(pin).trim());
+/* Excel drops leading zeros (0042 → 42), so campaigns made from now on (nz) compare numbers without them */
+const nz0 = (camp, v) => { const t = String(v).trim().toLowerCase(); return camp.nz && /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, "") : t; };
+const empKey = (camp, emp) => hmac("emp", camp.id + ":" + nz0(camp, emp));
+const pinKey = (camp, emp, pin) => hmac("pin", camp.id + ":" + nz0(camp, emp) + ":" + (camp.nz ? nz0(camp, pin) : String(pin).trim()));
 const isOpen = c => c.status === "open" && (!c.close || Date.now() <= new Date(c.close + "T23:59:59+02:00").getTime());
 
 /* ---------- catalogue and stock ---------- */
@@ -169,7 +171,7 @@ function normPick(x) {
 }
 const isNoPrice = c => c.pick?.mode === "noprice";
 const pubCamp = c => ({ slug: c.slug, org: c.org, orgType: c.orgType, logo: c.logo || "", sig: c.sig || "", event: c.event, close: c.close, status: c.status,
-  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null, pick: c.pick || { mode: "price" } });
+  open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null, pick: c.pick || { mode: "price" }, fallback: c.fallback || null });
 const orderNo = (camp, e) => "NG-" + parseInt(hmac("no", camp.id + e).replace(/[^0-9a-f]/gi, "").slice(0, 8) || "1", 16).toString().slice(-6).padStart(6, "0");
 
 async function empView(camp, e, emp) {
@@ -237,7 +239,7 @@ async function createCampaign(body) {
     sig: clip(c.sig, 120), event: clip(c.event, 80), open: clip(c.open, 10), close: clip(c.close, 10), status: "draft",
     sections: (Array.isArray(c.sections) ? c.sections : ["box", "gift", "home"]).filter(x => ["box", "gift", "home", "donate"].includes(x)),
     delivery: { home: c.delivery?.home !== false, office: !!c.delivery?.office }, offices: (c.offices || []).map(x => clip(x, 80)).filter(Boolean).slice(0, 50),
-    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), contact: { name: clip(c.contact?.name, 60), email: okMail(c.contact?.email) ? clip(c.contact.email, 120) : "" }, remindDays: Math.max(0, Math.min(14, Number(c.remindDays ?? 3) || 0)), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, pick: normPick(c.pick), mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString()
+    donateTo: clip(c.donateTo, 80), sms: clip(c.sms, 600), contact: { name: clip(c.contact?.name, 60), email: okMail(c.contact?.email) ? clip(c.contact.email, 120) : "" }, remindDays: Math.max(0, Math.min(14, Number(c.remindDays ?? 3) || 0)), intro: c.intro && c.intro.on ? { on: true, text: clip(c.intro.text, 40) || "חג שמח." } : null, pick: normPick(c.pick), mgr: crypto.randomBytes(12).toString("base64url"), created: new Date().toISOString(), nz: true
   };
   const emps = {}, groups = {}; let dup = 0, bad = 0;
   for (const r of rows) {
@@ -250,6 +252,23 @@ async function createCampaign(body) {
     groups[grp] = (groups[grp] || 0) + 1;
   }
   if (!Object.keys(emps).length) return { error: "אף שורה ברשימה לא שלמה (צריך מספר עובד, קוד ותקציב)." };
+  { // default gift for whoever doesn't choose by closing: one per group, sent to the office
+    const cat = await giftCatalog(), byId = Object.fromEntries(cat.map(p => [p.id, p])), fb = {};
+    for (const [g, id0] of Object.entries(c.fallback && typeof c.fallback.by === "object" ? c.fallback.by : {}).slice(0, 100)) {
+      const id = clip(id0, 20), p = byId[id], grp = clip(g, 40);
+      if (!p || !camp.sections.includes(p.g) || !groups[grp]) continue;
+      if (!isNoPrice(camp) && Object.values(emps).some(x => x.g === grp && x.b < p.price)) return { error: `מתנת ברירת המחדל של ${grp} יקרה מהתקציב שלה.` };
+      fb[grp] = id;
+    }
+    camp.fallback = Object.keys(fb).length ? { by: fb } : null;
+    if (camp.fallback && !camp.offices.length) return { error: "למתנת ברירת המחדל צריך כתובת משרד." };
+  }
+  if (!isNoPrice(camp)) { // a budget that fits no gift leaves those employees stuck
+    const ps = (await giftCatalog()).filter(p => camp.sections.includes(p.g) && p.price > 0).map(p => p.price);
+    const mn = ps.length ? Math.min(...ps) : 0;
+    const low = [...new Set(Object.values(emps).filter(x => x.b < mn).map(x => x.g))];
+    if (mn && low.length) return { error: `אין אף מתנה בתקציב של ${low.join(", ")}. המתנה הזולה עולה ${mn} ₪. אפשר להעלות את התקציב, או לבחור "בלי מחירים".` };
+  }
   await write(dir + "/emp.txt", seal(emps));
   await write(dir + "/campaign.txt", seal(camp));
   ix.list.push({ slug, dir, org: camp.org, event: camp.event, created: camp.created });
@@ -396,7 +415,10 @@ async function buildClose(camp) {
   const [emps, orders, cat, s] = await Promise.all([readEmps(camp), allOrders(camp), giftCatalog(), readSettings()]);
   const by = Object.fromEntries(cat.map(p => [p.id, p])), supOf = Object.fromEntries(s.suppliers.map(x => [x.id, x]));
   const sup = {}, noyaRows = [], all = [], noyaCount = {};
-  for (const o of orders.sort((a, b) => String(a.no).localeCompare(String(b.no)))) {
+  const chosen = new Set(orders.map(o => o.e)), fbBy = camp.fallback?.by || {};
+  const fbOrders = Object.entries(emps).filter(([e, x]) => !chosen.has(e) && by[fbBy[x.g]])
+    .map(([e, x]) => ({ e, no: orderNo(camp, e), items: [{ id: fbBy[x.g], eng: "" }], ship: { type: "office", office: (camp.offices || [])[0] || "" }, fallback: true }));
+  for (const o of [...orders, ...fbOrders].sort((a, b) => String(a.no).localeCompare(String(b.no)))) {
     const x = emps[o.e] || {};
     if (o.onlyDonate) { all.push([o.no, x.x || "", x.n || "", "", "", "", "", "", "", "", "", "", "", "", "", "כל התקציב לתרומה"]); continue; }
     // one delivery per employee: everything one sender ships to this employee goes on one row
@@ -409,22 +431,21 @@ async function buildClose(camp) {
         d.gifts.push(p.name); d.parts.push(parts.join(" + ")); if (l.eng) d.eng.push(l.eng); g.count[p.name] = (g.count[p.name] || 0) + 1;
       }
       if (sp.noya.length) { nd.gifts.push(p.name); nd.parts.push(sp.noya.join(" + ")); if (l.eng) nd.eng.push(l.eng); nd.boxes++; nd.gross += p.price || 0; if (supNames) nd.mixed = true; noyaCount[p.id] = (noyaCount[p.id] || 0) + 1; }
-      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : "", o.pay?.extra ? `${o.pay.extra} ₪ בניכוי מהשכר` : ""]);
+      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : "", o.pay?.extra ? `${o.pay.extra} ₪ בניכוי מהשכר` : "", o.fallback ? "לא בחר, מתנת ברירת מחדל" : ""]);
     }
     if (nd.boxes) noyaRows.push(nd);
     for (const [sid, d] of Object.entries(sd)) sup[sid].rows.push([o.no, ...shipCols(o, x), d.gifts.join(" + "), d.parts.join(" | "), d.eng.join(" | "), d.gifts.length]);
   }
-  const chosen = new Set(orders.map(o => o.e));
-  const notChosen = Object.entries(emps).filter(([e]) => !chosen.has(e)).map(([, x]) => [x.x, x.n, x.g, x.ph || ""]);
+  const notChosen = Object.entries(emps).filter(([e]) => !chosen.has(e)).map(([, x]) => [x.x, x.n, x.g, x.ph || "", by[fbBy[x.g]] ? by[fbBy[x.g]].name + ", למשרד" : ""]);
   const ded = orders.filter(o => o.pay?.mode === "payroll" && o.pay.extra > 0).map(o => { const x = emps[o.e] || {}; return [x.x || "", x.n || "", x.g || "", (o.items || []).map(l => by[l.id]?.name || l.id).join(" + "), o.pay.extra, String(o.pay.consent || "").slice(0, 10)]; });
-  const billGross = orders.filter(o => !o.onlyDonate).reduce((a, o) => a + (o.items || []).reduce((t, l) => t + (by[l.id]?.price || 0), 0), 0);
-  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, ded, billGross, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
+  const billGross = [...orders, ...fbOrders].filter(o => !o.onlyDonate).reduce((a, o) => a + (o.items || []).reduce((t, l) => t + (by[l.id]?.price || 0), 0), 0);
+  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, ded, billGross, fallback: fbOrders.length, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
 }
 const FILES = {
   sup: (b, sid) => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "מה הספק שולח", "חריטה", "כמות"], ...b.sup[sid].rows], "הזמנה"),
   noya: b => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "פריטים מנויה", "חריטה", "כמות מארזים"], ...b.noyaRows.map(r => [r.o.no, ...shipCols(r.o, r.x), r.gifts.join(" + "), r.parts.join(" | "), r.eng.join(" | "), r.boxes])], "נויה"),
-  all: b => xlsx([["מספר בחירה", "מספר עובד", ...SHIP_HEAD, "מתנה", "נויה שולחת", "ספק שולח", "חריטה", "תרומה", "תוספת שדרוג"], ...b.all], "כל הבחירות"),
-  not: b => xlsx([["מספר עובד", "שם", "קבוצה", "נייד"], ...b.notChosen], "לא בחרו"),
+  all: b => xlsx([["מספר בחירה", "מספר עובד", ...SHIP_HEAD, "מתנה", "נויה שולחת", "ספק שולח", "חריטה", "תרומה", "תוספת שדרוג", "הערה"], ...b.all], "כל הבחירות"),
+  not: b => xlsx([["מספר עובד", "שם", "קבוצה", "נייד", "מתנת ברירת מחדל"], ...b.notChosen], "לא בחרו"),
   ded: b => xlsx([["מספר עובד", "שם", "קבוצה", "מתנה", "סכום לניכוי (₪, כולל מע״מ)", "העובד אישר בתאריך"], ...b.ded], "ניכויים")
 };
 const fileName = (camp, k, sname) => `${{ sup: "הזמנה-" + (sname || "ספק"), noya: "משלוחים-מנויה", all: "כל-הבחירות", not: "לא-בחרו", ded: "ניכויים-מהשכר" }[k]}-${camp.slug}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, "-");
@@ -480,7 +501,7 @@ async function closeOut(camp, { base, again = false } = {}) {
   // the organization: who did not choose (only if someone did not)
   out.org = prev.org?.ok && !again ? prev.org : !b.notChosen.length ? { ok: true, none: true } : !okMail(camp.contact?.email) ? { ok: false, error: "אין מייל של איש קשר בארגון" }
     : await sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: הבחירה נסגרה, ${b.notChosen.length.toLocaleString("he-IL")} עובדים לא בחרו`,
-      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרה ב־${fmtIl(camp.close)}.</p><p><b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים בחרו מתנה. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שלא בחרו.</p><p>המתנות של מי שבחר כבר בדרך לאריזה ולמשלוח.</p><p>תודה,<br>נויה במתנה</p>`,
+      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרה ב־${fmtIl(camp.close)}.</p><p><b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים בחרו מתנה. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שלא בחרו.</p>${b.fallback ? `<p><b>${b.fallback.toLocaleString("he-IL")}</b> מהם יקבלו את מתנת ברירת המחדל שבחרתם, למשרד: ${escM((camp.offices || [])[0] || "")}. ברשימה מופיע מה כל אחד מקבל.</p>` : ""}<p>המתנות של מי שבחר כבר בדרך לאריזה ולמשלוח.</p><p>תודה,<br>נויה במתנה</p>`,
       files: [{ name: fileName(camp, "not"), data: files.not }] });
   // payslip deductions for upgrades: the organization deducts them itself
   out.ded = !b.ded.length ? { ok: true, none: true } : prev.ded?.ok && !again ? prev.ded : !okMail(camp.contact?.email) ? { ok: false, error: "אין מייל של איש קשר בארגון" }
@@ -495,7 +516,7 @@ async function closeOut(camp, { base, again = false } = {}) {
       <p><b>המשלוחים מנויה:</b> ${b.noyaRows.length.toLocaleString("he-IL")} ${out.noya.ok ? (out.noya.skipped ? "" : `· נכנסו לניהול כהזמנה ${escM(out.noya.ref)}${test ? " (הזמנת תרגול)" : ""}, ממתינה לאישור שלך`) : "· ✗ לא נכנסו לניהול: " + escM(out.noya.error)}</p>
       ${b.ded.length ? `<p><b>ניכויים מהשכר על שדרוג:</b> ${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"}, ${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪ ${out.ded.ok ? (out.ded.real ? "· הדוח נשלח לארגון" : "· הדוח נשלח אליך בלבד (בדיקה)") : "· ✗ לא נשלח לארגון: " + escM(out.ded.error || "")}</p>` : ""}
       ${b.ded.length ? `<p><b>לחיוב החברה:</b> כל המתנות שנבחרו ${b.billGross.toLocaleString("he-IL")} ₪ כולל מע״מ. מתוך הסכום הזה, תוספות שדרוג של ${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪ שהחברה מנכה מהתלוש של העובדים.</p>` : ""}
-      <p><b>מי שלא בחר:</b> ${b.notChosen.length.toLocaleString("he-IL")} ${b.notChosen.length ? (out.org.ok ? (out.org.real ? "· הרשימה נשלחה לארגון" : "· הרשימה נשלחה אליך בלבד (בדיקה)") : "· ✗ לא נשלחה לארגון: " + escM(out.org.error)) : ""}</p>
+      <p><b>מי שלא בחר:</b> ${b.notChosen.length.toLocaleString("he-IL")}${b.fallback ? ` (${b.fallback.toLocaleString("he-IL")} מקבלים מתנת ברירת מחדל למשרד)` : ""} ${b.notChosen.length ? (out.org.ok ? (out.org.real ? "· הרשימה נשלחה לארגון" : "· הרשימה נשלחה אליך בלבד (בדיקה)") : "· ✗ לא נשלחה לארגון: " + escM(out.org.error)) : ""}</p>
       ${test ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px">השליחה לספקים ולארגונים עוד לא מופעלת, אז שום מייל לא יצא אליהם. מפעילים אותה בבונה ← אתרי מתנות לעובדים ← ספקים ושליחה.</p>` : ""}
       <p>הקבצים מצורפים.</p>`,
     files: [{ name: fileName(camp, "all"), data: files.all }, ...(b.ded.length ? [{ name: fileName(camp, "ded"), data: FILES.ded(b) }] : []), { name: fileName(camp, "noya"), data: files.noya }, ...Object.keys(b.sup).map(sid => ({ name: fileName(camp, "sup", b.supOf[sid].name), data: FILES.sup(b, sid) })), ...(b.notChosen.length ? [{ name: fileName(camp, "not"), data: files.not }] : [])] });
@@ -508,7 +529,7 @@ async function remindOrg(camp) {
   const b = await buildClose(camp); if (!b.notChosen.length) return { ok: true, none: true };
   if (!okMail(camp.contact?.email)) return { ok: false, error: "אין מייל של איש קשר בארגון" };
   return sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: עוד ${b.notChosen.length.toLocaleString("he-IL")} עובדים לא בחרו מתנה`,
-    html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרת ב־<b>${fmtIl(camp.close)}</b>.</p><p>עד עכשיו בחרו <b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שעוד לא בחרו, כדי שתוכלו להזכיר להם.</p><p>תודה,<br>נויה במתנה</p>`,
+    html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>הבחירה במתנות של ${escM(camp.org)} נסגרת ב־<b>${fmtIl(camp.close)}</b>.</p><p>עד עכשיו בחרו <b>${b.chosen.toLocaleString("he-IL")}</b> מתוך <b>${b.total.toLocaleString("he-IL")}</b> עובדים. מצורפת רשימת <b>${b.notChosen.length.toLocaleString("he-IL")}</b> העובדים שעוד לא בחרו, כדי שתוכלו להזכיר להם.</p>${camp.fallback ? "<p>מי שלא יבחר עד הסגירה יקבל את מתנת ברירת המחדל למשרד.</p>" : ""}<p>תודה,<br>נויה במתנה</p>`,
     files: [{ name: fileName(camp, "not"), data: FILES.not(b) }] });
 }
 
@@ -706,7 +727,7 @@ export default async function handler(req, res) {
     if (a === "preview" && req.method === "GET") {   // what the closing day will send, without sending
       const camp = await findCampaign(slug); if (!camp) { res.status(404).json({ error: "לא מצאנו את האירוע." }); return; }
       const b = await buildClose(camp);
-      res.status(200).json({ ok: true, live: !!b.s.live, mail: mailState(), chosen: b.chosen, total: b.total, notChosen: b.notChosen.length, noya: b.noyaRows.length, noyaBoxes: Object.values(b.noyaCount).reduce((a, n) => a + n, 0), noyaCount: Object.entries(b.noyaCount).map(([id, n]) => ({ name: b.by[id]?.name || id, n })),
+      res.status(200).json({ ok: true, live: !!b.s.live, mail: mailState(), chosen: b.chosen, total: b.total, notChosen: b.notChosen.length, fallback: b.fallback, noya: b.noyaRows.length, noyaBoxes: Object.values(b.noyaCount).reduce((a, n) => a + n, 0), noyaCount: Object.entries(b.noyaCount).map(([id, n]) => ({ name: b.by[id]?.name || id, n })),
         sup: Object.entries(b.sup).map(([id, g]) => ({ id, name: b.supOf[id].name, email: b.supOf[id].email, n: g.rows.length, count: g.count })), contact: camp.contact || null, out: camp.out || null }); return;
     }
     if (a === "closeout" && req.method === "POST") {
