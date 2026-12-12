@@ -398,6 +398,8 @@ header.bar .x img{max-height:22px}
 #intro .isub .iso{height:30px;width:auto}
 #intro .isub .isn{width:32px;height:32px;border-radius:8px}
 #intro .isub span{color:#f5f5f7;font-weight:600;font-size:18px}
+#login.branded .lhead{justify-content:center;padding-top:30px}
+#login.branded .clientlogo img{max-height:46px!important}
 </style>
 </head>
 <body>
@@ -997,8 +999,8 @@ function demoBrand(b){
   const NOYA_ICON="/img/icon-180.png";
   const cb=document.createElement("div");cb.className="cobar wrap";cb.innerHTML=`<img class="cbo" src="${b.mark}" alt="${esc(b.org)}"><span class="cbx">&amp;</span><span class="cbn"><img src="${NOYA_ICON}" alt=""><span class="brand">נויה <span>במתנה</span></span></span>`;
   const sh=$(".shead");sh&&sh.before(cb);
-  const lb=$("#login .lhead .brand");if(lb){const im=new Image();im.src=NOYA_ICON;im.alt="";im.className="nicon";lb.prepend(im)}
-  $("#introSub").innerHTML=`<img src="${b.markW}" alt="${esc(b.org)}" class="iso"><b>&amp;</b><img src="${NOYA_ICON}" alt="" class="isn"><span>נויה במתנה</span>`;
+  const lb=$("#login .lhead .brand");if(lb)lb.remove();
+  $("#introSub").remove();
   const ls=document.createElementNS("http://www.w3.org/2000/svg","svg");ls.setAttribute("class","lstalks");ls.setAttribute("viewBox","0 0 1200 400");ls.setAttribute("preserveAspectRatio","xMidYMax slice");ls.setAttribute("aria-hidden","true");
   const wv=$("#login .waves");wv&&wv.after(ls);stalksSVG(ls,12,.8,false);
   const it=$("#intro");$("#introLogo").src=b.full;$("#introLogo").alt=b.org;
