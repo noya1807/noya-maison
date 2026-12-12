@@ -167,16 +167,27 @@ function normPick(x) {
   const ids = a => [...new Set((Array.isArray(a) ? a : []).map(i => clip(i, 20)).filter(Boolean))].slice(0, 200);
   if (!x || x.mode !== "noprice") return { mode: "price" };
   const up = {}; for (const [id, v] of Object.entries(x.up && typeof x.up === "object" ? x.up : {}).slice(0, 200)) { const n = Math.round(Number(v)); if (clip(id, 20) && n > 0 && n < 100000) up[clip(id, 20)] = n; }
+  if (x.byBudget) return { mode: "noprice", byBudget: true, one: [], pair: [], up: {}, pay: "payroll" };
   return { mode: "noprice", one: ids(x.one), pair: ids(x.pair), up, pay: "payroll" };
 }
 const isNoPrice = c => c.pick?.mode === "noprice";
+const isByBudget = c => isNoPrice(c) && !!c.pick.byBudget;
+/* by budget: every gift in the sections; what fits the employee's budget is free, every dearer gift costs only the difference */
+function empPick(camp, b, cat) {
+  if (!isByBudget(camp)) return camp.pick;
+  const ps = cat.filter(p => (camp.sections || []).includes(p.g) && p.price > 0 && p.stock > 0);
+  const one = ps.filter(p => p.price <= b).sort((x, y) => x.price - y.price).map(p => p.id);
+  const up = {}; ps.filter(p => p.price > b).sort((x, y) => x.price - y.price).forEach(p => { up[p.id] = Math.round(p.price - b); });
+  return { mode: "noprice", byBudget: true, one, pair: [], up, pay: "payroll" };
+}
 const pubCamp = c => ({ slug: c.slug, org: c.org, orgType: c.orgType, logo: c.logo || "", sig: c.sig || "", event: c.event, close: c.close, status: c.status,
   open: isOpen(c), sections: c.sections, delivery: c.delivery, offices: c.offices || [], donateTo: c.donateTo || "", intro: c.intro || null, pick: c.pick || { mode: "price" }, fallback: c.fallback || null });
 const orderNo = (camp, e) => "NG-" + parseInt(hmac("no", camp.id + e).replace(/[^0-9a-f]/gi, "").slice(0, 8) || "1", 16).toString().slice(-6).padStart(6, "0");
 
 async function empView(camp, e, emp) {
   const [ord, h] = await Promise.all([readSealed(orderPath(camp, e), 1000).catch(() => null), readSealed(heartPath(camp, e), 1000).catch(() => null)]);
-  return { name: first(emp.n), budget: emp.b, group: emp.g, order: ord ? { no: ord.no, items: ord.items, donateRest: ord.donateRest, onlyDonate: ord.onlyDonate, ship: ord.ship, at: ord.at, tier: ord.tier || "", pay: ord.pay || null } : null, hearts: h?.ids || [] };
+  const pick = isByBudget(camp) ? empPick(camp, emp.b, withStock(await giftCatalog(), await liveStock())) : undefined;
+  return { ...(pick ? { pick } : {}), name: first(emp.n), budget: emp.b, group: emp.g, order: ord ? { no: ord.no, items: ord.items, donateRest: ord.donateRest, onlyDonate: ord.onlyDonate, ship: ord.ship, at: ord.at, tier: ord.tier || "", pay: ord.pay || null } : null, hearts: h?.ids || [] };
 }
 
 function validateOrder(body, camp, emp, cat) {
@@ -193,7 +204,7 @@ function validateOrder(body, camp, emp, cat) {
   }
   let cost = items.reduce((s, l) => s + by[l.id].price + (l.eng ? ENGRAVE : 0), 0), tier = "", pay = null;
   if (isNoPrice(camp) && !onlyDonate) {
-    const P = camp.pick; tier = ["one", "pair", "up"].includes(body.tier) ? body.tier : "";
+    const P = isByBudget(camp) ? empPick(camp, emp.b, Object.values(by)) : camp.pick; tier = ["one", "pair", "up"].includes(body.tier) ? body.tier : "";
     const inTier = id => tier === "up" ? id in P.up : (P[tier] || []).includes(id);
     if (!tier || !items.every(l => inTier(l.id))) return { error: "הבחירה לא מתאימה לאפשרויות באירוע הזה. כדאי לרענן את הדף." };
     const want = tier === "pair" ? 2 : 1;
@@ -257,17 +268,17 @@ async function createCampaign(body) {
     for (const [g, id0] of Object.entries(c.fallback && typeof c.fallback.by === "object" ? c.fallback.by : {}).slice(0, 100)) {
       const id = clip(id0, 20), p = byId[id], grp = clip(g, 40);
       if (!p || !camp.sections.includes(p.g) || !groups[grp]) continue;
-      if (!isNoPrice(camp) && Object.values(emps).some(x => x.g === grp && x.b < p.price)) return { error: `מתנת ברירת המחדל של ${grp} יקרה מהתקציב שלה.` };
+      if ((!isNoPrice(camp) || isByBudget(camp)) && Object.values(emps).some(x => x.g === grp && x.b < p.price)) return { error: `מתנת ברירת המחדל של ${grp} יקרה מהתקציב שלה.` };
       fb[grp] = id;
     }
     camp.fallback = Object.keys(fb).length ? { by: fb } : null;
     if (camp.fallback && !camp.offices.length) return { error: "למתנת ברירת המחדל צריך כתובת משרד." };
   }
-  if (!isNoPrice(camp)) { // a budget that fits no gift leaves those employees stuck
+  if (!isNoPrice(camp) || isByBudget(camp)) { // a budget that fits no gift leaves those employees stuck
     const ps = (await giftCatalog()).filter(p => camp.sections.includes(p.g) && p.price > 0).map(p => p.price);
     const mn = ps.length ? Math.min(...ps) : 0;
     const low = [...new Set(Object.values(emps).filter(x => x.b < mn).map(x => x.g))];
-    if (mn && low.length) return { error: `אין אף מתנה בתקציב של ${low.join(", ")}. המתנה הזולה עולה ${mn} ₪. אפשר להעלות את התקציב, או לבחור "בלי מחירים".` };
+    if (mn && low.length) return { error: `אין אף מתנה בתקציב של ${low.join(", ")}. המתנה הזולה עולה ${mn} ₪. אפשר להעלות את התקציב${isByBudget(camp) ? "" : `, או לבחור "בלי מחירים"`}.` };
   }
   await write(dir + "/emp.txt", seal(emps));
   await write(dir + "/campaign.txt", seal(camp));
