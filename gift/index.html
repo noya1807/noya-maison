@@ -932,7 +932,7 @@ wGo(0);
 if(location.hash==="#portal")openPortal();
 
 /* resume */
-try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&s.emp&&EMP[s.emp]&&location.hash!=="#portal")login(s.emp,false)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("noyaGift")||"{}");if(!LIVE_SLUG&&!QS.get("b")&&s.emp&&EMP[s.emp]&&location.hash!=="#portal")login(s.emp,false)}catch(e){}
 /* ===== live mode: the real site on the builder's server (/g/<event>) ===== */
 async function api(a,opt){opt=opt||{};const r=await fetch(API+"?a="+a+(opt.q||""),opt.body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(opt.body),credentials:"same-origin"}:{credentials:"same-origin"});
   let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||"משהו השתבש. אפשר לנסות שוב בעוד רגע.");er.status=r.status;throw er}return j}
