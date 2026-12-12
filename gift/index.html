@@ -334,7 +334,7 @@ h1,h2,h3,.lcard h1,#welcome h1,.co h1,.done h1,.phead h1,.wpane h2,.pd h2,.kpi b
 .ahead span{color:var(--sub)}
 #s-box{padding-top:8px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px;max-width:1440px;margin:0 auto}
-@media(max-width:833px){.tiles{grid-template-columns:minmax(0,1fr);padding:0}}
+@media(max-width:833px){.tiles{gap:8px;padding:0 8px}}
 .tile{grid-column:1/-1;position:relative;background:var(--card);text-align:center;padding:56px 24px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden;min-height:580px}
 .tile.half{grid-column:auto;padding-top:48px}
 .tile.dark{background:#000;color:#f5f5f7}
@@ -357,7 +357,11 @@ h1,h2,h3,.lcard h1,#welcome h1,.co h1,.done h1,.phead h1,.wpane h2,.pd h2,.kpi b
 .tile .fam{justify-content:center;margin-top:10px}
 .tile .heart{top:14px;inset-inline-start:14px}
 .tile.out .timg img{opacity:.5}
-@media(max-width:833px){.tile,.tile.half{min-height:0;padding-top:44px}.tile .timg{margin-top:26px}}
+@media(max-width:833px){.tile,.tile.half{min-height:0;padding:26px 8px 0;border-radius:18px}.tile .timg{margin-top:16px}
+.tile .eb{font-size:11px;margin-bottom:4px}.tile.half h2{font-size:clamp(17px,4.9vw,24px);line-height:1.15;letter-spacing:-.01em;min-height:2.3em;display:flex;align-items:center}
+.tile .tp{font-size:12.5px;margin-top:6px}.tile .tb{flex-direction:column;gap:8px;margin-top:12px;width:100%;align-items:center}
+.tile .tb .btn{min-width:0;width:min(100%,150px);min-height:36px;font-size:14px;padding:0 10px}
+.timg img{border-radius:12px 12px 0 0}.tdon{font-size:11px;padding:8px 4px 10px;line-height:1.3}.tile .heart{top:8px;inset-inline-start:8px}}
 /* what's included row, like "The Apple Store difference" */
 #s-why{padding-top:56px}
 .why{max-width:1024px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:18px;scrollbar-width:none}
@@ -527,8 +531,8 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
     <h2 class="ahead wrap">מארזי נויה. <span>מעוצבים ונארזים ביד, כל אחד מוכן לתת.</span></h2>
     <div class="tiles" id="shelf" aria-label="מארזים"></div>
   </section>
-  <section class="sec wrap" id="s-gift"><div class="sechead"><div><h2>מתנות מוכנות.</h2><p>מארזים ממותגים שמגיעים באריזת מתנה.</p></div></div><div class="grid" id="g-gift"></div></section>
-  <section class="sec wrap" id="s-home"><div class="sechead"><div><h2>לבית ולמטבח.</h2><p>אפשר לשלב כמה יחד עד גובה התקציב.</p></div></div><div class="grid" id="g-home"></div></section>
+  <section class="sec wrap" id="s-gift"><div class="sechead"><div><h2>מתנות מוכנות.</h2><p>מארזים ממותגים שמגיעים באריזת מתנה.</p></div></div><div class="tiles" id="g-gift"></div></section>
+  <section class="sec wrap" id="s-home"><div class="sechead"><div><h2>לבית ולמטבח.</h2><p>אפשר לשלב כמה יחד עד גובה התקציב.</p></div></div><div class="tiles" id="g-home"></div></section>
   <section class="sec wrap" id="s-more"><div class="duo">
     <div class="big" id="s-card"><span class="soon">בקרוב</span><h3>תו שי.</h3><p>תו קנייה לרשתות מובילות, לבחירה במקום מוצר.</p></div>
     <div class="big" id="s-donate"><h3>לתרום את המתנה.</h3><p>שווי המתנה עובר לעמותה שהחברה בחרה, ונשלח אליך אישור.</p><button class="btn sec" id="donateBtn" style="width:max-content">לבחור בתרומה</button></div>
@@ -725,7 +729,7 @@ function card(p,big){const out=p.stock<=0;
    <div class="foot"><div><div class="price">${ils(p.price)}</div>${stockTag(p)}</div>
    <button class="btn${inBag(p.id)?" ghost":""}" data-open="${p.id}">${inBag(p.id)?"נבחר":"לפרטים"}</button></div></article>`}
 const inBag=id=>st.bag.some(b=>b.id===id);
-function tile(p,i){const out=p.stock<=0,dark=i%4===1,half=i>=2;const famLiked=!st.fam&&st.hearts.has(p.id);
+function tile(p,i){const out=p.stock<=0,dark=false,half=true;const famLiked=!st.fam&&st.hearts.has(p.id);
   return`<article class="tile${dark?" dark":""}${half?" half":""}${out?" out":""}" data-id="${p.id}">
    <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
    ${p.mine?`<div class="eb">המארז של נויה</div>`:""}<h2>${esc(p.name)}</h2>
@@ -750,8 +754,8 @@ function render(){
   $("#shelf").innerHTML=CAT.filter(p=>p.g==="box"&&ok(p)).map((p,i)=>tile(p,i)).join("")||`<div class="small wrap">אין מארז שנכנס ביתרה.</div>`;
   $("#slinks").classList.toggle("hide",st.fam);
   $("#whyRow").innerHTML=WHY().map(w=>`<div class="wcard"><div class="wic">${w[0]}</div><h3>${w[1]}</h3><p>${w[2]}</p></div>`).join("");
-  $("#g-gift").innerHTML=CAT.filter(p=>p.g==="gift"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
-  $("#g-home").innerHTML=CAT.filter(p=>p.g==="home"&&ok(p)).map(p=>card(p)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
+  $("#g-gift").innerHTML=CAT.filter(p=>p.g==="gift"&&ok(p)).map((p,i)=>tile(p,i)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
+  $("#g-home").innerHTML=CAT.filter(p=>p.g==="home"&&ok(p)).map((p,i)=>tile(p,i)).join("")||`<div class="small">אין מוצר שנכנס ביתרה.</div>`;
   const vis={box:["s-box"],gift:["s-gift"],home:["s-home"],card:["s-more"],donate:["s-more"]};
   ["s-box","s-gift","s-home","s-more"].forEach(s=>$("#"+s).classList.toggle("hide",f!=="all"&&!vis[f].includes(s)));
   $("#s-card").classList.toggle("hide",f==="donate");$("#s-donate").classList.toggle("hide",f==="card"||st.fam);
