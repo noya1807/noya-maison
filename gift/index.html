@@ -604,7 +604,7 @@ function card(p,big){const out=p.stock<=0;
   return`<article class="card${out?" out":""}" data-id="${p.id}">
    <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
    ${p.mine?`<div class="mine">המארז של נויה</div>`:""}<button class="ph${p.photo?" photo":""}" data-open="${p.id}" aria-label="${esc(p.name)}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"></button>
-   <h3>${esc(p.name)}</h3>${p.line?`<div class="ln">${esc(p.line)}</div>`:""}${p.don?`<div class="don">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}
+   <h3>${esc(p.name)}</h3>${p.don?`<div class="don">כולל ארוחה חמה למיזם האור של אורי הי״ד</div>`:""}
    ${famLiked?`<div class="fam">${heartSvg.replace('<svg','<svg width="14" height="14" style="fill:#e0245e"')} המשפחה אהבה</div>`:""}
    <div class="foot"><div><div class="price">${ils(p.price)}</div>${stockTag(p)}</div>
    <button class="btn${inBag(p.id)?" ghost":""}" data-open="${p.id}">${inBag(p.id)?"נבחר":"לפרטים"}</button></div></article>`}
@@ -612,7 +612,7 @@ const inBag=id=>st.bag.some(b=>b.id===id);
 function tile(p,i){const out=p.stock<=0,dark=i%4===1,half=i>=2;const famLiked=!st.fam&&st.hearts.has(p.id);
   return`<article class="tile${dark?" dark":""}${half?" half":""}${out?" out":""}" data-id="${p.id}">
    <button class="heart${st.fam?"":" hide"}" data-heart="${p.id}" aria-pressed="${st.hearts.has(p.id)}" aria-label="לסמן לב">${heartSvg}</button>
-   ${p.mine?`<div class="eb">המארז של נויה</div>`:""}<h2>${esc(p.name)}</h2>${p.line?`<p class="tl">${esc(p.line)}</p>`:""}
+   ${p.mine?`<div class="eb">המארז של נויה</div>`:""}<h2>${esc(p.name)}</h2>
    <p class="tp">${ils(p.price)} · כולל משלוח עד הבית${out?" · <span class=\"tag\">אזל במלאי</span>":p.stock<200?" · <span class=\"tag\">נשארו מעט</span>":""}</p>
    ${famLiked?`<div class="fam">${heartSvg.replace('<svg','<svg width="14" height="14" style="fill:#e0245e"')} המשפחה אהבה</div>`:""}
    <div class="tb"><button class="btn" data-open="${p.id}">לפרטים</button>${st.fam?"":inBag(p.id)?`<button class="btn sec" data-open="${p.id}">נבחר ✓</button>`:`<button class="btn sec" data-pick-add="${p.id}" ${out?"disabled":""}>לבחור</button>`}</div>
