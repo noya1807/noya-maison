@@ -911,7 +911,7 @@ function renderDash(){if((ADMIN||MGR)&&!DEMODASH)return liveDash();const tot=DGR
   P$("#kpis").innerHTML=[["acc",Math.round(ch/tot*100)+"%","כבר בחרו ("+ch.toLocaleString("he-IL")+" מתוך "+tot.toLocaleString("he-IL")+")"],["",(tot-ch).toLocaleString("he-IL"),"עוד לא בחרו"],["","94","ימים עד הסגירה"],["",ils(cost),"עלות מקסימלית לפני מע״מ"]]
     .map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join("");
   const W8=[60,92,71,48,40,33,25,30,18,14,62,44,30,22,19,15,12,10,9,8,13,11,9,7,6,5,4,4,3,2],ws=W8.reduce((a,b)=>a+b,0),byDay=[];let left=ch;
-  W8.forEach((w,i)=>{const t=new Date();t.setDate(t.getDate()-(W8.length-1-i));const n=i===W8.length-1?left:Math.round(ch*w/ws);left-=n;byDay.push([t.toISOString().slice(0,10),n])});
+  W8.forEach((w,i)=>{const t=new Date();t.setDate(t.getDate()-(W8.length-1-i));const n=i===W8.length-1?left:Math.floor(ch*w/ws);left-=n;byDay.push([t.toISOString().slice(0,10),n])});
   const top=[["m1",274],["m2",231],["m4",192],["m3",150]];
   renderCharts({total:tot,chosen:ch,groups:DGROUPS.map(g=>({name:g[0],total:g[1],chosen:g[2],budget:g[3]})),top:top.filter(([id])=>by[id]).map(([id,n])=>({name:by[id].name,n})),byDay,home:772,office:75});
   const ny=[["1047","רונית א.","עובדים"],["1102","אבי ש.","עובדים"],["2013","מיכל ד.","מנהלים"],["3009","שמעון ב.","גמלאים"]];
@@ -1097,7 +1097,7 @@ if(DB)demoBrand(DB);
     catch(e){$("#lform").innerHTML=`<h1>לא מצאנו את האירוע.</h1><p class="lead">${esc(e.message)}</p>`;document.body.classList.add("ready")}
     return}
   try{await api("list");ADMIN=true;const t=$(".soon");t&&t.remove()}catch(e){}
-  if(DEMODASH){openPortal();P$("#ptabs").classList.add("hide");P$("#dOrg").textContent=(DB?DB.org:"ועד העובדים, ארגון לדוגמה")+" · מה החברה או הוועד רואים";document.title="מעקב בחירות לדוגמה · נויה במתנה";return}
+  if(DEMODASH){openPortal();P$("#ptabs").classList.add("hide");P$("#dOrg").textContent=(DB?DB.org:"ועד העובדים, ארגון לדוגמה")+" · מה החברה או הוועד רואים";const px=P$("#portal .bar .x");if(px)px.textContent="מעקב בחירות";document.title="מעקב בחירות לדוגמה · נויה במתנה";return}
   if(OFFICE){if(ADMIN)openPortal();else{views.forEach(x=>P$("#"+x).classList.add("hide"));P$("#portal").classList.remove("hide");P$("#portal").innerHTML=`<div class="wrap pw"><h1>צריך להיכנס לבונה.</h1><p class="lead">את אתרי המתנות מנהלים מהניהול בבונה, אחרי כניסה עם סיסמת המשרד.</p><p><a class="btn" href="/admin.html" target="_top">לכניסה לבונה</a></p></div>`}}
 })();
 /* the logo is stored inside the event: shrink it so any size of file fits */
