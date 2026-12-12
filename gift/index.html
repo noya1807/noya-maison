@@ -658,9 +658,7 @@ body.office #pOut{display:none}body.demodash #pOut{display:none}body.office #log
         <div id="wNp" class="hide">
           <p class="small" style="font-size:15px">לכל מתנה מסמנים איפה היא מופיעה. העובד לא רואה מחירים, רק את התוספת על שדרוג. הסימון ההתחלתי לפי התקציב של הקבוצה הגדולה, <b id="wNpB"></b>.</p>
           <div id="wNpList"></div>
-          <h3 class="sub">איך משלמים על שדרוג</h3>
-          <div class="choice"><label><input type="radio" name="wPay" value="payroll" checked><b>ניכוי מהתלוש</b><span class="small">העובד מאשר בלחיצה, והחברה מקבלת דוח ניכויים בסגירה</span></label>
-            <label><input type="radio" name="wPay" value="card"><b>כרטיס אשראי לנויה</b><span class="small">הסליקה עוד לא מחוברת. הבחירה נשמרת כממתינה לתשלום</span></label></div>
+          <p class="small" style="font-size:15px;margin-top:14px"><b>התשלום על שדרוג:</b> העובד מאשר בלחיצה ניכוי של התוספת מהתלוש. נויה מחייבת את החברה על התוספת יחד עם ההזמנה, והחברה מנכה אותה מהשכר לפי דוח הניכויים.</p>
         </div>
       </div>
       <div class="wpane hide" data-w="5">
@@ -744,13 +742,12 @@ function openNpSheet(id,t){const p=by[id],x=t==="up"?xtra(id):0,sel=st.tier===t&
    ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:""}${p.don?`<div class="note">כל מארז כולל תרומה של ₪18 לארוחה חמה במיזם האור של אורי הי״ד. כולל משלוח עד הבית.</div>`:""}
    ${st.fam?`<div class="acts"><button class="btn" id="famHeart">${st.hearts.has(id)?"הסרת הלב":"לסמן לב"}</button></div>`:
    `<div class="acts"><button class="btn" id="npAdd" ${p.stock<=0&&!sel?"disabled":""}>${sel?(t==="pair"?"להסיר מהזוג":"נבחר ✓"):"לבחור"}</button></div>
-    <div class="small" style="margin-top:12px">${t==="pair"?"בזוג מתנות בוחרים 2.":t==="up"?`את התוספת, ${ils(x)}, ${PICK().pay==="card"?"משלמים בכרטיס אשראי":"מנכים מהשכר, באישור שלך בסוף"}.`:""}</div>`}
+    <div class="small" style="margin-top:12px">${t==="pair"?"בזוג מתנות בוחרים 2.":t==="up"?`את התוספת, ${ils(x)}, מנכים מהשכר, באישור שלך בסוף.`:""}</div>`}
    </div></div></div>`);
   if($("#famHeart"))$("#famHeart").onclick=()=>{st.hearts.has(id)?st.hearts.delete(id):st.hearts.add(id);closeLayer();render()};
   if($("#npAdd"))$("#npAdd").onclick=()=>{if(sel&&t!=="pair"){closeLayer();return}closeLayer();npPick(t,id)}}
 function npPayHtml(){const x=npExtra();if(!x)return"";
-  return PICK().pay==="card"?`<div class="npay"><b>תוספת לתשלום: ${ils(x)}</b><div class="small" style="margin-top:6px">התשלום בכרטיס אשראי עוד לא פתוח באתר. הבחירה נשמרת, ונחזור אליך לגבי התשלום.</div></div>`
-   :`<div class="npay"><label><input type="checkbox" id="npConsent"> <span>אני מאשר/ת ש־<b>${ils(x)}</b>, התוספת על השדרוג, ינוכו מהשכר שלי.</span></label></div>`}
+  return `<div class="npay"><label><input type="checkbox" id="npConsent"> <span>אני מאשר/ת ש־<b>${ils(x)}</b>, התוספת על השדרוג, ינוכו מהשכר שלי.</span></label></div>`}
 function npWelcome(){if(!NP())return;$("#wamt").classList.add("hide");const wp=$("#welcome p.rise");if(wp)wp.innerHTML=wp.innerHTML.replace("לבחירתך, כולל משלוח עד הבית.","המתנה שלך מחכה, עם משלוח עד הבית.")}
 const views=["login","welcome","store","checkout","done"];
 function show(v){views.forEach(x=>$("#"+x).classList.toggle("hide",x!==v));window.scrollTo(0,0)}
@@ -898,7 +895,7 @@ function doneSummary(onlyDonate){const el=$("#doneSum");if(!el)return;if(onlyDon
   const v=q=>$(q)?$(q).value.trim():"";const home=ship()==="home";
   const off=v("#fOffice")||(typeof CAMP!=="undefined"&&CAMP&&(CAMP.offices||[])[0])||$("#officeAddr").textContent;
   el.innerHTML=`<h3>מה בחרת</h3><ul>${bagLines().map(l=>`<li>${esc(by[l.id].name)}${l.eng?` (חריטה: ${esc(l.eng)})`:""}</li>`).join("")}</ul>
-   ${NP()&&npExtra()?`<h3>תוספת על השדרוג</h3><p>${ils(npExtra())} ${PICK().pay==="card"?"בכרטיס אשראי. נחזור אליך לגבי התשלום.":"בניכוי מהשכר, כפי שאישרת."}</p><br>`:""}
+   ${NP()&&npExtra()?`<h3>תוספת על השדרוג</h3><p>${ils(npExtra())} בניכוי מהשכר, כפי שאישרת.</p><br>`:""}
    <h3>${home?"לאן זה יגיע":"איפה לאסוף"}</h3><p>${home?esc([v("#fStreet"),v("#fApt"),v("#fCity")].filter(Boolean).join(", "))+(v("#fPhone")?`<br><span class="small">טלפון לשליח: <span dir="ltr">${esc(v("#fPhone"))}</span></span>`:""):"איסוף מהמשרד, "+esc(off)}</p>`}
 function openNpBag(){const ls=bagLines(),x=npExtra(),T=TIERS.find(z=>z[0]===st.tier);
   layer.innerHTML=`<div class="drawer" id="ovl"><div class="panel" role="dialog" aria-modal="true" aria-label="המתנה שלי">
@@ -943,7 +940,7 @@ document.querySelectorAll('input[name=ship]').forEach(r=>r.onchange=()=>$("#home
 $("#coBack").onclick=()=>{show("store");render()};
 $("#coForm").addEventListener("submit",e=>{e.preventDefault();const onlyDonate=!bagLines().length;
   if(NP()){if(!npOk()){$("#ferr").textContent=st.tier==="pair"?"בזוג מתנות צריך לבחור 2.":"עוד לא נבחרה מתנה.";return}
-    if(npExtra()&&PICK().pay!=="card"&&!($("#npConsent")&&$("#npConsent").checked)){$("#ferr").textContent="כדי לבחור את השדרוג צריך לאשר את הניכוי מהשכר, או לבחור מתנה אחרת.";$("#npConsent")&&$("#npConsent").focus();return}}
+    if(npExtra()&&!($("#npConsent")&&$("#npConsent").checked)){$("#ferr").textContent="כדי לבחור את השדרוג צריך לאשר את הניכוי מהשכר, או לבחור מתנה אחרת.";$("#npConsent")&&$("#npConsent").focus();return}}
   if(!onlyDonate&&ship()==="home"){const miss=[["#fCity","עיר"],["#fStreet","רחוב ומספר"],["#fPhone","טלפון לשליח"]].filter(([s])=>!$(s).value.trim());
     if(miss.length){$("#ferr").textContent="חסר: "+miss.map(m=>m[1]).join(", ")+".";$(miss[0][0]).focus();return}
     if(!/^0\d{8,9}$/.test($("#fPhone").value.replace(/[\s-]/g,""))){$("#ferr").textContent="מספר הטלפון לא נראה תקין.";$("#fPhone").focus();return}}
@@ -1130,7 +1127,7 @@ function renderWNp(){const on=document.querySelector('input[name=wMode]:checked'
 P$("#wNpList")&&P$("#wNpList").addEventListener("input",e=>{const r=e.target.closest("[data-np]");if(!r)return;const v=W.np[r.dataset.np],k=e.target.dataset.k;
   if(k==="x")v.x=+e.target.value;else{v[k]=e.target.checked;if(k==="up"){const xi=r.querySelector("[data-k=x]");xi.disabled=!v.up;if(v.up&&!v.x){v.x=Math.max(10,Math.ceil((by[r.dataset.np].price-mainBudget())/10)*10);xi.value=v.x}}}});
 document.querySelectorAll('input[name=wMode]').forEach(r=>r.addEventListener("change",renderWNp));
-function wPick(){if(document.querySelector('input[name=wMode]:checked').value!=="noprice")return{mode:"price"};const P={mode:"noprice",one:[],pair:[],up:{},pay:document.querySelector('input[name=wPay]:checked').value};
+function wPick(){if(document.querySelector('input[name=wMode]:checked').value!=="noprice")return{mode:"price"};const P={mode:"noprice",one:[],pair:[],up:{},pay:"payroll"};
   Object.entries(W.np||{}).forEach(([id,v])=>{if(v.one)P.one.push(id);if(v.pair)P.pair.push(id);if(v.up&&v.x>0)P.up[id]=v.x});return P}
 function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+1);const gross=Object.entries(W.budgets).reduce((s,[g,v])=>s+(cnt[g]||0)*v,0);
   const who=document.querySelector('input[name=who]:checked').value==="vaad"?"ועד העובדים":"החברה";
@@ -1138,7 +1135,7 @@ function renderWSum(){const cnt={};W.rows.forEach(r=>cnt[r.grp]=(cnt[r.grp]||0)+
   const sh={choose:"העובד בוחר: בית או משרד",home:"עד הבית",office:"איסוף מהמשרד"}[document.querySelector('input[name=ship2]:checked').value];
   const rows=[["מזמין",who+", "+P$("#wOrg").value],["אירוע",P$("#wEvent").value],["פתוח",P$("#wOpen").value.split("-").reverse().join(".")+" עד "+P$("#wClose").value.split("-").reverse().join(".")],
     ["עובדים",W.rows.length.toLocaleString("he-IL")],["תקציב",Object.entries(W.budgets).map(([g,v])=>g+" "+ils(v)).join(" · ")],["עלות מקסימלית",ils(gross/1.18)+" לפני מע״מ"],
-    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["בחירה",(P=>P.mode!=="noprice"?"עם מחירים ותקציב":"בלי מחירים: "+[P.one.length&&`מתנה אחת (${P.one.length})`,P.pair.length&&`זוג (${P.pair.length})`,Object.keys(P.up).length&&`שדרוג (${Object.keys(P.up).length})`].filter(Boolean).join(", ")+" · שדרוג: "+(P.pay==="card"?"כרטיס אשראי":"ניכוי מהתלוש"))(wPick())],["איש קשר",[P$("#wCName").value.trim(),P$("#wCMail").value.trim()].filter(Boolean).join(" · ")||"לא נכתב, אפשר להוסיף אחר כך"],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
+    ["מבחר",SECTS.filter(s=>W.sects.has(s[0])).map(s=>s[1]).join(", ")],["בחירה",(P=>P.mode!=="noprice"?"עם מחירים ותקציב":"בלי מחירים: "+[P.one.length&&`מתנה אחת (${P.one.length})`,P.pair.length&&`זוג (${P.pair.length})`,Object.keys(P.up).length&&`שדרוג (${Object.keys(P.up).length})`].filter(Boolean).join(", ")+(Object.keys(P.up).length?" · שדרוג בניכוי מהתלוש":""))(wPick())],["איש קשר",[P$("#wCName").value.trim(),P$("#wCMail").value.trim()].filter(Boolean).join(" · ")||"לא נכתב, אפשר להוסיף אחר כך"],["פתיחה",P$("#wIntro").checked?"פתיחה מונפשת: "+(P$("#wIntroTxt").value.trim()||"חג שמח."):"בלי פתיחה מונפשת"],["כניסה",lg],["משלוח",sh]];
   P$("#wSum").innerHTML=`<dl class="sumgrid">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`}
 wGo(0);
 
@@ -1386,8 +1383,8 @@ async function liveDash(){document.querySelectorAll(".soon").forEach(e=>e.remove
     renderCharts(s);
     const ny=s.notChosen.slice(0,30);
     P$("#notYet").innerHTML=ny.length?`<table class="nyt"><thead><tr><th>מספר עובד</th><th>שם</th><th>קבוצה</th></tr></thead><tbody>${ny.map(r=>`<tr><td>${esc(r.emp)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td></tr>`).join("")}</tbody></table>${s.notChosen.length>30?`<p class="small">ועוד ${(s.notChosen.length-30).toLocaleString("he-IL")}.</p>`:""}<div class="acts" style="margin-top:12px"><a class="btn sec" id="nyDl" href="${API}?a=export&w=not&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את כל ${s.notChosen.length.toLocaleString("he-IL")} מי שלא בחרו (Excel)</a></div>`:`<p class="small">כולם כבר בחרו.</p>`;
-    if(s.ded&&s.ded.length||s.cardDue){const dd=document.createElement("div");dd.className="note";dd.style.marginTop="16px";dd.id="dedBox";
-      dd.innerHTML=`${s.ded&&s.ded.length?`<b>ניכויים מהשכר על שדרוג:</b> ${s.ded.length===1?"עובד אחד אישר":s.ded.length.toLocaleString("he-IL")+" עובדים אישרו"}, בסך הכול ${ils(s.dedSum||0)}. <a href="${API}?a=export&w=ded&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את דוח הניכויים (Excel)</a>`:""}${s.cardDue?`<div${s.ded&&s.ded.length?' style="margin-top:8px"':""}><b>שדרוג בכרטיס אשראי:</b> ${s.cardDue===1?"עובד אחד ממתין":s.cardDue.toLocaleString("he-IL")+" עובדים ממתינים"} לתשלום. הסליקה עוד לא מחוברת.</div>`:""}`;
+    if(s.ded&&s.ded.length){const dd=document.createElement("div");dd.className="note";dd.style.marginTop="16px";dd.id="dedBox";
+      dd.innerHTML=`${s.ded&&s.ded.length?`<b>ניכויים מהשכר על שדרוג:</b> ${s.ded.length===1?"עובד אחד אישר":s.ded.length.toLocaleString("he-IL")+" עובדים אישרו"}, בסך הכול ${ils(s.dedSum||0)}. <a href="${API}?a=export&w=ded&c=${encodeURIComponent(slug)}${MGR?"&m="+encodeURIComponent(MGR.m):""}">להוריד את דוח הניכויים (Excel)</a>`:""}<div style="margin-top:6px">התוספות נכללות בחשבון לחברה, והחברה מנכה אותן מהתלוש.</div>`;
       const old=P$("#dedBox");old&&old.remove();P$("#notYet").after(dd)}}
   catch(e){P$("#byGroup").innerHTML=`<p class="bad">${esc(e.message)}</p>`}}
 

@@ -165,7 +165,7 @@ function normPick(x) {
   const ids = a => [...new Set((Array.isArray(a) ? a : []).map(i => clip(i, 20)).filter(Boolean))].slice(0, 200);
   if (!x || x.mode !== "noprice") return { mode: "price" };
   const up = {}; for (const [id, v] of Object.entries(x.up && typeof x.up === "object" ? x.up : {}).slice(0, 200)) { const n = Math.round(Number(v)); if (clip(id, 20) && n > 0 && n < 100000) up[clip(id, 20)] = n; }
-  return { mode: "noprice", one: ids(x.one), pair: ids(x.pair), up, pay: x.pay === "card" ? "card" : "payroll" };
+  return { mode: "noprice", one: ids(x.one), pair: ids(x.pair), up, pay: "payroll" };
 }
 const isNoPrice = c => c.pick?.mode === "noprice";
 const pubCamp = c => ({ slug: c.slug, org: c.org, orgType: c.orgType, logo: c.logo || "", sig: c.sig || "", event: c.event, close: c.close, status: c.status,
@@ -199,10 +199,8 @@ function validateOrder(body, camp, emp, cat) {
     items.forEach(l => { l.eng = ""; }); cost = items.reduce((s, l) => s + by[l.id].price, 0);
     if (tier === "up") {
       const extra = P.up[items[0].id];
-      if (P.pay === "payroll") {
-        if (body.consent !== true) return { error: `צריך לאשר את הניכוי של ${extra} ₪ מהשכר.` };
-        pay = { mode: "payroll", extra, consent: new Date().toISOString() };
-      } else pay = { mode: "card", extra, status: "pending" };
+      if (body.consent !== true) return { error: `צריך לאשר את הניכוי של ${extra} ₪ מהשכר.` };
+      pay = { mode: "payroll", extra, consent: new Date().toISOString() };
     }
   } else if (cost > emp.b) return { error: `הבחירה עולה ${cost} ₪, יותר מהתקציב שלך (${emp.b} ₪). אפשר להוריד משהו מהסל.` };
   const S = body.ship || {}; let ship = null;
@@ -290,10 +288,9 @@ async function stats(camp) {
     const c = (o.items || []).reduce((a, l) => a + (by[l.id]?.price || 0) + (l.eng ? ENGRAVE : 0), 0);
     spentGross += (o.donateRest ? Math.max(c, b) : c) - (o.pay?.extra || 0); }
   const ded = orders.filter(o => o.pay?.mode === "payroll" && o.pay.extra > 0).map(o => { const x = emps[o.e] || {}; return [x.x || "", x.n || "", x.g || "", (o.items || []).map(l => by[l.id]?.name || l.id).join(" + "), o.pay.extra, String(o.pay.consent || "").slice(0, 10)]; });
-  const cardDue = orders.filter(o => o.pay?.mode === "card" && o.pay.status !== "paid").length;
   const maxGross = Object.values(emps).reduce((a, x) => a + (x.b || 0), 0);
   return {
-    spentGross, spentNet: Math.round(spentGross / 1.18), ded, dedSum: ded.reduce((a, r) => a + r[4], 0), cardDue, maxGross, maxNet: Math.round(maxGross / 1.18),
+    spentGross, spentNet: Math.round(spentGross / 1.18), ded, dedSum: ded.reduce((a, r) => a + r[4], 0), maxGross, maxNet: Math.round(maxGross / 1.18),
     camp: pubCamp(camp), total: Object.keys(emps).length, chosen: chosen.size, groups: Object.values(groups),
     top: Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ id, name: id === "donate" ? "תרומה" : by[id]?.name || id, n })),
     byDay: Object.entries(orders.reduce((m, o) => { const d = new Date(o.first || o.at || 0); if (!isNaN(d)) { const k = new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); m[k] = (m[k] || 0) + 1; } return m; }, {})),
@@ -412,7 +409,7 @@ async function buildClose(camp) {
         d.gifts.push(p.name); d.parts.push(parts.join(" + ")); if (l.eng) d.eng.push(l.eng); g.count[p.name] = (g.count[p.name] || 0) + 1;
       }
       if (sp.noya.length) { nd.gifts.push(p.name); nd.parts.push(sp.noya.join(" + ")); if (l.eng) nd.eng.push(l.eng); nd.boxes++; nd.gross += p.price || 0; if (supNames) nd.mixed = true; noyaCount[p.id] = (noyaCount[p.id] || 0) + 1; }
-      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : "", o.pay?.extra ? `${o.pay.extra} ₪ ${o.pay.mode === "payroll" ? "בניכוי מהשכר" : "בכרטיס"}` : ""]);
+      all.push([o.no, x.x || "", ...shipCols(o, x), p.name, sp.noya.length ? (supNames ? sp.noya.join(" + ") : "הכול") : "", supNames ? Object.entries(sp.sup).map(([id, t]) => `${supOf[id]?.name}: ${t.join(" + ")}`).join(" | ") : "", l.eng || "", o.donateRest ? "היתרה לתרומה" : "", o.pay?.extra ? `${o.pay.extra} ₪ בניכוי מהשכר` : ""]);
     }
     if (nd.boxes) noyaRows.push(nd);
     for (const [sid, d] of Object.entries(sd)) sup[sid].rows.push([o.no, ...shipCols(o, x), d.gifts.join(" + "), d.parts.join(" | "), d.eng.join(" | "), d.gifts.length]);
@@ -420,8 +417,8 @@ async function buildClose(camp) {
   const chosen = new Set(orders.map(o => o.e));
   const notChosen = Object.entries(emps).filter(([e]) => !chosen.has(e)).map(([, x]) => [x.x, x.n, x.g, x.ph || ""]);
   const ded = orders.filter(o => o.pay?.mode === "payroll" && o.pay.extra > 0).map(o => { const x = emps[o.e] || {}; return [x.x || "", x.n || "", x.g || "", (o.items || []).map(l => by[l.id]?.name || l.id).join(" + "), o.pay.extra, String(o.pay.consent || "").slice(0, 10)]; });
-  const cardDue = orders.filter(o => o.pay?.mode === "card" && o.pay.status !== "paid").map(o => { const x = emps[o.e] || {}; return [o.no, x.x || "", x.n || "", o.pay.extra]; });
-  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, ded, cardDue, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
+  const billGross = orders.filter(o => !o.onlyDonate).reduce((a, o) => a + (o.items || []).reduce((t, l) => t + (by[l.id]?.price || 0), 0), 0);
+  return { s, by, supOf, sup, noyaRows, noyaCount, all, notChosen, ded, billGross, total: Object.keys(emps).length, chosen: chosen.size, orders: orders.length };
 }
 const FILES = {
   sup: (b, sid) => xlsx([["מספר בחירה", ...SHIP_HEAD, "מתנה", "מה הספק שולח", "חריטה", "כמות"], ...b.sup[sid].rows], "הזמנה"),
@@ -488,7 +485,7 @@ async function closeOut(camp, { base, again = false } = {}) {
   // payslip deductions for upgrades: the organization deducts them itself
   out.ded = !b.ded.length ? { ok: true, none: true } : prev.ded?.ok && !again ? prev.ded : !okMail(camp.contact?.email) ? { ok: false, error: "אין מייל של איש קשר בארגון" }
     : await sendMail({ outside: true, to: camp.contact.email, subject: `${camp.event}: ניכויים מהשכר על שדרוג מתנה (${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"})`,
-      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"} בחרו מתנה משודרגת ואישרו ניכוי של התוספת מהשכר, בסך הכול <b>${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪</b>.</p><p>מצורף קובץ עם מספר העובד, הסכום ותאריך האישור של כל עובד.</p><p>תודה,<br>נויה במתנה</p>`,
+      html: `<p>שלום${camp.contact.name ? " " + escM(camp.contact.name) : ""},</p><p>${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"} בחרו מתנה משודרגת ואישרו ניכוי של התוספת מהשכר, בסך הכול <b>${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪</b>.</p><p>התוספות נכללות בחשבון שנשלח אליכם על ההזמנה. מצורף קובץ עם מספר העובד, הסכום ותאריך האישור של כל עובד, כדי לנכות מהתלוש.</p><p>תודה,<br>נויה במתנה</p>`,
       files: [{ name: fileName(camp, "ded"), data: FILES.ded(b) }] });
   // the owner: what went where
   const supTxt = out.sup.map(x => `<li>${escM(x.name)}: ${x.n.toLocaleString("he-IL")} משלוחים · ${x.ok ? (x.real ? "✓ עבר לספק" : "✓ נשלח אליך בלבד (בדיקה)") : "✗ לא נשלח: " + escM(x.error)}</li>`).join("");
@@ -497,7 +494,7 @@ async function closeOut(camp, { base, again = false } = {}) {
       ${out.sup.length ? `<p><b>הזמנות לספקים:</b></p><ul>${supTxt}</ul>` : ""}
       <p><b>המשלוחים מנויה:</b> ${b.noyaRows.length.toLocaleString("he-IL")} ${out.noya.ok ? (out.noya.skipped ? "" : `· נכנסו לניהול כהזמנה ${escM(out.noya.ref)}${test ? " (הזמנת תרגול)" : ""}, ממתינה לאישור שלך`) : "· ✗ לא נכנסו לניהול: " + escM(out.noya.error)}</p>
       ${b.ded.length ? `<p><b>ניכויים מהשכר על שדרוג:</b> ${b.ded.length === 1 ? "עובד אחד" : b.ded.length.toLocaleString("he-IL") + " עובדים"}, ${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪ ${out.ded.ok ? (out.ded.real ? "· הדוח נשלח לארגון" : "· הדוח נשלח אליך בלבד (בדיקה)") : "· ✗ לא נשלח לארגון: " + escM(out.ded.error || "")}</p>` : ""}
-      ${b.cardDue.length ? `<p><b>שדרוג בתשלום בכרטיס שעוד לא שולם:</b> ${b.cardDue.length === 1 ? "עובד אחד" : b.cardDue.length.toLocaleString("he-IL") + " עובדים"}. הסליקה עוד לא מחוברת.</p>` : ""}
+      ${b.ded.length ? `<p><b>לחיוב החברה:</b> כל המתנות שנבחרו ${b.billGross.toLocaleString("he-IL")} ₪ כולל מע״מ. מתוך הסכום הזה, תוספות שדרוג של ${b.ded.reduce((a, r) => a + r[4], 0).toLocaleString("he-IL")} ₪ שהחברה מנכה מהתלוש של העובדים.</p>` : ""}
       <p><b>מי שלא בחר:</b> ${b.notChosen.length.toLocaleString("he-IL")} ${b.notChosen.length ? (out.org.ok ? (out.org.real ? "· הרשימה נשלחה לארגון" : "· הרשימה נשלחה אליך בלבד (בדיקה)") : "· ✗ לא נשלחה לארגון: " + escM(out.org.error)) : ""}</p>
       ${test ? `<p style="background:#fff4dc;border:1px solid #c9a24f;padding:8px 10px;border-radius:8px">השליחה לספקים ולארגונים עוד לא מופעלת, אז שום מייל לא יצא אליהם. מפעילים אותה בבונה ← אתרי מתנות לעובדים ← ספקים ושליחה.</p>` : ""}
       <p>הקבצים מצורפים.</p>`,
